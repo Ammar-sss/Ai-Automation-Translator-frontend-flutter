@@ -18,7 +18,9 @@ class SecureStorageService {
   static final String _keyIsAdmin = "is_admin";
   static final String _keyThemeMode = "theme_mode";
   static final String _keyFontFamily = "font_family";
+  static final String _keyLocale = "app_locale";
   static final String _keyUserJson = "user_json";
+  static final String _keyLastUserId = "last_user_id";
 
   // In-memory cache to avoid repeated asynchronous platform-channel/KeyStore reads
   String? _cachedAccessToken;
@@ -89,6 +91,14 @@ class SecureStorageService {
     await _storage.write(key: _keyFontFamily, value: font);
   }
 
+  Future<String?> getLocale() async {
+    return await _storage.read(key: _keyLocale);
+  }
+
+  Future<void> saveLocale(String locale) async {
+    await _storage.write(key: _keyLocale, value: locale);
+  }
+
   Future<void> saveUserJson(String userJson) async {
     await _storage.write(key: _keyUserJson, value: userJson);
   }
@@ -99,5 +109,19 @@ class SecureStorageService {
 
   Future<void> clearUser() async {
     await _storage.delete(key: _keyUserJson);
+  }
+
+  Future<int?> getLastUserId() async {
+    final val = await _storage.read(key: _keyLastUserId);
+    if (val != null) return int.tryParse(val);
+    return null;
+  }
+
+  Future<void> saveLastUserId(int id) async {
+    await _storage.write(key: _keyLastUserId, value: id.toString());
+  }
+
+  Future<void> clearLastUserId() async {
+    await _storage.delete(key: _keyLastUserId);
   }
 }

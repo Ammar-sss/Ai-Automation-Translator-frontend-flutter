@@ -1,7 +1,8 @@
 import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/features/auth/data/datasource/auth_api_service.dart';
+import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 
-import '../../../user/data/models/user.dart';
 import '../models/login_request.dart';
 import '../models/login_response.dart';
 import '../models/refresh_token_request.dart';
@@ -11,7 +12,9 @@ abstract class AuthRemoteDataSource {
   Future<LoginResponse> login(LoginRequest loginRequest);
   Future<void> logout(RefreshTokenRequest request);
   Future<LoginResponse> refreshToken(RefreshTokenRequest request);
-  Future<User> register(RegisterRequest registerRequest);
+  Future<void> register(RegisterRequest registerRequest);
+  Future<void> verifyCode(VerifyCodeRequest request);
+  Future<void> resendCode(ResendCodeRequest request);
 }
 
 class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
@@ -51,15 +54,26 @@ class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
   }
 
   @override
-  Future<User> register(RegisterRequest registerRequest) async {
+  Future<void> register(RegisterRequest registerRequest) async {
     final apiResponse = await _apiService.register(registerRequest);
-    if (apiResponse.data == null) {
+    if (apiResponse.statusCode != 200 &&
+        apiResponse.statusCode != 201 &&
+        apiResponse.statusCode != 202) {
       throw AppException(
         apiResponse.message.isNotEmpty
             ? apiResponse.message
-            : 'Registration failed: no user data returned',
+            : 'Registration failed',
       );
     }
-    return apiResponse.data!;
+  }
+
+  @override
+  Future<void> verifyCode(VerifyCodeRequest request) async {
+    await _apiService.verifyCode(request);
+  }
+
+  @override
+  Future<void> resendCode(ResendCodeRequest request) async {
+    await _apiService.resendCode(request);
   }
 }

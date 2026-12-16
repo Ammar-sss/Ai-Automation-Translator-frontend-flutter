@@ -2,7 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_translator_test/l10n/app_localizations.dart';
 
+import 'features/setting/presentation/controller/locale_cubit.dart';
+import 'features/setting/presentation/controller/locale_state.dart';
 import 'features/setting/presentation/controller/theme_cubit.dart';
 
 class MyApp extends StatelessWidget {
@@ -78,15 +81,23 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ThemeCubit, ThemeState>(
       buildWhen: (previous, current) => previous.themeMode != current.themeMode,
-      builder: (context, state) {
-        return MaterialApp.router(
-          title: 'Smart Translator',
-          debugShowCheckedModeBanner: false,
-          theme: _lightTheme,
-          darkTheme: _darkTheme,
-          themeMode: state.themeMode,
-          themeAnimationDuration: Duration.zero,
-          routerConfig: router,
+      builder: (context, themeState) {
+        return BlocBuilder<LocaleCubit, LocaleState>(
+          buildWhen: (previous, current) => previous.locale != current.locale,
+          builder: (context, localeState) {
+            return MaterialApp.router(
+              title: 'Smart Translator',
+              debugShowCheckedModeBanner: false,
+              theme: _lightTheme,
+              darkTheme: _darkTheme,
+              themeMode: themeState.themeMode,
+              locale: localeState.locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              themeAnimationDuration: Duration.zero,
+              routerConfig: router,
+            );
+          },
         );
       },
     );

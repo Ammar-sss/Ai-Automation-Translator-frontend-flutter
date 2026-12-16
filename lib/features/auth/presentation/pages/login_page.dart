@@ -165,21 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
-                        SizedBox(height: context.hp(0.8)),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {},
-                            child: Text(
-                              "Forgot Password?",
-                              style: TextStyle(
-                                fontSize: context.sp(13, min: 11, max: 15),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: context.hp(2.5)),
+                        SizedBox(height: context.hp(3)),
                         FilledButton(
                           onPressed: isLoading ? null : _submit,
                           style: FilledButton.styleFrom(

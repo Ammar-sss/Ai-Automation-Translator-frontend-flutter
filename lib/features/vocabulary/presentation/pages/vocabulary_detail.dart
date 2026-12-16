@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:dio/dio.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
@@ -9,13 +9,33 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
 
 class VocabularyDetail extends StatelessWidget {
   final Term term;
-  VocabularyDetail({super.key, required this.term});
+  final ElevenLabsService? elevenLabsService;
 
-  final ElevenLabsService _elevenLabsService = ElevenLabsService(Dio());
+  const VocabularyDetail({
+    super.key,
+    required this.term,
+    this.elevenLabsService,
+  });
+
+  ElevenLabsService _resolveTtsService(BuildContext context) {
+    if (elevenLabsService != null) return elevenLabsService!;
+    try {
+      return context.read<ElevenLabsService>();
+    } on ProviderNotFoundException {
+      return ElevenLabsService();
+    }
+  }
 
   /// Opens the detail as a bottom sheet.
   static Future<void> show(BuildContext context, Term term) {
     final scheme = Theme.of(context).colorScheme;
+    ElevenLabsService? ttsService;
+    try {
+      ttsService = context.read<ElevenLabsService>();
+    } on ProviderNotFoundException {
+      ttsService = null;
+    }
+
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -25,7 +45,8 @@ class VocabularyDetail extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => VocabularyDetail(term: term),
+      builder: (_) =>
+          VocabularyDetail(term: term, elevenLabsService: ttsService),
     );
   }
 
@@ -35,9 +56,10 @@ class VocabularyDetail extends StatelessWidget {
   }
 
   Future<void> _speak(BuildContext context, String text) async {
+    final ttsService = _resolveTtsService(context);
     showAppSnackBar(context, 'Synthesizing speech...');
     try {
-      final audioBytes = await _elevenLabsService.textToSpeech(
+      final audioBytes = await ttsService.textToSpeech(
         text,
         languageCode: detectLanguageCode(text),
       );

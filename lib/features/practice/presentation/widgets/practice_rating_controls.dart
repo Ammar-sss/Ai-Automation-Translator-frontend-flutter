@@ -87,13 +87,13 @@ class PracticeRatingControls extends StatelessWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.check_circle_rounded,
+                  Icons.auto_awesome_rounded,
                   size: 14,
                   color: Colors.green,
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  'Retention: 92%',
+                  'Active recall',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

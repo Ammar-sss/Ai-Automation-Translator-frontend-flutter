@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_translator_test/core/error/app_exception.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
@@ -128,9 +128,15 @@ class VocabularyCubit extends Cubit<VocabularyState> {
         ];
         try {
           if (termWithLangs.id > 0) {
-            await AppDatabase.instance.updateTerm(termWithLangs);
+            await vocabularyRepository.updateLocalTerm(termWithLangs);
           }
-        } catch (_) {}
+        } catch (e, st) {
+          AppLogger.warning(
+            'VocabularyCubit.confirmTermSave failed to update local term cache',
+            e,
+            st,
+          );
+        }
         emit(TermSavedSuccess(term: termWithLangs));
         return termWithLangs;
       } else {
@@ -168,13 +174,25 @@ class VocabularyCubit extends Cubit<VocabularyState> {
         );
         if (existing.id > 0) {
           try {
-            await AppDatabase.instance.updateTerm(existing);
-          } catch (_) {}
+            await vocabularyRepository.updateLocalTerm(existing);
+          } catch (e, st) {
+            AppLogger.warning(
+              'VocabularyCubit._handleExistingTermConflict failed to update local term',
+              e,
+              st,
+            );
+          }
         }
         emit(TermSavedSuccess(term: existing));
         return existing;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.warning(
+        'VocabularyCubit._handleExistingTermConflict failed to fetch synced terms',
+        e,
+        st,
+      );
+    }
     // Fallback if getAllTerms fails
     final fallbackTerm = _mapSaveRequestToTerm(saveTermRequest);
     emit(TermSavedSuccess(term: fallbackTerm));
@@ -206,8 +224,14 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       if (response.data != null) {
         _cachedTerms = response.data!;
         try {
-          await AppDatabase.instance.updateTerms(_cachedTerms);
-        } catch (_) {}
+          await vocabularyRepository.updateLocalTerms(_cachedTerms);
+        } catch (e, st) {
+          AppLogger.warning(
+            'VocabularyCubit.getAllTerms failed to update local term cache',
+            e,
+            st,
+          );
+        }
         emit(VocabularyLoaded(terms: _cachedTerms));
       } else {
         emit(VocabularyFailure(message: response.message));
@@ -225,7 +249,7 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     emit(VocabularyLoaded(terms: List.unmodifiable(_cachedTerms)));
 
     try {
-      await AppDatabase.instance.resetTermCloudStatus(id);
+      await vocabularyRepository.resetLocalTermCloudStatus(id);
       final response = await vocabularyRepository.deleteTermById(id);
       if (response.statusCode != 200 && response.statusCode != 204) {
         // Rollback on failure

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:smart_translator_test/core/config/env.dart';
 import 'package:smart_translator_test/core/network/api_endpoint.dart';
+import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
@@ -61,6 +62,7 @@ class AuthInterceptor extends QueuedInterceptor {
             headers: {"Content-Type": "application/json"},
           ),
         );
+        DioClient.configureSslPinning(refreshDio);
 
         final response = await refreshDio.post(
           ApiEndpoint.refresh,
@@ -78,7 +80,8 @@ class AuthInterceptor extends QueuedInterceptor {
           final originalOptions = err.requestOptions;
           originalOptions.headers["Authorization"] = "Bearer $newAccessToken";
 
-          // Use a separate Dio instance for retry to prevent deadlock/refresh loop with AuthInterceptor
+          // Use a separate Dio instance for retry to prevent deadlock/refresh loop with AuthInterceptor,
+          // while enforcing the same SSL pinning configuration.
           final retryDio = Dio(
             BaseOptions(
               baseUrl: Env.baseUrl,
@@ -91,6 +94,7 @@ class AuthInterceptor extends QueuedInterceptor {
               },
             ),
           );
+          DioClient.configureSslPinning(retryDio);
 
           final retryResponse = await retryDio.fetch(originalOptions);
           return handler.resolve(retryResponse);

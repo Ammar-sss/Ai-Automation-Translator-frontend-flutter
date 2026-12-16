@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:dio/dio.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
@@ -13,16 +13,25 @@ class ResultCard extends StatelessWidget {
   final ValueNotifier<bool> isSaving;
   final VoidCallback onSave;
   final String targetLanguageCode;
+  final ElevenLabsService? elevenLabsService;
 
-  ResultCard({
+  const ResultCard({
     super.key,
     required this.state,
     required this.isSaving,
     required this.onSave,
     required this.targetLanguageCode,
+    this.elevenLabsService,
   });
 
-  final ElevenLabsService _elevenLabsService = ElevenLabsService(Dio());
+  ElevenLabsService _resolveTtsService(BuildContext context) {
+    if (elevenLabsService != null) return elevenLabsService!;
+    try {
+      return context.read<ElevenLabsService>();
+    } on ProviderNotFoundException {
+      return ElevenLabsService();
+    }
+  }
 
   void _copyResult(BuildContext context) {
     final res = state.aiResponse;
@@ -43,9 +52,10 @@ class ResultCard extends StatelessWidget {
 
   Future<void> _pronounceResult(BuildContext context) async {
     final res = state.aiResponse;
+    final ttsService = _resolveTtsService(context);
     showAppSnackBar(context, 'Synthesizing speech for "${res.termWord}"...');
     try {
-      final audioBytes = await _elevenLabsService.textToSpeech(
+      final audioBytes = await ttsService.textToSpeech(
         res.termWord,
         languageCode: targetLanguageCode,
       );

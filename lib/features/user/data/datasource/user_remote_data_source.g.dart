@@ -30,7 +30,7 @@ class _UserRemoteDataSource implements UserRemoteDataSource {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/user/me',
+            '/api/v1/users/me',
             queryParameters: queryParameters,
             data: _data,
           )
@@ -63,7 +63,7 @@ class _UserRemoteDataSource implements UserRemoteDataSource {
       Options(method: 'PUT', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/user/me',
+            '/api/v1/users/me',
             queryParameters: queryParameters,
             data: _data,
           )

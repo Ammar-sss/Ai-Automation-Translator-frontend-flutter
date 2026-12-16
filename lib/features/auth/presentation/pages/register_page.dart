@@ -80,6 +80,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
               );
+            } else if (state is AuthCodeRequired) {
+              if (GoRouter.maybeOf(context) != null) {
+                context.go(AppRoutes.verifyCode, extra: state.email);
+              }
             } else if (state is AuthRegistrationSuccess) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

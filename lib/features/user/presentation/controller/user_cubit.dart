@@ -28,18 +28,28 @@ class UserCubit extends Cubit<UserState> {
     }
   }
 
-  Future<void> updateProfile(UpdateUserProfile updateUserProfile) async {
-    emit(UserLoading());
+  Future<String?> updateProfile(UpdateUserProfile updateUserProfile) async {
+    final previousState = state;
     try {
       final response = await userRepository.updateProfile(updateUserProfile);
       if (response.data != null) {
         emit(UserLoaded(user: response.data!));
+        return null;
       } else {
-        emit(UserFailure(message: response.message));
+        final message = response.message.isNotEmpty
+            ? response.message
+            : 'Failed to update profile.';
+        if (previousState is! UserLoaded) {
+          emit(UserFailure(message: message));
+        }
+        return message;
       }
     } catch (e) {
       final error = e.toString().replaceAll("Exception: ", "");
-      emit(UserFailure(message: error));
+      if (previousState is! UserLoaded) {
+        emit(UserFailure(message: error));
+      }
+      return error;
     }
   }
 

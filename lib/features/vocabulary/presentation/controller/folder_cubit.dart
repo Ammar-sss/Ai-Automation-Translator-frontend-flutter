@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 
 part 'folder_state.dart';
 
 class FolderCubit extends Cubit<FolderState> {
-  final AppDatabase _db;
+  final FolderRepository _folderRepository;
+  FolderRepository get folderRepository => _folderRepository;
 
-  FolderCubit({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance,
-      super(FolderInitial());
+  FolderCubit({required this._folderRepository}) : super(FolderInitial());
 
   // ---------------------------------------------------------------------------
   // Folder operations
@@ -21,26 +22,29 @@ class FolderCubit extends Cubit<FolderState> {
       emit(FolderLoading());
     }
     try {
-      final folderData = await _db.getAllFoldersWithTermCount();
+      final folderData = await _folderRepository.getAllFoldersWithTermCount();
       final folderInfos = folderData
           .map((d) => FolderInfo(folder: d.folder, termCount: d.termCount))
           .toList();
       emit(FoldersLoaded(folders: folderInfos));
-    } catch (e) {
+    } catch (e, st) {
+      AppLogger.error('FolderCubit.loadFolders', e, st);
       if (state is! FoldersLoaded) {
         emit(FolderFailure(message: e.toString()));
       }
     }
   }
 
-  Future<void> createFolder(String name) async {
+  Future<int?> createFolder(String name) async {
     try {
       final trimmed = name.trim();
-      if (trimmed.isEmpty) return;
-      await _db.createFolder(trimmed);
+      if (trimmed.isEmpty) return null;
+      final folderId = await _folderRepository.createFolder(trimmed);
       await loadFolders();
+      return folderId;
     } catch (e) {
       emit(FolderFailure(message: 'Failed to create folder: ${e.toString()}'));
+      return null;
     }
   }
 
@@ -48,7 +52,7 @@ class FolderCubit extends Cubit<FolderState> {
     try {
       final trimmed = newName.trim();
       if (trimmed.isEmpty) return;
-      await _db.renameFolder(folderId, trimmed);
+      await _folderRepository.renameFolder(folderId, trimmed);
       await loadFolders();
     } catch (e) {
       emit(FolderFailure(message: 'Failed to rename folder: ${e.toString()}'));
@@ -57,7 +61,7 @@ class FolderCubit extends Cubit<FolderState> {
 
   Future<void> deleteFolder(int folderId) async {
     try {
-      await _db.deleteFolder(folderId);
+      await _folderRepository.deleteFolder(folderId);
       await loadFolders();
     } catch (e) {
       emit(FolderFailure(message: 'Failed to delete folder: ${e.toString()}'));
@@ -71,7 +75,7 @@ class FolderCubit extends Cubit<FolderState> {
   Future<void> loadTermsInFolder(int folderId) async {
     emit(FolderTermsLoading(folderId: folderId));
     try {
-      final terms = await _db.getTermsByFolderId(folderId);
+      final terms = await _folderRepository.getTermsByFolderId(folderId);
       emit(FolderTermsLoaded(folderId: folderId, terms: terms));
     } catch (e) {
       emit(FolderFailure(message: e.toString()));
@@ -83,7 +87,7 @@ class FolderCubit extends Cubit<FolderState> {
     required int folderId,
   }) async {
     try {
-      await _db.saveTermToFolder(term: term, folderId: folderId);
+      await _folderRepository.saveTermToFolder(term: term, folderId: folderId);
       // Reload the folder's terms
       await loadTermsInFolder(folderId);
     } catch (e) {
@@ -92,6 +96,7 @@ class FolderCubit extends Cubit<FolderState> {
           message: 'Failed to save term to folder: ${e.toString()}',
         ),
       );
+      rethrow;
     }
   }
 
@@ -103,7 +108,7 @@ class FolderCubit extends Cubit<FolderState> {
     String? targetLanguage,
   }) async {
     try {
-      await _db.removeTermFromFolder(
+      await _folderRepository.removeTermFromFolder(
         termId: termId,
         folderId: folderId,
         termWord: termWord,

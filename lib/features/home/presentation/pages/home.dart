@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
@@ -32,8 +33,9 @@ class _HomeState extends State<Home> {
 
   Future<void> _loadDashboardData() async {
     try {
-      final recentTermsFuture = AppDatabase.instance.getRecentTerms(limit: 5);
-      final wordOfDayFuture = AppDatabase.instance.getWordOfTheDay();
+      final repo = context.read<VocabularyCubit>().vocabularyRepository;
+      final recentTermsFuture = repo.getLocalRecentTerms(limit: 5);
+      final wordOfDayFuture = repo.getLocalWordOfTheDay();
 
       final results = await Future.wait([recentTermsFuture, wordOfDayFuture]);
       if (!mounted) return;
@@ -43,7 +45,8 @@ class _HomeState extends State<Home> {
         _wordOfTheDay = results[1] as Term?;
         _isLoadingRecent = false;
       });
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('Home._loadDashboardData', e, st);
       if (mounted) {
         setState(() => _isLoadingRecent = false);
       }

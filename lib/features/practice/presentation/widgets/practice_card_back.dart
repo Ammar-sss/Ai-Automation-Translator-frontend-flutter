@@ -92,7 +92,10 @@ class PracticeCardBack extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'NOUN • INFORMAL',
+                      (term.targetLanguage != null &&
+                              term.targetLanguage!.isNotEmpty)
+                          ? term.targetLanguage!.toUpperCase()
+                          : 'DEFINITION',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,

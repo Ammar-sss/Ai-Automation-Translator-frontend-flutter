@@ -6,16 +6,32 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-import '../config/secrets.dart';
+import 'package:smart_translator_test/core/config/env.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
+import 'package:smart_translator_test/core/network/api_endpoint.dart';
+import 'package:smart_translator_test/core/network/dio_client.dart';
+import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class ElevenLabsService {
   final Dio _dio;
-  final String _apiKey = Secrets.elevenLabApi;
-  // Default voice ID (e.g. Rachel, Adam, or custom voice ID)
+  final SecureStorageService _storageService;
   final String _defaultVoiceId = 'JBFqnCBsd6RMkjVDRZzb';
 
-  ElevenLabsService([Dio? dio]) : _dio = dio ?? Dio();
+  ElevenLabsService([Dio? dio, SecureStorageService? storageService])
+    : _dio = dio ?? _createDefaultDio(),
+      _storageService = storageService ?? SecureStorageService();
+
+  static Dio _createDefaultDio() {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: Env.baseUrl,
+        connectTimeout: Env.connectTimeout,
+        receiveTimeout: Env.receiveTimeout,
+      ),
+    );
+    DioClient.configureSslPinning(dio);
+    return dio;
+  }
 
   Future<File> _cacheFile(String text, String voiceId) async {
     final base = await getApplicationSupportDirectory();
@@ -27,50 +43,93 @@ class ElevenLabsService {
     return File(p.join(dir.path, '$key.mp3'));
   }
 
+  String _apiLanguage(String? languageCode) {
+    final normalized = languageCode?.trim().toUpperCase().replaceAll('-', '_');
+    if (normalized == null || normalized.isEmpty) return 'ENGLISH';
+
+    const languageNames = {
+      'AR': 'ARABIC',
+      'ARABIC': 'ARABIC',
+      'EN': 'ENGLISH',
+      'ENGLISH': 'ENGLISH',
+      'FR': 'FRENCH',
+      'FRENCH': 'FRENCH',
+      'DE': 'GERMAN',
+      'GERMAN': 'GERMAN',
+      'IT': 'ITALIAN',
+      'ITALIAN': 'ITALIAN',
+      'ES': 'SPANISH',
+      'SPANISH': 'SPANISH',
+      'RU': 'RUSSIAN',
+      'RUSSIAN': 'RUSSIAN',
+      'CKB': 'KURDISH_SORANI',
+      'KURDISH_SORANI': 'KURDISH_SORANI',
+      'KMR': 'KURDISH_KURMANJI',
+      'KURDISH_KURMANJI': 'KURDISH_KURMANJI',
+      'BADINI': 'KURDISH_BADINI',
+      'KURDISH_BADINI': 'KURDISH_BADINI',
+      'NL': 'DUTCH',
+      'DUTCH': 'DUTCH',
+    };
+
+    final baseCode = normalized.split('_').first;
+    final apiLanguage = languageNames[normalized] ?? languageNames[baseCode];
+    if (apiLanguage == null) {
+      throw ArgumentError.value(
+        languageCode,
+        'languageCode',
+        'Unsupported TTS language',
+      );
+    }
+    return apiLanguage;
+  }
+
   Future<Uint8List?> textToSpeech(
     String text, {
-    String? languageCode, // null = auto-detect
+    String? languageCode,
     String? voiceId,
   }) async {
     try {
       final vId = voiceId ?? _defaultVoiceId;
-      final file = await _cacheFile(text, '$vId|${languageCode ?? 'auto'}');
+      final language = _apiLanguage(languageCode);
+      final file = await _cacheFile(text, '$vId|$language');
 
       if (await file.exists()) return await file.readAsBytes();
 
-      final url = 'https://api.elevenlabs.io/v1/text-to-speech/$vId';
+      final baseUrl = _dio.options.baseUrl.isNotEmpty
+          ? _dio.options.baseUrl
+          : Env.baseUrl;
+      final url = baseUrl.endsWith('/')
+          ? '${baseUrl.substring(0, baseUrl.length - 1)}${ApiEndpoint.tts}'
+          : '$baseUrl${ApiEndpoint.tts}';
 
-      final data = {
-        'text': text,
-        'model_id': 'eleven_v4',
-        ...?languageCode == null ? null : {'language_code': languageCode},
-        'voice_settings': {'stability': 0.5, 'similarity_boost': 0.75},
-      };
+      final token = await _storageService.getAccessToken();
+
+      final data = {'text': text, 'language': language, 'voiceId': vId};
 
       final response = await _dio.post(
         url,
         data: data,
         options: Options(
           headers: {
-            'xi-api-key': _apiKey,
             'Content-Type': 'application/json',
             'Accept': 'audio/mpeg',
+            if (token != null && token.isNotEmpty)
+              'Authorization': 'Bearer $token',
           },
           responseType: ResponseType.bytes,
         ),
       );
 
-      if (response.statusCode == 200 && response.data != null) {
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.data != null) {
         final bytes = Uint8List.fromList(response.data);
         await file.writeAsBytes(bytes, flush: true);
         return bytes;
       }
       return null;
-    } catch (e) {
-      debugPrint('ElevenLabs TTS Error: $e');
-      if (e is DioException) {
-        debugPrint('Dio error response: ${e.response?.data}');
-      }
+    } catch (e, st) {
+      AppLogger.error('ElevenLabsService.textToSpeech', e, st);
       return null;
     }
   }

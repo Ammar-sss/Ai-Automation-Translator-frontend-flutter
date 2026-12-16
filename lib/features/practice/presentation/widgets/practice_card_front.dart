@@ -22,10 +22,12 @@ class PracticeCardFront extends StatelessWidget {
 
     final languageLabel =
         (term.targetLanguage != null && term.targetLanguage!.isNotEmpty)
-        ? 'NOUN • ${term.targetLanguage!.toUpperCase()}'
-        : 'NOUN • SLANG';
-    final hasHint =
-        term.sourceLanguage != null && term.sourceLanguage!.isNotEmpty;
+        ? term.targetLanguage!.toUpperCase()
+        : 'VOCABULARY';
+    final sourceLabel =
+        (term.sourceLanguage != null && term.sourceLanguage!.isNotEmpty)
+        ? term.sourceLanguage!.toUpperCase()
+        : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -76,21 +78,24 @@ class PracticeCardFront extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Pill(
-                          color: scheme.primaryContainer.withValues(alpha: 0.5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          child: Text(
-                            'B2 Master',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.primary,
+                        if (sourceLabel != null)
+                          Pill(
+                            color: scheme.primaryContainer.withValues(
+                              alpha: 0.5,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              '$sourceLabel → $languageLabel',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -185,12 +190,12 @@ class PracticeCardFront extends StatelessWidget {
                 ),
               ),
 
-              if (hasHint && !compact) ...[
+              if (sourceLabel != null && !compact) ...[
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    'Informal, derogatory or slang term',
+                    'Translate from $sourceLabel to $languageLabel',
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant.withValues(alpha: 0.9),

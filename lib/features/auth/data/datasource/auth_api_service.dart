@@ -7,7 +7,8 @@ import 'package:smart_translator_test/features/auth/data/models/login_request.da
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 
 part 'auth_api_service.g.dart';
 
@@ -19,7 +20,15 @@ abstract class AuthApiService {
   Future<ApiResponse<LoginResponse>> login(@Body() LoginRequest loginRequest);
 
   @POST(ApiEndpoint.register)
-  Future<ApiResponse<User>> register(@Body() RegisterRequest registerRequest);
+  Future<ApiResponse<dynamic>> register(
+    @Body() RegisterRequest registerRequest,
+  );
+
+  @POST(ApiEndpoint.verifyCode)
+  Future<ApiResponse<void>> verifyCode(@Body() VerifyCodeRequest request);
+
+  @POST(ApiEndpoint.resendCode)
+  Future<ApiResponse<void>> resendCode(@Body() ResendCodeRequest request);
 
   @POST(ApiEndpoint.refresh)
   Future<ApiResponse<LoginResponse>> refreshToken(
