@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
@@ -129,12 +128,10 @@ class _TranslatePageState extends State<TranslatePage> {
       // 2. Save strictly locally to SQLite (cloud sync is done manually via the sync badge)
       final localTerm = _mapAiResponseToTerm(aiResponse);
 
-      await AppDatabase.instance.saveTermToFolder(
+      await folderCubit.saveTermToFolder(
         term: localTerm,
         folderId: selectedFolder.id,
       );
-
-      folderCubit.loadFolders();
 
       if (mounted) {
         _isSaving.value = false;

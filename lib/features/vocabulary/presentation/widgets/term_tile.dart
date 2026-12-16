@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/core/widgets/pulsing_dot.dart';
 import 'package:smart_translator_test/core/widgets/radio_wave_dot.dart';
@@ -63,7 +63,11 @@ class _TermTileState extends State<TermTile> {
       )) {
         return _SyncStatus.synced;
       }
-    } catch (_) {}
+    } on ProviderNotFoundException {
+      // Optional in isolated widget tests without VocabularyCubit.
+    } catch (e, st) {
+      AppLogger.warning('TermTile._resolveInitialStatus failed', e, st);
+    }
     return _SyncStatus.notSynced;
   }
 
@@ -95,13 +99,21 @@ class _TermTileState extends State<TermTile> {
         );
         return;
       }
-    } catch (_) {}
+    } on ProviderNotFoundException {
+      // Optional in isolated widget tests without NetworkCubit.
+    } catch (e, st) {
+      AppLogger.warning('TermTile._syncTerm network check failed', e, st);
+    }
 
     // 2. Check server status using ServerHealthCubit (just like ServerStatusIndicator)
     ServerHealthCubit? serverHealthCubit;
     try {
       serverHealthCubit = context.read<ServerHealthCubit>();
-    } catch (_) {}
+    } on ProviderNotFoundException {
+      // Optional in isolated widget tests without ServerHealthCubit.
+    } catch (e, st) {
+      AppLogger.warning('TermTile._syncTerm health check lookup failed', e, st);
+    }
 
     final bool isSleeping = serverHealthCubit?.state is ServerSleeping;
     if (isSleeping && serverHealthCubit != null) {
@@ -146,7 +158,7 @@ class _TermTileState extends State<TermTile> {
             targetLanguage: widget.term.targetLanguage,
           );
       if (onlineTerm != null && onlineTerm.id > 0) {
-        await AppDatabase.instance.updateTerm(onlineTerm);
+        await vocabCubit.vocabularyRepository.updateLocalTerm(onlineTerm);
       }
 
       if (mounted) {
@@ -253,7 +265,7 @@ class _TermTileState extends State<TermTile> {
               targetLanguage: widget.term.targetLanguage,
             );
             if (onlineTerm != null && onlineTerm.id > 0) {
-              AppDatabase.instance.updateTerm(onlineTerm);
+              vocabCubit.vocabularyRepository.updateLocalTerm(onlineTerm);
             }
           }
         }

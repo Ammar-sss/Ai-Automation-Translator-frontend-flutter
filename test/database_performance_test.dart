@@ -139,5 +139,35 @@ void main() {
         expect(word!.termWord, 'serendipity');
       },
     );
+
+    test('saveTermToFolder treats NULL and empty language pairs consistently without duplicates', () async {
+      final folder1 = await db.createFolder('Folder 1');
+      final folder2 = await db.createFolder('Folder 2');
+
+      final localTerm = models.Term(
+        id: 0,
+        termWord: 'ephemeral',
+        sourceLanguage: null,
+        targetLanguage: null,
+        termDefinitions: {
+          TermDefinition(id: 0, definition: 'Lasting for a very short time'),
+        },
+        termExamples: {},
+        exampleDefinitions: {},
+      );
+
+      await db.saveTermToFolder(term: localTerm, folderId: folder1);
+      expect(await db.getTermsCount(), 1);
+
+      // Saving again into the same folder should detect the existing NULL-lang term
+      await expectLater(
+        db.saveTermToFolder(term: localTerm, folderId: folder1),
+        throwsException,
+      );
+
+      // Saving into a second folder should reuse the single term row
+      await db.saveTermToFolder(term: localTerm, folderId: folder2);
+      expect(await db.getTermsCount(), 1);
+    });
   });
 }

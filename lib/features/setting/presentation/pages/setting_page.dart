@@ -5,28 +5,22 @@ import 'package:smart_translator_test/features/user/presentation/widgets/setting
 import 'package:smart_translator_test/features/user/presentation/widgets/setting_switch.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/setting_title.dart';
 
+import '../controller/locale_cubit.dart';
+import '../controller/locale_state.dart';
 import '../controller/theme_cubit.dart';
 
-class SettingPage extends StatefulWidget {
+class SettingPage extends StatelessWidget {
   const SettingPage({super.key});
 
-  @override
-  State<SettingPage> createState() => _SettingPageState();
-}
+  static const Map<String, String> _languages = {
+    'en': 'English',
+    'es': 'Spanish',
+    'fr': 'French',
+  };
 
-class _SettingPageState extends State<SettingPage> {
-  static const _languages = [
-    'English',
-    'Spanish',
-    'French',
-    'German',
-    'Chinese',
-  ];
-
-  String _selectedLanguage = 'English';
-
-  Future<void> _pickLanguage() async {
-    final picked = await showModalBottomSheet<String>(
+  Future<void> _pickLanguage(BuildContext context) async {
+    final currentLocale = context.read<LocaleCubit>().state.locale.languageCode;
+    final pickedCode = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) {
@@ -43,13 +37,13 @@ class _SettingPageState extends State<SettingPage> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
               ),
-              for (final lang in _languages)
+              for (final entry in _languages.entries)
                 ListTile(
-                  title: Text(lang),
-                  trailing: lang == _selectedLanguage
+                  title: Text(entry.value),
+                  trailing: entry.key == currentLocale
                       ? Icon(Icons.check_rounded, color: scheme.primary)
                       : null,
-                  onTap: () => Navigator.pop(sheetContext, lang),
+                  onTap: () => Navigator.pop(sheetContext, entry.key),
                 ),
               const SizedBox(height: 8),
             ],
@@ -57,7 +51,9 @@ class _SettingPageState extends State<SettingPage> {
         );
       },
     );
-    if (picked != null && mounted) setState(() => _selectedLanguage = picked);
+    if (pickedCode != null && context.mounted) {
+      context.read<LocaleCubit>().setLocale(Locale(pickedCode));
+    }
   }
 
   @override
@@ -84,11 +80,18 @@ class _SettingPageState extends State<SettingPage> {
               SettingsGroup(
                 title: 'Preferences',
                 children: [
-                  SettingTile(
-                    icon: Icons.language_outlined,
-                    title: 'Language',
-                    subtitle: _selectedLanguage,
-                    onTap: _pickLanguage,
+                  BlocBuilder<LocaleCubit, LocaleState>(
+                    builder: (context, localeState) {
+                      final langName =
+                          _languages[localeState.locale.languageCode] ??
+                          'English';
+                      return SettingTile(
+                        icon: Icons.language_outlined,
+                        title: 'Language',
+                        subtitle: langName,
+                        onTap: () => _pickLanguage(context),
+                      );
+                    },
                   ),
                   BlocSelector<ThemeCubit, ThemeState, bool>(
                     selector: (state) => state.themeMode == ThemeMode.dark,

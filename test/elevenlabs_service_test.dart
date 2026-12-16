@@ -2,8 +2,26 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
+import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
+
+class FakeSecureStorage extends Fake implements FlutterSecureStorage {
+  final Map<String, String> values = {'access_token': 'test_token'};
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => values[key];
+}
 
 class MockInterceptor extends Interceptor {
   RequestOptions? lastRequestOptions;
@@ -38,36 +56,34 @@ void main() {
         });
   });
 
-  group('ElevenLabsService Direct API Tests', () {
-    test(
-      'textToSpeech calls ElevenLabs API endpoint with xi-api-key',
-      () async {
-        final dio = Dio();
-        final interceptor = MockInterceptor();
-        dio.interceptors.add(interceptor);
+  group('ElevenLabsService Backend TTS API Tests', () {
+    test('textToSpeech calls Spring backend TTS endpoint with Authorization header', () async {
+      final dio = Dio();
+      final interceptor = MockInterceptor();
+      dio.interceptors.add(interceptor);
 
-        final service = ElevenLabsService(dio);
-        final result = await service.textToSpeech(
-          'Hello world',
-          languageCode: 'en',
-        );
+      final storageService = SecureStorageService(storage: FakeSecureStorage());
+      final service = ElevenLabsService(dio, storageService);
+      final result = await service.textToSpeech(
+        'Hello world',
+        languageCode: 'en',
+      );
 
-        expect(result, isNotNull);
-        expect(interceptor.lastRequestOptions, isNotNull);
-        expect(
-          interceptor.lastRequestOptions!.uri.toString(),
-          contains('api.elevenlabs.io'),
-        );
-        expect(interceptor.lastRequestOptions!.method, equals('POST'));
-        expect(
-          interceptor.lastRequestOptions!.headers.containsKey('xi-api-key'),
-          isTrue,
-        );
+      expect(result, isNotNull);
+      expect(interceptor.lastRequestOptions, isNotNull);
+      expect(
+        interceptor.lastRequestOptions!.uri.toString(),
+        contains(ApiEndpoint.tts),
+      );
+      expect(interceptor.lastRequestOptions!.method, equals('POST'));
+      expect(
+        interceptor.lastRequestOptions!.headers['Authorization'],
+        equals('Bearer test_token'),
+      );
 
-        final Map<String, dynamic> data = interceptor.lastData;
-        expect(data['text'], equals('Hello world'));
-        expect(data['language_code'], equals('en'));
-      },
-    );
+      final Map<String, dynamic> data = interceptor.lastData;
+      expect(data['text'], equals('Hello world'));
+      expect(data['language'], equals('ENGLISH'));
+    });
   });
 }

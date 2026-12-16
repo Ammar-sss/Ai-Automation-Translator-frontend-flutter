@@ -2,15 +2,19 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:dio/dio.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/core/storage/app_database.dart'
+    show Folder;
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/accuracy_ring_painter.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/empty_deck_illustration.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/glow_box.dart';
@@ -42,8 +46,8 @@ class _PracticePageState extends State<PracticePage>
   bool _isLoading = true;
   bool _isFlipped = false;
 
-  // Session stats
-  final Set<int> _masteredTermIds = {};
+  // Session stats (keyed by deck index so unsynced id: 0 terms never collide)
+  final Set<int> _masteredIndices = {};
   final List<Term> _trickyTerms = [];
   bool _isSessionFinished = false;
   late DateTime _sessionStartTime;
@@ -54,13 +58,18 @@ class _PracticePageState extends State<PracticePage>
   late final Animation<double> _flipAnimation;
 
   // Audio TTS
-  final ElevenLabsService _elevenLabsService = ElevenLabsService(Dio());
+  late final ElevenLabsService _elevenLabsService;
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlayingAudio = false;
 
   @override
   void initState() {
     super.initState();
+    try {
+      _elevenLabsService = context.read<ElevenLabsService>();
+    } on ProviderNotFoundException {
+      _elevenLabsService = ElevenLabsService();
+    }
     _sessionStartTime = DateTime.now();
 
     _flipController = AnimationController(
@@ -97,9 +106,15 @@ class _PracticePageState extends State<PracticePage>
     if (widget.initialTerms != null && widget.initialTerms!.isNotEmpty) {
       terms = List.from(widget.initialTerms!);
     } else if (widget.folder != null) {
-      terms = await AppDatabase.instance.getTermsByFolderId(widget.folder!.id);
+      terms = await context
+          .read<FolderCubit>()
+          .folderRepository
+          .getTermsByFolderId(widget.folder!.id);
     } else {
-      terms = await AppDatabase.instance.getAllTerms();
+      terms = await context
+          .read<VocabularyCubit>()
+          .vocabularyRepository
+          .getLocalTerms();
     }
 
     if (!mounted) return;
@@ -109,7 +124,7 @@ class _PracticePageState extends State<PracticePage>
       _currentIndex = 0;
       _isLoading = false;
       _isFlipped = false;
-      _masteredTermIds.clear();
+      _masteredIndices.clear();
       _trickyTerms.clear();
       _isSessionFinished = false;
       _sessionStartTime = DateTime.now();
@@ -146,7 +161,8 @@ class _PracticePageState extends State<PracticePage>
       } else {
         showAppSnackBar(context, 'Audio synthesis unavailable');
       }
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('PracticePage._speakCurrentTerm', e, st);
       if (mounted) {
         showAppSnackBar(context, 'Failed to play audio');
       }
@@ -162,10 +178,15 @@ class _PracticePageState extends State<PracticePage>
 
     final currentTerm = _deck[_currentIndex];
     if (isMastered) {
-      _masteredTermIds.add(currentTerm.id);
+      _masteredIndices.add(_currentIndex);
     } else {
       if (!_trickyTerms.any(
-        (t) => t.id == currentTerm.id && t.termWord == currentTerm.termWord,
+        (t) =>
+            t.id == currentTerm.id &&
+            t.termWord.trim().toLowerCase() ==
+                currentTerm.termWord.trim().toLowerCase() &&
+            t.sourceLanguage == currentTerm.sourceLanguage &&
+            t.targetLanguage == currentTerm.targetLanguage,
       )) {
         _trickyTerms.add(currentTerm);
       }
@@ -191,7 +212,7 @@ class _PracticePageState extends State<PracticePage>
       _deck = List.from(_trickyTerms);
       _currentIndex = 0;
       _isFlipped = false;
-      _masteredTermIds.clear();
+      _masteredIndices.clear();
       _trickyTerms.clear();
       _isSessionFinished = false;
       _sessionStartTime = DateTime.now();
@@ -456,7 +477,7 @@ class _PracticePageState extends State<PracticePage>
             ),
             const SizedBox(width: 8),
             Text(
-              'Daily Streak +1',
+              '${_masteredIndices.length} mastered',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
@@ -474,7 +495,7 @@ class _PracticePageState extends State<PracticePage>
     final text = Theme.of(context).textTheme;
 
     final total = _deck.length;
-    final mastered = _masteredTermIds.length;
+    final mastered = _masteredIndices.length;
     final accuracy = total > 0 ? ((mastered / total) * 100).round() : 100;
 
     final durationString = _sessionDuration.inMinutes > 0
@@ -682,13 +703,13 @@ class _PracticePageState extends State<PracticePage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Streak Extended!',
+                              'Session Complete',
                               style: text.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             Text(
-                              '19 consecutive days learned',
+                              '$mastered of $total terms mastered',
                               style: text.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -703,7 +724,7 @@ class _PracticePageState extends State<PracticePage>
                           vertical: 6,
                         ),
                         child: Text(
-                          '+100 XP ⚡',
+                          '$accuracy% score',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -762,9 +783,9 @@ class _PracticePageState extends State<PracticePage>
                             value: durationString,
                           ),
                           SummaryMetric(
-                            label: 'XP EARNED',
-                            value: '+${mastered * 10} XP',
-                            valueColor: Colors.amber.shade700,
+                            label: 'ACCURACY',
+                            value: '$accuracy%',
+                            valueColor: scheme.primary,
                           ),
                         ],
                       ),
@@ -869,10 +890,10 @@ class _PracticePageState extends State<PracticePage>
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    const needed = 5;
-    const saved = 2;
-    const remaining = needed - saved;
-    final percent = ((saved / needed) * 100).round();
+    const needed = 1;
+    final saved = _deck.length;
+    final remaining = (needed - saved).clamp(0, needed);
+    final percent = ((saved / needed) * 100).round().clamp(0, 100);
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -887,7 +908,7 @@ class _PracticePageState extends State<PracticePage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const EmptyDeckIllustration(saved: saved, needed: needed),
+              EmptyDeckIllustration(saved: saved, needed: needed),
 
               const SizedBox(height: 4),
 
@@ -947,7 +968,7 @@ class _PracticePageState extends State<PracticePage>
                   children: [
                     const TextSpan(text: 'Save at least '),
                     TextSpan(
-                      text: '$needed terms',
+                      text: '$needed ${needed == 1 ? 'term' : 'terms'}',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: scheme.onSurface,

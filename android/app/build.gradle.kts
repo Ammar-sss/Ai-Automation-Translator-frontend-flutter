@@ -23,20 +23,44 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
         applicationId = "com.smarttranslator.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", "Smart Translator")
+    }
+
+    flavorDimensions += "default"
+
+    productFlavors {
+        create("dev") {
+            dimension = "default"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Smart Translator Dev")
+        }
+        create("staging") {
+            dimension = "default"
+            applicationIdSuffix = ".staging"
+            resValue("string", "app_name", "Smart Translator Staging")
+        }
+        create("prod") {
+            dimension = "default"
+            resValue("string", "app_name", "Smart Translator")
+        }
     }
 
     signingConfigs {
         create("release") {
-            val keyAliasVal = keystoreProperties["keyAlias"] as String? ?: System.getenv("KEY_ALIAS")
-            val keyPasswordVal = keystoreProperties["keyPassword"] as String? ?: System.getenv("KEY_PASSWORD")
-            val storeFileVal = keystoreProperties["storeFile"] as String? ?: System.getenv("KEYSTORE_PATH")
-            val storePasswordVal = keystoreProperties["storePassword"] as String? ?: System.getenv("KEYSTORE_PASSWORD")
+            val keyAliasVal = (keystoreProperties["keyAlias"] as String?) ?: System.getenv("KEY_ALIAS")
+            val keyPasswordVal = (keystoreProperties["keyPassword"] as String?) ?: System.getenv("KEY_PASSWORD")
+            val storeFileVal = (keystoreProperties["storeFile"] as String?) ?: System.getenv("KEYSTORE_PATH")
+            val storePasswordVal = (keystoreProperties["storePassword"] as String?) ?: System.getenv("KEYSTORE_PASSWORD")
 
             if (!storeFileVal.isNullOrEmpty() && file(storeFileVal).exists()) {
                 keyAlias = keyAliasVal
@@ -50,12 +74,35 @@ android {
     buildTypes {
         release {
             val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile != null) releaseSigning else signingConfigs.getByName("debug")
+            if (releaseSigning.storeFile != null && releaseSigning.storeFile!!.exists()) {
+                signingConfig = releaseSigning
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
+            )
+        }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val hasReleaseTask = allTasks.any { task ->
+        task.name.contains("Release", ignoreCase = true)
+    }
+    val releaseSigning = android.signingConfigs.getByName("release")
+    if (hasReleaseTask && releaseSigning.storeFile != null) {
+        if (!releaseSigning.storeFile!!.exists() ||
+            releaseSigning.keyAlias.isNullOrEmpty() ||
+            releaseSigning.keyPassword.isNullOrEmpty() ||
+            releaseSigning.storePassword.isNullOrEmpty()
+        ) {
+            throw GradleException(
+                "Release signing configuration is missing or incomplete. " +
+                    "Provide android/key.properties or KEY_ALIAS, KEY_PASSWORD, KEYSTORE_PATH, and KEYSTORE_PASSWORD."
             )
         }
     }

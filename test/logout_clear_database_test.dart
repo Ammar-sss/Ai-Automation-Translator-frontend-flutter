@@ -7,15 +7,26 @@ import 'package:smart_translator_test/features/auth/data/models/login_request.da
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
     as models;
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  final AppDatabase? db;
   bool logoutCalled = false;
+
+  FakeAuthRepository({this.db});
+
+  @override
+  Future<void> clearLocalData() async {
+    if (db != null) {
+      await db!.clearAllData();
+    }
+  }
 
   @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
@@ -44,12 +55,19 @@ class FakeAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<User> register(RegisterRequest request) async => User(
-    id: 1,
-    email: 'test@example.com',
-    username: 'testuser',
-    enabled: true,
-  );
+  Future<void> register(RegisterRequest request) async {}
+
+  @override
+  Future<void> resendCode(ResendCodeRequest request) {
+    // TODO: implement resendCode
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> verifyCode(VerifyCodeRequest request) {
+    // TODO: implement verifyCode
+    throw UnimplementedError();
+  }
 }
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {
@@ -105,7 +123,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
-    authRepository = FakeAuthRepository();
+    authRepository = FakeAuthRepository(db: db);
     storageService = SecureStorageService(storage: FakeSecureStorage());
   });
 
@@ -137,7 +155,6 @@ void main() {
         final authBloc = AuthBloc(
           authRepository: authRepository,
           storageService: storageService,
-          appDatabase: db,
         );
 
         authBloc.add(AuthLogoutRequested());
@@ -153,5 +170,39 @@ void main() {
         expect(authRepository.logoutCalled, isTrue);
       },
     );
+
+    test('AuthSessionExpired clears tokens but preserves local SQLite database data', () async {
+      final folderId = await db.createFolder('Local Unsynced Folder');
+      await db.saveTermToFolder(
+        term: models.Term(
+          id: 1,
+          termWord: 'local_word',
+          termDefinitions: {
+            TermDefinition(id: 1, definition: 'Local definition'),
+          },
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+        folderId: folderId,
+      );
+
+      expect(await db.getTermsCount(), equals(1));
+
+      final authBloc = AuthBloc(
+        authRepository: authRepository,
+        storageService: storageService,
+      );
+
+      authBloc.add(AuthSessionExpired());
+      await expectLater(
+        authBloc.stream,
+        emitsInOrder([isA<AuthUnAuthenticated>()]),
+      );
+
+      // Verify DB data is preserved for local-first sync
+      expect(await db.getTermsCount(), equals(1));
+      final folders = await db.getAllFoldersWithTermCount();
+      expect(folders.length, equals(1));
+    });
   });
 }

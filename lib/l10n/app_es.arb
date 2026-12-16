@@ -1,0 +1,14 @@
+{
+  "appTitle": "Traductor Inteligente",
+  "settings": "Ajustes",
+  "preferences": "Preferencias",
+  "language": "Idioma",
+  "darkTheme": "Tema oscuro",
+  "darkThemeSubtitle": "Cambiar entre claro y oscuro",
+  "selectLanguage": "Seleccionar idioma",
+  "english": "Inglés",
+  "spanish": "Español",
+  "french": "Francés",
+  "german": "Alemán",
+  "chinese": "Chino"
+}

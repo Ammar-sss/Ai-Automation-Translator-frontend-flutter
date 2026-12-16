@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
@@ -75,12 +74,11 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
     );
     if (folder == null || !mounted) return;
 
-    await AppDatabase.instance.saveTermToFolder(
+    await context.read<FolderCubit>().saveTermToFolder(
       term: term,
       folderId: folder.id,
     );
     if (!mounted) return;
-    context.read<FolderCubit>().loadFolders();
     showAppSnackBar(context, 'Saved "${term.termWord}" to "${folder.name}"');
   }
 

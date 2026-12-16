@@ -1,22 +1,26 @@
-import 'package:flutter/foundation.dart';
 import 'package:smart_translator_test/core/error/app_exception.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
+import 'package:smart_translator_test/features/auth/data/datasource/auth_local_data_source.dart';
 import 'package:smart_translator_test/features/auth/data/datasource/auth_remote_data_source.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource authRemoteDataSource;
+  final AuthLocalDataSource localDataSource;
   final SecureStorageService storageService;
 
   AuthRepositoryImpl({
     required this.authRemoteDataSource,
     required this.storageService,
-  });
+    AuthLocalDataSource? localDataSource,
+  }) : localDataSource = localDataSource ?? AuthLocalDataSourceImpl();
 
   @override
   Future<LoginResponse> login(LoginRequest loginRequest) async {
@@ -33,13 +37,37 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<User> register(RegisterRequest registerRequest) async {
+  Future<void> register(RegisterRequest registerRequest) async {
     try {
-      return await authRemoteDataSource.register(registerRequest);
+      await authRemoteDataSource.register(registerRequest);
     } catch (e) {
       throw ApiErrorHandler.handle(
         e,
         fallback: 'Registration failed. Please try again.',
+      );
+    }
+  }
+
+  @override
+  Future<void> verifyCode(VerifyCodeRequest request) async {
+    try {
+      await authRemoteDataSource.verifyCode(request);
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Verification failed. Invalid or expired code.',
+      );
+    }
+  }
+
+  @override
+  Future<void> resendCode(ResendCodeRequest request) async {
+    try {
+      await authRemoteDataSource.resendCode(request);
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to resend verification code. Please try again.',
       );
     }
   }
@@ -62,10 +90,15 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout(RefreshTokenRequest request) async {
     try {
       await authRemoteDataSource.logout(request);
-    } catch (e) {
-      debugPrint('Network logout error: $e');
+    } catch (e, st) {
+      AppLogger.warning('AuthRepositoryImpl.logout network call failed', e, st);
     } finally {
       await storageService.clearToken();
     }
+  }
+
+  @override
+  Future<void> clearLocalData() async {
+    await localDataSource.clearAllData();
   }
 }

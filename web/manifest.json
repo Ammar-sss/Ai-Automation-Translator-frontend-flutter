@@ -1,6 +1,6 @@
 {
-    "name": "smart_translator_test",
-    "short_name": "smart_translator_test",
+    "name": "Smart Translator",
+    "short_name": "Smart Translator",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

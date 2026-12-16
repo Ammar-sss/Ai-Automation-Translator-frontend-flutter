@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +88,31 @@ void main() {
           reason: 'PrettyDioLogger MUST NOT be attached in non-debug/production builds',
         );
       }
+    });
+
+    test('DioClient.createPinnedHttpClient and configureSslPinning work cleanly', () {
+      const fingerprint =
+          'aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99';
+      final pinnedClient = DioClient.createPinnedHttpClient(
+        baseUrl: 'https://api.example.com',
+        sslFingerprint: fingerprint,
+      );
+      expect(pinnedClient, isA<HttpClient>());
+      pinnedClient.close();
+
+      final defaultClient = DioClient.createPinnedHttpClient(
+        baseUrl: 'https://api.example.com',
+        sslFingerprint: '',
+        sslCertPem: '',
+      );
+      expect(defaultClient, isA<HttpClient>());
+      defaultClient.close();
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      DioClient.configureSslPinning(dio);
+      final adapter = dio.httpClientAdapter as IOHttpClientAdapter;
+      expect(adapter.createHttpClient, isNotNull);
+      adapter.createHttpClient!().close();
     });
   });
 }

@@ -10,12 +10,16 @@ import 'package:smart_translator_test/features/auth/data/models/login_request.da
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/register_page.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  @override
+  Future<void> clearLocalData() async {}
+
   @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
     token: 'token',
@@ -41,12 +45,19 @@ class FakeAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<User> register(RegisterRequest request) async => User(
-    id: 1,
-    email: request.email,
-    username: request.username,
-    enabled: true,
-  );
+  Future<void> register(RegisterRequest request) async {}
+
+  @override
+  Future<void> resendCode(ResendCodeRequest request) {
+    // TODO: implement resendCode
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> verifyCode(VerifyCodeRequest request) {
+    // TODO: implement verifyCode
+    throw UnimplementedError();
+  }
 }
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {
@@ -144,9 +155,6 @@ void main() {
     await tester.pump();
 
     // Verify state transitioned to loading or success upon valid form submission
-    expect(
-      authBloc.state,
-      anyOf(isA<AuthLoading>(), isA<AuthRegistrationSuccess>()),
-    );
+    expect(authBloc.state, anyOf(isA<AuthLoading>(), isA<AuthCodeRequired>()));
   });
 }

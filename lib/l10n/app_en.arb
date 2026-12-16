@@ -1,0 +1,14 @@
+{
+  "appTitle": "Smart Translator",
+  "settings": "Settings",
+  "preferences": "Preferences",
+  "language": "Language",
+  "darkTheme": "Dark theme",
+  "darkThemeSubtitle": "Switch between light and dark",
+  "selectLanguage": "Select language",
+  "english": "English",
+  "spanish": "Spanish",
+  "french": "French",
+  "german": "German",
+  "chinese": "Chinese"
+}

@@ -1,4 +1,7 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
+import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
 class EditProfileSheet extends StatefulWidget {
   final String name;
@@ -13,6 +16,8 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     text: widget.name,
   );
   final _formKey = GlobalKey<FormState>();
+  bool _isSaving = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -20,10 +25,34 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
     if (_formKey.currentState?.validate() != true) return;
-    // Hook up the real update call here.
-    Navigator.pop(context, true);
+
+    final trimmedName = _name.text.trim();
+    if (trimmedName == widget.name.trim()) {
+      Navigator.pop(context, false);
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    final error = await context.read<UserCubit>().updateProfile(
+      UpdateUserProfile(username: trimmedName),
+    );
+
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _isSaving = false;
+        _errorMessage = error;
+      });
+    }
   }
 
   InputDecoration _decoration(
@@ -51,6 +80,8 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -71,7 +102,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
             const SizedBox(height: 20),
             TextFormField(
               controller: _name,
-              textInputAction: TextInputAction.next,
+              enabled: !_isSaving,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _save(),
               decoration: _decoration(
                 context,
                 'Full name',
@@ -80,16 +113,39 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
             ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                style: TextStyle(
+                  color: scheme.error,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             FilledButton(
-              onPressed: _save,
+              onPressed: _isSaving ? null : _save,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
               ),
-              child: const Text(
-                'Save changes',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
+              child: _isSaving
+                  ? SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: scheme.onPrimary,
+                      ),
+                    )
+                  : const Text(
+                      'Save changes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
           ],
         ),

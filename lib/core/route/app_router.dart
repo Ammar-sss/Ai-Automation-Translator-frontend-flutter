@@ -7,7 +7,8 @@ import 'package:smart_translator_test/core/widgets/main_shell.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/login_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/register_page.dart';
-import 'package:smart_translator_test/features/home/presintation/pages/home.dart';
+import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
+import 'package:smart_translator_test/features/home/presentation/pages/home.dart';
 import 'package:smart_translator_test/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:smart_translator_test/features/setting/presentation/pages/setting_page.dart';
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
@@ -39,35 +40,46 @@ class AppRouter {
 
   AppRouter({required this._authBloc});
 
+  String? handleRedirect(BuildContext? context, GoRouterState state) {
+    final authState = _authBloc.state;
+    final String currentLocation = state.matchedLocation;
+
+    if (authState is AuthInitial) {
+      return AppRoutes.splash;
+    }
+
+    final bool isLoggingIn = currentLocation == AppRoutes.login;
+    final bool isRegistering = currentLocation == AppRoutes.register;
+    final bool isVerifyingCode = currentLocation == AppRoutes.verifyCode;
+    final bool isOnBoarding = currentLocation == AppRoutes.onBoarding;
+    final bool isSplash = currentLocation == AppRoutes.splash;
+    final bool isAuthenticated = authState is AuthAuthenticated;
+
+    if (!isAuthenticated &&
+        !isLoggingIn &&
+        !isRegistering &&
+        !isVerifyingCode &&
+        !isOnBoarding) {
+      return AppRoutes.login;
+    }
+
+    if (isAuthenticated) {
+      if (isSplash ||
+          isOnBoarding ||
+          isLoggingIn ||
+          isRegistering ||
+          isVerifyingCode) {
+        return AppRoutes.home;
+      }
+    }
+
+    return null;
+  }
+
   late final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: OnRouterRefreshStream(_authBloc.stream),
-    redirect: (context, state) {
-      final authState = _authBloc.state;
-      final String currentLocation = state.matchedLocation;
-
-      if (authState is AuthInitial) {
-        return AppRoutes.splash;
-      }
-
-      final bool isLoggingIn = currentLocation == AppRoutes.login;
-      final bool isRegistering = currentLocation == AppRoutes.register;
-      final bool isOnBoarding = currentLocation == AppRoutes.onBoarding;
-      final bool isSplash = currentLocation == AppRoutes.splash;
-      final bool isAuthenticated = authState is AuthAuthenticated;
-
-      if (!isAuthenticated && !isLoggingIn && !isRegistering) {
-        return AppRoutes.login;
-      }
-
-      if (isAuthenticated) {
-        if (isSplash || isOnBoarding || isLoggingIn || isRegistering) {
-          return AppRoutes.home;
-        }
-      }
-
-      return null;
-    },
+    redirect: handleRedirect,
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -88,6 +100,13 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyCode,
+        builder: (context, state) {
+          final email = state.extra as String? ?? '';
+          return VerifyCodePage(email: email);
+        },
       ),
       GoRoute(
         path: AppRoutes.profile,

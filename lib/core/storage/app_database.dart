@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
     as models;
 
@@ -78,11 +79,28 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 5) {
-        // Recreate terms and term_folders tables to clean up schema and data
-        await customStatement('DROP TABLE IF EXISTS term_folders;');
-        await customStatement('DROP TABLE IF EXISTS terms;');
-        await m.create(terms);
-        await m.create(termFolders);
+        try {
+          final columns = await customSelect('PRAGMA table_info(terms);').get();
+          final columnNames = columns
+              .map((row) => row.read<String>('name'))
+              .toSet();
+          if (!columnNames.contains('source_language')) {
+            await m.addColumn(terms, terms.sourceLanguage);
+          }
+          if (!columnNames.contains('target_language')) {
+            await m.addColumn(terms, terms.targetLanguage);
+          }
+
+          final tables = await customSelect(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='term_folders';",
+          ).get();
+          if (tables.isEmpty) {
+            await m.createTable(termFolders);
+          }
+        } catch (e, st) {
+          AppLogger.error('AppDatabase.onUpgrade($from -> $to)', e, st);
+          rethrow;
+        }
       }
     },
     beforeOpen: (details) async {
@@ -174,13 +192,36 @@ class AppDatabase extends _$AppDatabase {
     required int folderId,
     String? sourceLanguage,
     String? targetLanguage,
-  }) async {
-    final ids = await getFolderIdsForTerm(
-      termWord,
+  }) {
+    return isTermInFolder(
+      termWord: termWord,
+      folderId: folderId,
       sourceLanguage: sourceLanguage,
       targetLanguage: targetLanguage,
     );
-    return ids.contains(folderId);
+  }
+
+  String? _normalizeLang(String? lang) {
+    final trimmed = lang?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  Expression<bool> _termPairWhere(
+    Terms t,
+    String cleanWord, {
+    String? sourceLanguage,
+    String? targetLanguage,
+  }) {
+    final source = _normalizeLang(sourceLanguage);
+    final target = _normalizeLang(targetLanguage);
+    Expression<bool> where = t.termWord.equals(cleanWord);
+    where = source != null
+        ? where & t.sourceLanguage.equals(source)
+        : where & (t.sourceLanguage.isNull() | t.sourceLanguage.equals(''));
+    where = target != null
+        ? where & t.targetLanguage.equals(target)
+        : where & (t.targetLanguage.isNull() | t.targetLanguage.equals(''));
+    return where;
   }
 
   Future<void> saveTermToFolder({
@@ -189,16 +230,18 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     await transaction(() async {
       final cleanWord = term.termWord.trim().toLowerCase();
-      final sourceLang = term.sourceLanguage ?? '';
-      final targetLang = term.targetLanguage ?? '';
+      final normSource = _normalizeLang(term.sourceLanguage);
+      final normTarget = _normalizeLang(term.targetLanguage);
 
-      // 1. Try to find existing term by word + source + target language
+      // 1. Try to find existing term by word + source + target language (NULL == '' safe)
       final existing =
           await (select(terms)..where(
-                (t) =>
-                    t.termWord.equals(cleanWord) &
-                    t.sourceLanguage.equals(sourceLang) &
-                    t.targetLanguage.equals(targetLang),
+                (t) => _termPairWhere(
+                  t,
+                  cleanWord,
+                  sourceLanguage: normSource,
+                  targetLanguage: normTarget,
+                ),
               ))
               .getSingleOrNull();
 
@@ -240,8 +283,10 @@ class AppDatabase extends _$AppDatabase {
           final updatedTerm = models.Term(
             id: existingTerm.id > 0 ? existingTerm.id : term.id,
             termWord: existingTerm.termWord,
-            sourceLanguage: existingTerm.sourceLanguage ?? term.sourceLanguage,
-            targetLanguage: existingTerm.targetLanguage ?? term.targetLanguage,
+            sourceLanguage:
+                _normalizeLang(existingTerm.sourceLanguage) ?? normSource,
+            targetLanguage:
+                _normalizeLang(existingTerm.targetLanguage) ?? normTarget,
             termDefinitions: mergedDefinitions,
             termExamples: mergedExamples,
             exampleDefinitions: mergedExampleDefs,
@@ -250,18 +295,23 @@ class AppDatabase extends _$AppDatabase {
           await (update(terms)..where((t) => t.id.equals(termId))).write(
             TermsCompanion(
               termData: Value(jsonEncode(updatedTerm.toJson())),
-              sourceLanguage: Value(term.sourceLanguage),
-              targetLanguage: Value(term.targetLanguage),
+              sourceLanguage: Value(updatedTerm.sourceLanguage),
+              targetLanguage: Value(updatedTerm.targetLanguage),
             ),
           );
-        } catch (e) {
+        } catch (e, st) {
           if (e.toString().contains('already saved')) rethrow;
+          AppLogger.warning(
+            'AppDatabase.saveTermToFolder failed to merge existing term JSON',
+            e,
+            st,
+          );
           if (term.id > 0) {
             await (update(terms)..where((t) => t.id.equals(termId))).write(
               TermsCompanion(
                 termData: Value(jsonEncode(term.toJson())),
-                sourceLanguage: Value(term.sourceLanguage),
-                targetLanguage: Value(term.targetLanguage),
+                sourceLanguage: Value(normSource),
+                targetLanguage: Value(normTarget),
               ),
             );
           }
@@ -271,8 +321,8 @@ class AppDatabase extends _$AppDatabase {
         termId = await into(terms).insert(
           TermsCompanion.insert(
             termWord: cleanWord,
-            sourceLanguage: Value(term.sourceLanguage),
-            targetLanguage: Value(term.targetLanguage),
+            sourceLanguage: Value(normSource),
+            targetLanguage: Value(normTarget),
             termData: jsonEncode(term.toJson()),
           ),
         );
@@ -418,19 +468,21 @@ class AppDatabase extends _$AppDatabase {
   /// Used when a locally saved term is successfully synced with the cloud.
   Future<void> updateTerm(models.Term term) async {
     final cleanWord = term.termWord.trim().toLowerCase();
-    final sourceLang = term.sourceLanguage ?? '';
-    final targetLang = term.targetLanguage ?? '';
+    final normSource = _normalizeLang(term.sourceLanguage);
+    final normTarget = _normalizeLang(term.targetLanguage);
     await (update(terms)..where(
-          (t) =>
-              t.termWord.equals(cleanWord) &
-              t.sourceLanguage.equals(sourceLang) &
-              t.targetLanguage.equals(targetLang),
+          (t) => _termPairWhere(
+            t,
+            cleanWord,
+            sourceLanguage: normSource,
+            targetLanguage: normTarget,
+          ),
         ))
         .write(
           TermsCompanion(
             termData: Value(jsonEncode(term.toJson())),
-            sourceLanguage: Value(term.sourceLanguage),
-            targetLanguage: Value(term.targetLanguage),
+            sourceLanguage: Value(normSource),
+            targetLanguage: Value(normTarget),
           ),
         );
   }
@@ -441,19 +493,21 @@ class AppDatabase extends _$AppDatabase {
       for (final term in termList) {
         if (term.id > 0) {
           final cleanWord = term.termWord.trim().toLowerCase();
-          final sourceLang = term.sourceLanguage ?? '';
-          final targetLang = term.targetLanguage ?? '';
+          final normSource = _normalizeLang(term.sourceLanguage);
+          final normTarget = _normalizeLang(term.targetLanguage);
           await (update(terms)..where(
-                (t) =>
-                    t.termWord.equals(cleanWord) &
-                    t.sourceLanguage.equals(sourceLang) &
-                    t.targetLanguage.equals(targetLang),
+                (t) => _termPairWhere(
+                  t,
+                  cleanWord,
+                  sourceLanguage: normSource,
+                  targetLanguage: normTarget,
+                ),
               ))
               .write(
                 TermsCompanion(
                   termData: Value(jsonEncode(term.toJson())),
-                  sourceLanguage: Value(term.sourceLanguage),
-                  targetLanguage: Value(term.targetLanguage),
+                  sourceLanguage: Value(normSource),
+                  targetLanguage: Value(normTarget),
                 ),
               );
         }
@@ -558,7 +612,13 @@ class AppDatabase extends _$AppDatabase {
             TermsCompanion(termData: Value(updatedJson)),
           );
         }
-      } catch (_) {}
+      } catch (e, st) {
+        AppLogger.warning(
+          'AppDatabase.resetTermCloudStatus skipped invalid JSON for term row ${row.id}',
+          e,
+          st,
+        );
+      }
     }
   }
 

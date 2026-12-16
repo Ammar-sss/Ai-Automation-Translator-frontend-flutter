@@ -4,13 +4,15 @@ class ApiEndpoint {
 
   static const String login = "$_v1/auth/login";
   static const String register = "$_v1/auth/register";
+  static const String verifyCode = "$_v1/auth/verify-email";
+  static const String resendCode = "$_v1/auth/resend-email";
   static const String logout = "$_v1/auth/logout";
   static const String refresh = "$_v1/auth/refresh";
 
-  static const String profile = "$_v1/user/me";
+  static const String profile = "$_v1/users/me";
 
   static const String translate = "$_v1/translate";
-  static const String tts = "$_v1/tts";
+  static const String tts = "$_v1/tts/synthesize";
 
   static const String confirmTermSave = "$_v1/vocabulary";
   static const String getTermById = "$_v1/vocabulary/{id}";

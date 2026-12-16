@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
@@ -54,13 +55,18 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
 
   Future<void> _checkExistingLinks() async {
     try {
-      final ids = await AppDatabase.instance.getFolderIdsForTerm(
-        widget.termWord,
-        sourceLanguage: widget.sourceLanguage,
-        targetLanguage: widget.targetLanguage,
-      );
+      final ids = await context
+          .read<FolderCubit>()
+          .folderRepository
+          .getFolderIdsForTerm(
+            widget.termWord,
+            sourceLanguage: widget.sourceLanguage,
+            targetLanguage: widget.targetLanguage,
+          );
       if (mounted) setState(() => _containing = ids.toSet());
-    } catch (_) {}
+    } catch (e, st) {
+      AppLogger.warning('FolderPickerSheet._checkExistingLinks failed', e, st);
+    }
   }
 
   Future<void> _createFolder() async {
@@ -71,13 +77,14 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     );
     if (name == null || !mounted) return;
 
-    final newId = await AppDatabase.instance.createFolder(name);
-    final all = await AppDatabase.instance.getAllFolders();
+    final folderCubit = context.read<FolderCubit>();
+    final newId = await folderCubit.createFolder(name);
+    if (newId == null) return;
+    final all = await folderCubit.folderRepository.getAllFolders();
     final created = all.firstWhere(
       (f) => f.id == newId || f.name.toLowerCase() == name.toLowerCase(),
     );
     if (!mounted) return;
-    context.read<FolderCubit>().loadFolders();
     Navigator.pop(context, created);
   }
 

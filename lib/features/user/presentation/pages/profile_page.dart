@@ -42,7 +42,7 @@ class _ProfilePageState extends State<ProfilePage> {
       showDragHandle: true,
       builder: (_) => EditProfileSheet(name: name),
     );
-    if (saved == true) {
+    if (saved == true && mounted) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
