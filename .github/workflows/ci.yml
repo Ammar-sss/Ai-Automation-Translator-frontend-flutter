@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2.18.2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
@@ -57,7 +57,7 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - uses: subosito/flutter-action@v2.18.2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
@@ -92,7 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2.18.2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true

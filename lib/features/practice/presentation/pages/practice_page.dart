@@ -488,24 +488,30 @@ class _PracticePageState extends State<PracticePage>
                             ..setEntry(3, 2, 0.001)
                             ..rotateY(angle),
                           alignment: Alignment.center,
-                          child: isShowingBack
-                              ? Transform(
-                                  transform: Matrix4.identity()
-                                    ..rotateY(math.pi),
-                                  alignment: Alignment.center,
-                                  child: PracticeCardBack(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _toggleFlip,
+                            child: isShowingBack
+                                ? Transform(
+                                    transform: Matrix4.identity()
+                                      ..rotateY(math.pi),
+                                    alignment: Alignment.center,
+                                    child: PracticeCardBack(
+                                      term: term,
+                                      isPlayingAudio: _isPlayingAudio,
+                                      onSpeakPressed: () =>
+                                          _speakCurrentTerm(term.termWord),
+                                      onTap: _toggleFlip,
+                                    ),
+                                  )
+                                : PracticeCardFront(
                                     term: term,
                                     isPlayingAudio: _isPlayingAudio,
                                     onSpeakPressed: () =>
                                         _speakCurrentTerm(term.termWord),
+                                    onTap: _toggleFlip,
                                   ),
-                                )
-                              : PracticeCardFront(
-                                  term: term,
-                                  isPlayingAudio: _isPlayingAudio,
-                                  onSpeakPressed: () =>
-                                      _speakCurrentTerm(term.termWord),
-                                ),
+                          ),
                         );
                       },
                     ),
