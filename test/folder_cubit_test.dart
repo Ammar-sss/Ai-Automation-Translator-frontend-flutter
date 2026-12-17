@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 
@@ -26,7 +26,11 @@ void main() {
   });
 
   group('loadFolders', () {
-    final folder1 = Folder(id: 1, name: 'Medical', createdAt: DateTime.now());
+    final folder1 = FolderEntity(
+      id: 1,
+      name: 'Medical',
+      createdAt: DateTime.now(),
+    );
     final folderData = [(folder: folder1, termCount: 5)];
 
     blocTest<FolderCubit, FolderState>(
@@ -66,14 +70,14 @@ void main() {
   });
 
   group('loadTermsInFolder', () {
-    final List<Term> terms = [
-      Term(
+    final List<TermEntity> termEntities = [
+      const TermEntity(
         id: 1,
         termWord: 'fever',
         sourceLanguage: 'ENGLISH',
         targetLanguage: 'ARABIC',
-        termDefinitions: {},
-        termExamples: {},
+        definitions: {},
+        examples: {},
         exampleDefinitions: {},
       ),
     ];
@@ -82,7 +86,7 @@ void main() {
       'emits [FolderTermsLoading, FolderTermsLoaded] on success',
       build: () {
         when(() => mockRepo.getTermsByFolderId(1))
-            .thenAnswer((_) async => terms);
+            .thenAnswer((_) async => termEntities);
         return cubit;
       },
       act: (c) => c.loadTermsInFolder(1),

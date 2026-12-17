@@ -3,7 +3,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
@@ -31,7 +31,7 @@ void main() {
   });
 
   group('getProfile', () {
-    final user = User(
+    const userEntity = UserEntity(
       id: 1,
       username: 'john',
       email: 'john@example.com',
@@ -44,8 +44,8 @@ void main() {
         when(
           () => mockRepo.getProfile(forceRefresh: any(named: 'forceRefresh')),
         ).thenAnswer(
-          (_) async => ApiResponse<User>(
-            data: user,
+          (_) async => ApiResponse<UserEntity>(
+            data: userEntity,
             message: 'Success',
             statusCode: 200,
           ),
@@ -80,7 +80,7 @@ void main() {
   });
 
   group('updateProfile', () {
-    final updatedUser = User(
+    const updatedUserEntity = UserEntity(
       id: 1,
       username: 'john_new',
       email: 'john@example.com',
@@ -89,9 +89,14 @@ void main() {
     final updateReq = UpdateUserProfile(username: 'john_new');
 
     test('returns null and emits UserLoaded on success', () async {
-      when(() => mockRepo.updateProfile(any())).thenAnswer(
-        (_) async => ApiResponse<User>(
-          data: updatedUser,
+      when(
+        () => mockRepo.updateProfile(
+          username: any(named: 'username'),
+          email: any(named: 'email'),
+        ),
+      ).thenAnswer(
+        (_) async => ApiResponse<UserEntity>(
+          data: updatedUserEntity,
           message: 'Success',
           statusCode: 200,
         ),

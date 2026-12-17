@@ -16,6 +16,7 @@ class ElevenLabsService {
   final Dio _dio;
   final SecureStorageService _storageService;
   final String _defaultVoiceId = 'JBFqnCBsd6RMkjVDRZzb';
+  static const int _maxCacheFiles = 50;
 
   ElevenLabsService([Dio? dio, SecureStorageService? storageService])
     : _dio = dio ?? _createDefaultDio(),
@@ -33,10 +34,38 @@ class ElevenLabsService {
     return dio;
   }
 
+  Future<void> _evictCacheIfNeeded(Directory dir) async {
+    try {
+      if (!await dir.exists()) return;
+      final files = await dir
+          .list()
+          .where((e) => e is File)
+          .cast<File>()
+          .toList();
+      if (files.length > _maxCacheFiles) {
+        files.sort(
+          (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+        );
+        final toDelete = files.take(files.length - 40);
+        for (final f in toDelete) {
+          try {
+            await f.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (e, st) {
+      AppLogger.warning('ElevenLabsService._evictCacheIfNeeded failed', e, st);
+    }
+  }
+
   Future<File> _cacheFile(String text, String voiceId) async {
     final base = await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, 'tts_cache'));
-    if (!await dir.exists()) await dir.create(recursive: true);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    } else {
+      await _evictCacheIfNeeded(dir);
+    }
     final key = md5.convert(
       utf8.encode('$voiceId|${text.trim().toLowerCase()}'),
     );

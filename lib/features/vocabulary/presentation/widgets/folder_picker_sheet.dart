@@ -55,14 +55,11 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
 
   Future<void> _checkExistingLinks() async {
     try {
-      final ids = await context
-          .read<FolderCubit>()
-          .folderRepository
-          .getFolderIdsForTerm(
-            widget.termWord,
-            sourceLanguage: widget.sourceLanguage,
-            targetLanguage: widget.targetLanguage,
-          );
+      final ids = await context.read<FolderCubit>().getFolderIdsForTerm(
+        widget.termWord,
+        sourceLanguage: widget.sourceLanguage,
+        targetLanguage: widget.targetLanguage,
+      );
       if (mounted) setState(() => _containing = ids.toSet());
     } catch (e, st) {
       AppLogger.warning('FolderPickerSheet._checkExistingLinks failed', e, st);
@@ -80,11 +77,8 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     final folderCubit = context.read<FolderCubit>();
     final newId = await folderCubit.createFolder(name);
     if (newId == null) return;
-    final all = await folderCubit.folderRepository.getAllFolders();
-    final created = all.firstWhere(
-      (f) => f.id == newId || f.name.toLowerCase() == name.toLowerCase(),
-    );
-    if (!mounted) return;
+    final created = await folderCubit.getFolderById(newId);
+    if (!mounted || created == null) return;
     Navigator.pop(context, created);
   }
 
@@ -166,14 +160,15 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                       final saved = _containing.contains(item.folder.id);
 
                       return ListTile(
+                        enabled: !saved,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                         leading: Icon(
                           Icons.folder_rounded,
                           color: saved
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
+                              ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
+                              : scheme.primary,
                         ),
                         title: Text(item.folder.name),
                         subtitle: Text(
@@ -189,7 +184,9 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                                 color: scheme.primary,
                               )
                             : null,
-                        onTap: () => Navigator.pop(context, item.folder),
+                        onTap: saved
+                            ? null
+                            : () => Navigator.pop(context, item.folder),
                       );
                     },
                   );

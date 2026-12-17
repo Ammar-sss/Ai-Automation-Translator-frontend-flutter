@@ -149,9 +149,12 @@ void main() {
       await tester.tap(find.byType(DropdownButton<TranslationLanguage>).first);
       await tester.pumpAndSettle();
 
-      // Verify all languages are listed (12 languages from TranslationLanguage enum)
+      // Verify all languages are listed (10 languages + 2 selected dropdown items = 12 items)
       final dropdownItems = find.byType(DropdownMenuItem<TranslationLanguage>);
-      expect(dropdownItems, findsNWidgets(12));
+      expect(
+        dropdownItems,
+        findsNWidgets(TranslationLanguage.values.length + 2),
+      );
 
       // Check specific languages are present
       expect(find.text('English'), findsWidgets);

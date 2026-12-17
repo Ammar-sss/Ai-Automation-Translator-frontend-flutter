@@ -6,7 +6,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_detail.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
@@ -74,12 +74,22 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
     );
     if (folder == null || !mounted) return;
 
-    await context.read<FolderCubit>().saveTermToFolder(
-      term: term,
-      folderId: folder.id,
-    );
-    if (!mounted) return;
-    showAppSnackBar(context, 'Saved "${term.termWord}" to "${folder.name}"');
+    try {
+      await context.read<FolderTermsCubit>().saveTermToFolder(
+        term: term,
+        folderId: folder.id,
+      );
+      if (!mounted) return;
+      showAppSnackBar(context, 'Saved "${term.termWord}" to "${folder.name}"');
+    } catch (e) {
+      if (!mounted) return;
+      final rawError = e.toString().replaceAll("Exception: ", "");
+      showAppSnackBar(
+        context,
+        'Could not save to "${folder.name}": $rawError',
+        isError: true,
+      );
+    }
   }
 
   Future<void> _confirmDelete(Term term) async {
@@ -160,7 +170,11 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                   listenWhen: (_, current) => current is VocabularyFailure,
                   listener: (context, state) {
                     if (state is VocabularyFailure) {
-                      showAppSnackBar(context, state.message, isError: true);
+                      showAppSnackBar(
+                        context,
+                        state.message ?? 'Error',
+                        isError: true,
+                      );
                     }
                   },
                   // Pull-to-refresh keeps the list visible while reloading.

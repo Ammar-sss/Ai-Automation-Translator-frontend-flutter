@@ -68,10 +68,16 @@ class DioClient {
   /// Creates an [HttpClient] configured with strict SecurityContext-based
   /// certificate pinning when `SSL_CERT_PEM` or `SSL_FINGERPRINT` is supplied.
   ///
+  /// IMPORTANT (Rotation & Resilience):
+  /// To prevent breaking certificate pinning during auto-renewal (e.g., Render / Let's Encrypt),
+  /// pin either an **Intermediate CA certificate** or **SPKI (Subject Public Key Info)** hash
+  /// rather than volatile leaf certificates, and always configure a **Primary + Backup pin**
+  /// pair separated by commas in `SSL_FINGERPRINT`.
+  ///
   /// When `SSL_FINGERPRINT` is set, [SecurityContext(withTrustedRoots: false)]
   /// forces BoringSSL to reject all system/user CAs and invoke
   /// `badCertificateCallback` on every TLS handshake (after verifying server
-  /// key possession), enforcing exact SHA-256 certificate + host matching.
+  /// key possession), enforcing exact hash + host matching against allowed pins.
   static HttpClient createPinnedHttpClient({
     String? baseUrl,
     String? sslFingerprint,

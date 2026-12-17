@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
-import 'package:smart_translator_test/core/util/translation_language.dart';
+import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/core/widgets/pulsing_dot.dart';
 import 'package:smart_translator_test/core/widgets/radio_wave_dot.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/usecases/sync_term_use_case.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 enum _SyncStatus { synced, syncing, notSynced, error }
@@ -30,13 +34,14 @@ class TermTile extends StatefulWidget {
     (i) => Term(
       id: i,
       termWord: 'Loading term',
-      termDefinitions: {
-        TermDefinition(id: i, definition: 'Loading definition placeholder...'),
+      sourceLanguage: 'en',
+      targetLanguage: 'es',
+      termDefinitions: {TermDefinition(id: 0, definition: 'Definition')},
+      termExamples: {Example(id: 0, exampleSentence: 'Example sentence')},
+      exampleDefinitions: {
+        ExampleDefinition(id: 0, exampleDefinition: 'Example definition'),
       },
-      termExamples: {},
-      exampleDefinitions: {},
     ),
-    growable: false,
   );
 
   @override
@@ -44,59 +49,60 @@ class TermTile extends StatefulWidget {
 }
 
 class _TermTileState extends State<TermTile> {
-  late _SyncStatus _syncStatus;
+  _SyncStatus _syncStatus = _SyncStatus.notSynced;
 
   @override
   void initState() {
     super.initState();
-    _syncStatus = _resolveInitialStatus();
+    _checkInitialSyncStatus();
   }
 
-  _SyncStatus _resolveInitialStatus() {
-    if (widget.term.id > 0) return _SyncStatus.synced;
-    try {
-      final vocabCubit = context.read<VocabularyCubit>();
-      if (vocabCubit.isTermSavedOnline(
-        widget.term.termWord,
-        sourceLanguage: widget.term.sourceLanguage,
-        targetLanguage: widget.term.targetLanguage,
-      )) {
-        return _SyncStatus.synced;
-      }
-    } on ProviderNotFoundException {
-      // Optional in isolated widget tests without VocabularyCubit.
-    } catch (e, st) {
-      AppLogger.warning('TermTile._resolveInitialStatus failed', e, st);
-    }
-    return _SyncStatus.notSynced;
-  }
+  TermEntity _mapTermToEntity(Term t) => TermEntity(
+    id: t.id,
+    termWord: t.termWord,
+    sourceLanguage: t.sourceLanguage,
+    targetLanguage: t.targetLanguage,
+    definitions: t.termDefinitions.map((d) => d.definition).toSet(),
+    examples: t.termExamples.map((e) => e.exampleSentence).toSet(),
+    exampleDefinitions: t.exampleDefinitions
+        .map((ed) => ed.exampleDefinition)
+        .toSet(),
+  );
 
-  @override
-  void didUpdateWidget(TermTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
+  void _checkInitialSyncStatus() {
     if (widget.term.id > 0) {
       _syncStatus = _SyncStatus.synced;
-    } else if (_syncStatus != _SyncStatus.syncing &&
-        _syncStatus != _SyncStatus.error) {
-      _syncStatus = _resolveInitialStatus();
+    } else {
+      try {
+        final vocabCubit = context.read<VocabularyCubit>();
+        if (vocabCubit.isTermSavedOnline(
+          widget.term.termWord,
+          sourceLanguage: widget.term.sourceLanguage,
+          targetLanguage: widget.term.targetLanguage,
+        )) {
+          _syncStatus = _SyncStatus.synced;
+        }
+      } catch (_) {
+        // Ignored if VocabularyCubit not available in tree
+      }
     }
   }
 
   Future<void> _syncTerm() async {
     if (_syncStatus == _SyncStatus.syncing) return;
 
-    // 1. Check internet connection first
+    // 1. Check network connectivity via NetworkCubit if available
     try {
       final networkCubit = context.read<NetworkCubit>();
-      if (networkCubit.state is NetworkDisconnected) {
+      if (!networkCubit.state.isConnected) {
+        showAppSnackBar(
+          context,
+          'No internet connection. Please check your network.',
+          isError: true,
+        );
         setState(() {
           _syncStatus = _SyncStatus.error;
         });
-        showAppSnackBar(
-          context,
-          'Sync failed: No internet connection',
-          isError: true,
-        );
         return;
       }
     } on ProviderNotFoundException {
@@ -125,41 +131,10 @@ class _TermTileState extends State<TermTile> {
       _syncStatus = _SyncStatus.syncing;
     });
 
-    final saveTermRequest = SaveTermRequest(
-      termWord: widget.term.termWord,
-      sourceLanguage: TranslationLanguage.values.firstWhere(
-        (l) => l.backendValue == widget.term.sourceLanguage,
-        orElse: () => TranslationLanguage.english,
-      ),
-      targetLanguage: TranslationLanguage.values.firstWhere(
-        (l) => l.backendValue == widget.term.targetLanguage,
-        orElse: () => TranslationLanguage.arabic,
-      ),
-      exampleSentence: widget.term.termExamples.isNotEmpty
-          ? widget.term.termExamples.first.exampleSentence
-          : '',
-      termDefinitions: widget.term.termDefinitions
-          .map((d) => d.definition)
-          .toSet(),
-      exampleDefinition: widget.term.exampleDefinitions.isNotEmpty
-          ? widget.term.exampleDefinitions.first.exampleDefinition
-          : '',
-    );
-
     try {
       final vocabCubit = context.read<VocabularyCubit>();
-      final savedTerm = await vocabCubit.confirmTermSave(saveTermRequest);
-
-      final onlineTerm =
-          savedTerm ??
-          vocabCubit.getSavedOnlineTerm(
-            widget.term.termWord,
-            sourceLanguage: widget.term.sourceLanguage,
-            targetLanguage: widget.term.targetLanguage,
-          );
-      if (onlineTerm != null && onlineTerm.id > 0) {
-        await vocabCubit.vocabularyRepository.updateLocalTerm(onlineTerm);
-      }
+      final syncUseCase = SyncTermUseCase(vocabCubit.vocabularyRepository);
+      await syncUseCase.execute(_mapTermToEntity(widget.term));
 
       if (mounted) {
         setState(() {
@@ -223,32 +198,23 @@ class _TermTileState extends State<TermTile> {
       dotColor = Colors.amber;
       textColor = scheme.onSurfaceVariant;
       backgroundColor = scheme.surfaceContainerHigh;
-      text = 'Not synced';
+      text = 'Tap to sync';
       onTap = _syncTerm;
     }
 
     Widget buildDot() {
-      if (isSynced) {
-        return const RadioWaveDot(color: Colors.green, size: 7, maxScale: 2.2);
-      }
       if (isSyncing) {
-        return const PulsingDot(
-          color: Colors.amber,
-          size: 7,
-          minSize: 0.7,
-          maxSize: 1.4,
-        );
+        return RadioWaveDot(color: dotColor, size: 10);
       }
-      return Container(
-        width: 7,
-        height: 7,
-        decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-      );
+      if (isSynced || isError) {
+        return PulsingDot(color: dotColor, size: 8);
+      }
+      return PulsingDot(color: dotColor, size: 8);
     }
 
     return BlocListener<VocabularyCubit, VocabularyState>(
+      listenWhen: (prev, current) => _syncStatus != _SyncStatus.synced,
       listener: (context, state) {
-        if (_syncStatus == _SyncStatus.syncing) return;
         final vocabCubit = context.read<VocabularyCubit>();
         if (vocabCubit.isTermSavedOnline(
           widget.term.termWord,
@@ -265,7 +231,9 @@ class _TermTileState extends State<TermTile> {
               targetLanguage: widget.term.targetLanguage,
             );
             if (onlineTerm != null && onlineTerm.id > 0) {
-              vocabCubit.vocabularyRepository.updateLocalTerm(onlineTerm);
+              vocabCubit.vocabularyRepository.updateLocalTerm(
+                _mapTermToEntity(onlineTerm),
+              );
             }
           }
         }
@@ -276,30 +244,22 @@ class _TermTileState extends State<TermTile> {
         child: Material(
           color: backgroundColor,
           shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            customBorder: const StadiumBorder(),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: Center(child: buildDot()),
-                  ),
+                  buildDot(),
                   const SizedBox(width: 6),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: Text(
-                      text,
-                      key: ValueKey('$text-$isError'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
                     ),
                   ),
                 ],
@@ -314,50 +274,86 @@ class _TermTileState extends State<TermTile> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final definition = widget.term.termDefinitions.isNotEmpty
+    final isPlaceholder = widget.term.termWord == 'Loading term';
+
+    final definitionsText = widget.term.termDefinitions.isNotEmpty
         ? widget.term.termDefinitions.first.definition
         : '';
 
-    return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: TermTile.radius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-          child: Row(
-            children: [
-              Expanded(
+    final isRtl = isRtlText(widget.term.sourceLanguage, widget.term.termWord);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Slidable(
+        key: ValueKey(widget.term.id),
+        endActionPane: ActionPane(
+          motion: const ScrollMotion(),
+          extentRatio: 0.25,
+          children: [
+            SlidableAction(
+              onPressed: (_) {
+                context.read<VocabularyCubit>().deleteTermById(widget.term.id);
+              },
+              backgroundColor: scheme.errorContainer,
+              foregroundColor: scheme.onErrorContainer,
+              icon: Icons.delete_outline_rounded,
+              label: 'Delete',
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(16),
+              ),
+            ),
+          ],
+        ),
+        child: Material(
+          color: scheme.surfaceContainerLow,
+          borderRadius: TermTile.radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: wrapRtl(
+                langCode: widget.term.sourceLanguage,
+                text: widget.term.termWord,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.term.termWord,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.term.termWord,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            textAlign: isRtl ? TextAlign.right : TextAlign.left,
+                          ),
+                        ),
+                        if (!isPlaceholder) ...[
+                          const SizedBox(width: 8),
+                          _buildSyncBadge(context),
+                        ],
+                      ],
                     ),
-                    if (definition.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                    if (definitionsText.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       Text(
-                        definition,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyMedium?.copyWith(
+                        definitionsText,
+                        style: TextStyle(
+                          fontSize: 14,
                           color: scheme.onSurfaceVariant,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              widget.trailing ?? _buildSyncBadge(context),
-            ],
+            ),
           ),
         ),
       ),

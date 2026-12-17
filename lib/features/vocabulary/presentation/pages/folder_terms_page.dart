@@ -5,7 +5,7 @@ import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/add_term_dialog.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_term_tile.dart';
@@ -27,7 +27,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
   @override
   void initState() {
     super.initState();
-    context.read<FolderCubit>().loadTermsInFolder(widget.folder.id);
+    context.read<FolderTermsCubit>().loadTermsInFolder(widget.folder.id);
   }
 
   Future<void> _showAddTermDialog() async {
@@ -36,7 +36,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
       builder: (_) => AddTermDialog(folderName: widget.folder.name),
     );
     if (term != null && mounted) {
-      context.read<FolderCubit>().saveTermToFolder(
+      context.read<FolderTermsCubit>().saveTermToFolder(
         term: term,
         folderId: widget.folder.id,
       );
@@ -59,7 +59,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
       appBar: AppBar(
         title: Text(widget.folder.name),
         actions: [
-          BlocBuilder<FolderCubit, FolderState>(
+          BlocBuilder<FolderTermsCubit, FolderTermsState>(
             buildWhen: (_, current) => current is FolderTermsLoaded,
             builder: (context, state) {
               final terms = state is FolderTermsLoaded ? state.terms : <Term>[];
@@ -89,10 +89,10 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
           constraints: BoxConstraints(
             maxWidth: context.isTablet ? 800 : double.infinity,
           ),
-          child: BlocConsumer<FolderCubit, FolderState>(
-            listenWhen: (_, current) => current is FolderFailure,
+          child: BlocConsumer<FolderTermsCubit, FolderTermsState>(
+            listenWhen: (_, current) => current is FolderTermsFailure,
             listener: (context, state) {
-              if (state is FolderFailure) {
+              if (state is FolderTermsFailure) {
                 showAppSnackBar(context, state.message, isError: true);
               }
             },

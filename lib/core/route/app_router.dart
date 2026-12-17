@@ -36,12 +36,15 @@ class OnRouterRefreshStream extends ChangeNotifier {
 }
 
 class AppRouter {
-  final AuthBloc _authBloc;
+  final AuthBloc authBloc;
+  final bool hasSeenOnboarding;
+  late final String initialLocation;
 
-  AppRouter({required this._authBloc});
+  AppRouter({required this.authBloc, required this.hasSeenOnboarding})
+    : initialLocation = AppRoutes.splash;
 
   String? handleRedirect(BuildContext? context, GoRouterState state) {
-    final authState = _authBloc.state;
+    final authState = authBloc.state;
     final String currentLocation = state.matchedLocation;
 
     if (authState is AuthInitial) {
@@ -60,7 +63,7 @@ class AppRouter {
         !isRegistering &&
         !isVerifyingCode &&
         !isOnBoarding) {
-      return AppRoutes.login;
+      return hasSeenOnboarding ? AppRoutes.login : AppRoutes.onBoarding;
     }
 
     if (isAuthenticated) {
@@ -77,8 +80,8 @@ class AppRouter {
   }
 
   late final router = GoRouter(
-    initialLocation: AppRoutes.splash,
-    refreshListenable: OnRouterRefreshStream(_authBloc.stream),
+    initialLocation: initialLocation,
+    refreshListenable: OnRouterRefreshStream(authBloc.stream),
     redirect: handleRedirect,
     routes: [
       GoRoute(

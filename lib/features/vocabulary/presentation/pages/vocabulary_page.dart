@@ -146,7 +146,7 @@ class VocabularyPage extends StatelessWidget {
           child: EmptyMessage(
             icon: Icons.error_outline_rounded,
             title: 'Something went wrong',
-            subtitle: message,
+            subtitle: message ?? 'Error',
             actionLabel: 'Try again',
             onAction: () => context.read<FolderCubit>().loadFolders(),
           ),

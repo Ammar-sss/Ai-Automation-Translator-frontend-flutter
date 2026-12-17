@@ -5,6 +5,7 @@ import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
+import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class VocabularyDetail extends StatelessWidget {
@@ -87,6 +88,7 @@ class VocabularyDetail extends StatelessWidget {
 
     final mediaQuery = MediaQuery.of(context);
     final maxHeight = mediaQuery.size.height * 0.85;
+    final isRtl = isRtlText(term.sourceLanguage, term.termWord);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -95,131 +97,152 @@ class VocabularyDetail extends StatelessWidget {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Hero Header with Word & Action Buttons
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      term.termWord,
-                      style: text.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: scheme.onSurface,
+          child: wrapRtl(
+            langCode: term.sourceLanguage,
+            text: term.termWord,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Hero Header with Word & Action Buttons
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        term.termWord,
+                        style: text.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: scheme.onSurface,
+                        ),
+                        textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       ),
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton.filledTonal(
-                        onPressed: () => _speak(context, term.termWord),
-                        tooltip: 'Pronounce word',
-                        icon: const Icon(Icons.volume_up_rounded, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        onPressed: () => _copyWord(context),
-                        tooltip: 'Copy word',
-                        icon: const Icon(Icons.copy_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton.filledTonal(
+                          onPressed: () => _speak(context, term.termWord),
+                          tooltip: 'Pronounce word',
+                          icon: const Icon(Icons.volume_up_rounded, size: 20),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          onPressed: () => _copyWord(context),
+                          tooltip: 'Copy word',
+                          icon: const Icon(Icons.copy_rounded, size: 20),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
 
-              // Summary Stats Chips
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _StatBadge(
-                    icon: Icons.book_outlined,
-                    label:
-                        '${definitions.length} ${definitions.length == 1 ? 'definition' : 'definitions'}',
-                  ),
-                  if (examples.isNotEmpty)
+                // Summary Stats Chips
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
                     _StatBadge(
-                      icon: Icons.format_quote_rounded,
+                      icon: Icons.book_outlined,
                       label:
-                          '${examples.length} ${examples.length == 1 ? 'example' : 'examples'}',
+                          '${definitions.length} ${definitions.length == 1 ? 'definition' : 'definitions'}',
                     ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Definitions Section
-              _SectionHeader(
-                icon: Icons.menu_book_rounded,
-                title: 'Definitions',
-              ),
-              const SizedBox(height: 12),
-              if (definitions.isEmpty)
-                _EmptyCard(
-                  icon: Icons.book_outlined,
-                  message: 'No definitions available for this word.',
-                )
-              else
-                for (final (i, def) in definitions.indexed)
-                  _DefinitionCard(
-                    index: i + 1,
-                    definition: def.definition,
-                    onPronounce: () => _speak(context, def.definition),
-                  ),
-
-              const SizedBox(height: 24),
-
-              // Examples Section
-              _SectionHeader(icon: Icons.subtitles_outlined, title: 'Examples'),
-              const SizedBox(height: 12),
-              if (examples.isEmpty)
-                _EmptyCard(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  message: 'No example sentences added yet.',
-                )
-              else ...[
-                for (final (i, ex) in examples.indexed)
-                  _ExampleCard(
-                    sentence: ex.exampleSentence,
-                    translation: paired
-                        ? translations[i].exampleDefinition
-                        : null,
-                  ),
-                if (!paired && translations.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  for (final t in translations)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.translate_rounded,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              t.exampleDefinition,
-                              style: text.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
+                    if (examples.isNotEmpty)
+                      _StatBadge(
+                        icon: Icons.format_quote_rounded,
+                        label:
+                            '${examples.length} ${examples.length == 1 ? 'example' : 'examples'}',
                       ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Definitions Section
+                _SectionHeader(
+                  icon: Icons.menu_book_rounded,
+                  title: 'Definitions',
+                ),
+                const SizedBox(height: 12),
+                if (definitions.isEmpty)
+                  _EmptyCard(
+                    icon: Icons.book_outlined,
+                    message: 'No definitions available for this word.',
+                  )
+                else
+                  for (final (i, def) in definitions.indexed)
+                    _DefinitionCard(
+                      index: i + 1,
+                      definition: def.definition,
+                      onPronounce: () => _speak(context, def.definition),
+                      isRtl: isRtl,
                     ),
-                ],
+
+                const SizedBox(height: 24),
+
+                // Examples Section
+                _SectionHeader(
+                  icon: Icons.subtitles_outlined,
+                  title: 'Examples',
+                ),
+                const SizedBox(height: 12),
+                if (examples.isEmpty)
+                  _EmptyCard(
+                    icon: Icons.subtitles_outlined,
+                    message: 'No examples available for this word.',
+                  )
+                else
+                  for (final (i, ex) in examples.indexed)
+                    _ExampleCard(
+                      index: i + 1,
+                      example: ex.exampleSentence,
+                      translation: paired
+                          ? translations[i].exampleDefinition
+                          : null,
+                      onPronounce: () => _speak(context, ex.exampleSentence),
+                      isRtl: isRtl,
+                    ),
+                const SizedBox(height: 16),
               ],
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatBadge extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _StatBadge({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: scheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: text.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -243,8 +266,8 @@ class _SectionHeader extends StatelessWidget {
         Text(
           title,
           style: text.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.3,
+            fontWeight: FontWeight.w800,
+            color: scheme.onSurface,
           ),
         ),
       ],
@@ -252,50 +275,17 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _StatBadge extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _StatBadge({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: text.labelMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _DefinitionCard extends StatelessWidget {
   final int index;
   final String definition;
-  final VoidCallback? onPronounce;
+  final VoidCallback onPronounce;
+  final bool isRtl;
 
   const _DefinitionCard({
     required this.index,
     required this.definition,
-    this.onPronounce,
+    required this.onPronounce,
+    required this.isRtl,
   });
 
   @override
@@ -305,54 +295,51 @@ class _DefinitionCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: scheme.primaryContainer,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '$index',
-              style: text.labelMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
+              style: text.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
+                color: scheme.onPrimaryContainer,
               ),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                definition,
-                style: text.bodyLarge?.copyWith(
-                  height: 1.4,
-                  color: scheme.onSurface,
-                ),
+            child: Text(
+              definition,
+              style: text.bodyMedium?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w500,
               ),
+              textAlign: isRtl ? TextAlign.right : TextAlign.left,
             ),
           ),
-          if (onPronounce != null)
-            IconButton(
-              icon: Icon(
-                Icons.volume_up_rounded,
-                size: 20,
-                color: scheme.primary,
-              ),
-              onPressed: onPronounce,
+          const SizedBox(width: 8),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: onPronounce,
+            tooltip: 'Pronounce',
+            icon: Icon(
+              Icons.volume_up_rounded,
+              size: 18,
+              color: scheme.primary,
             ),
+          ),
         ],
       ),
     );
@@ -360,10 +347,19 @@ class _DefinitionCard extends StatelessWidget {
 }
 
 class _ExampleCard extends StatelessWidget {
-  final String sentence;
+  final int index;
+  final String example;
   final String? translation;
+  final VoidCallback onPronounce;
+  final bool isRtl;
 
-  const _ExampleCard({required this.sentence, this.translation});
+  const _ExampleCard({
+    required this.index,
+    required this.example,
+    this.translation,
+    required this.onPronounce,
+    required this.isRtl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -372,68 +368,50 @@ class _ExampleCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Decorative left accent bar
-            Container(
-              width: 4,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.7),
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  '"$example"',
+                  style: text.bodyMedium?.copyWith(
+                    color: scheme.onSurface,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: isRtl ? TextAlign.right : TextAlign.left,
                 ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      sentence,
-                      style: text.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                      ),
-                    ),
-                    if (translation != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.subdirectory_arrow_right_rounded,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              translation!,
-                              style: text.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: onPronounce,
+                tooltip: 'Pronounce example',
+                icon: Icon(
+                  Icons.volume_up_rounded,
+                  size: 18,
+                  color: scheme.primary,
                 ),
               ),
+            ],
+          ),
+          if (translation != null && translation!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              translation!,
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              textAlign: isRtl ? TextAlign.right : TextAlign.left,
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -452,21 +430,20 @@ class _EmptyCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      padding: const EdgeInsets.all(20),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.2)),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Icon(icon, size: 20, color: scheme.outline),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              message,
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
+          Icon(icon, size: 28, color: scheme.onSurfaceVariant),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
           ),
         ],
       ),

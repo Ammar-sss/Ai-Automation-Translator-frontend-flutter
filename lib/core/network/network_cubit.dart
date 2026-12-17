@@ -9,7 +9,7 @@ part 'network_state.dart';
 
 class NetworkCubit extends Cubit<NetworkState> {
   final Connectivity _connectivity;
-  late final StreamSubscription<List<ConnectivityResult>> _subscription;
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
 
   NetworkCubit({Connectivity? connectivity})
     : _connectivity = connectivity ?? Connectivity(),
@@ -43,7 +43,7 @@ class NetworkCubit extends Cubit<NetworkState> {
 
   @override
   Future<void> close() {
-    _subscription.cancel();
+    _subscription?.cancel();
     return super.close();
   }
 }

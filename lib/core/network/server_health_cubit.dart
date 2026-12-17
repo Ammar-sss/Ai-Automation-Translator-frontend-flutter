@@ -1,7 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -18,8 +18,8 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
   CancelToken? _cancelToken;
   Timer? _timer;
 
-  /// Automatically check server health every 10 seconds.
-  static const _checkInterval = Duration(seconds: 10);
+  /// Automatically check server health every 3 minutes.
+  static const _checkInterval = Duration(minutes: 3);
 
   ServerHealthCubit({
     required ServerHealthService service,

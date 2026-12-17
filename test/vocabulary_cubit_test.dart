@@ -4,7 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
@@ -23,11 +23,11 @@ void main() {
       ),
     );
     registerFallbackValue(
-      Term(
+      const TermEntity(
         id: 0,
         termWord: 'dummy',
-        termDefinitions: {},
-        termExamples: {},
+        definitions: {},
+        examples: {},
         exampleDefinitions: {},
       ),
     );
@@ -50,33 +50,33 @@ void main() {
   });
 
   group('getAllTerms', () {
-    final List<Term> terms = [
-      Term(
+    final List<TermEntity> termEntities = [
+      const TermEntity(
         id: 1,
         termWord: 'apple',
         sourceLanguage: 'ENGLISH',
         targetLanguage: 'ARABIC',
-        termDefinitions: {},
-        termExamples: {},
+        definitions: {},
+        examples: {},
         exampleDefinitions: {},
       ),
-      Term(
+      const TermEntity(
         id: 2,
         termWord: 'book',
         sourceLanguage: 'ENGLISH',
         targetLanguage: 'ARABIC',
-        termDefinitions: {},
-        termExamples: {},
+        definitions: {},
+        examples: {},
         exampleDefinitions: {},
       ),
     ];
 
     blocTest<VocabularyCubit, VocabularyState>(
-      'emits [VocabularyLoading, VocabularyLoaded] on success',
+      'emits [VocabularyLoaded (loading), VocabularyLoaded (success)] on success',
       build: () {
         when(() => mockRepo.getAllTerms()).thenAnswer(
-          (_) async => ApiResponse<List<Term>>(
-            data: terms,
+          (_) async => ApiResponse<List<TermEntity>>(
+            data: termEntities,
             message: 'Success',
             statusCode: 200,
           ),
@@ -86,21 +86,21 @@ void main() {
       },
       act: (c) => c.getAllTerms(),
       expect: () => [
-        isA<VocabularyLoading>(),
+        isA<VocabularyLoaded>().having((s) => s.isLoading, 'isLoading', true),
         isA<VocabularyLoaded>().having((s) => s.terms.length, 'length', 2),
       ],
     );
 
     blocTest<VocabularyCubit, VocabularyState>(
-      'emits [VocabularyLoading, VocabularyFailure] on error',
+      'emits [VocabularyLoaded (loading), VocabularyLoaded (error)] on error',
       build: () {
         when(() => mockRepo.getAllTerms()).thenThrow(Exception('Fetch error'));
         return cubit;
       },
       act: (c) => c.getAllTerms(),
       expect: () => [
-        isA<VocabularyLoading>(),
-        isA<VocabularyFailure>().having(
+        isA<VocabularyLoaded>().having((s) => s.isLoading, 'isLoading', true),
+        isA<VocabularyLoaded>().having(
           (s) => s.message,
           'message',
           'Fetch error',
@@ -110,22 +110,22 @@ void main() {
   });
 
   group('getTermById', () {
-    final term = Term(
+    final termEntity = const TermEntity(
       id: 1,
       termWord: 'apple',
       sourceLanguage: 'ENGLISH',
       targetLanguage: 'ARABIC',
-      termDefinitions: {},
-      termExamples: {},
+      definitions: {},
+      examples: {},
       exampleDefinitions: {},
     );
 
     blocTest<VocabularyCubit, VocabularyState>(
-      'emits [VocabularyLoading, TermDetailLoaded] on success',
+      'emits [VocabularyLoaded (loading), TermDetailLoaded] on success',
       build: () {
         when(() => mockRepo.getTermById(1)).thenAnswer(
-          (_) async => ApiResponse<Term>(
-            data: term,
+          (_) async => ApiResponse<TermEntity>(
+            data: termEntity,
             message: 'Success',
             statusCode: 200,
           ),
@@ -134,7 +134,7 @@ void main() {
       },
       act: (c) => c.getTermById(1),
       expect: () => [
-        isA<VocabularyLoading>(),
+        isA<VocabularyLoaded>().having((s) => s.isLoading, 'isLoading', true),
         isA<TermDetailLoaded>().having(
           (s) => s.term.termWord,
           'termWord',
@@ -153,22 +153,31 @@ void main() {
       exampleSentence: 'An apple a day',
       exampleDefinition: 'Tuffaha',
     );
-    final savedTerm = Term(
+    final savedEntity = const TermEntity(
       id: 10,
       termWord: 'apple',
       sourceLanguage: 'ENGLISH',
       targetLanguage: 'ARABIC',
-      termDefinitions: {},
-      termExamples: {},
+      definitions: {},
+      examples: {},
       exampleDefinitions: {},
     );
 
     blocTest<VocabularyCubit, VocabularyState>(
-      'emits [VocabularySaving, TermSavedSuccess] on success',
+      'emits [VocabularyLoaded (saving), VocabularyLoaded (success)] on success',
       build: () {
-        when(() => mockRepo.confirmTermSave(any())).thenAnswer(
-          (_) async => ApiResponse<Term>(
-            data: savedTerm,
+        when(
+          () => mockRepo.confirmTermSave(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
+            definitions: any(named: 'definitions'),
+            exampleSentence: any(named: 'exampleSentence'),
+            exampleDefinition: any(named: 'exampleDefinition'),
+          ),
+        ).thenAnswer(
+          (_) async => ApiResponse<TermEntity>(
+            data: savedEntity,
             message: 'Saved',
             statusCode: 201,
           ),
@@ -178,8 +187,8 @@ void main() {
       },
       act: (c) => c.confirmTermSave(request),
       expect: () => [
-        isA<VocabularySaving>(),
-        isA<TermSavedSuccess>().having((s) => s.term.id, 'id', 10),
+        isA<VocabularyLoaded>().having((s) => s.isSaving, 'isSaving', true),
+        isA<VocabularyLoaded>().having((s) => s.savedTerm?.id, 'id', 10),
       ],
     );
   });

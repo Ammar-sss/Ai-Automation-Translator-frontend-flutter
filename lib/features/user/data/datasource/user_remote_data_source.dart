@@ -20,4 +20,7 @@ abstract class UserRemoteDataSource {
   Future<ApiResponse<User>> updateProfile(
     @Body() UpdateUserProfile updateUserProfile,
   );
+
+  @DELETE(ApiEndpoint.profile)
+  Future<ApiResponse<void>> deleteAccount();
 }

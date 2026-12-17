@@ -21,6 +21,7 @@ class SecureStorageService {
   static final String _keyLocale = "app_locale";
   static final String _keyUserJson = "user_json";
   static final String _keyLastUserId = "last_user_id";
+  static final String _keyHasSeenOnboarding = "has_seen_onboarding";
 
   // In-memory cache to avoid repeated asynchronous platform-channel/KeyStore reads
   String? _cachedAccessToken;
@@ -123,5 +124,14 @@ class SecureStorageService {
 
   Future<void> clearLastUserId() async {
     await _storage.delete(key: _keyLastUserId);
+  }
+
+  Future<bool> hasSeenOnboarding() async {
+    final val = await _storage.read(key: _keyHasSeenOnboarding);
+    return val == 'true';
+  }
+
+  Future<void> setOnboardingSeen() async {
+    await _storage.write(key: _keyHasSeenOnboarding, value: 'true');
   }
 }

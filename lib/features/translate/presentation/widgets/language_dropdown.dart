@@ -14,9 +14,6 @@ class LanguageDropdown extends StatelessWidget {
     required this.onChanged,
   });
 
-  static String _label(TranslationLanguage lang) =>
-      lang.name[0].toUpperCase() + lang.name.substring(1);
-
   static final List<TranslationLanguage> _languages =
       TranslationLanguage.values;
 
@@ -56,7 +53,7 @@ class LanguageDropdown extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        _label(lang),
+                        lang.displayName,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontWeight: lang == selectedValue

@@ -4,6 +4,7 @@ import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/setting_group.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/setting_switch.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/setting_title.dart';
+import 'package:smart_translator_test/l10n/app_localizations.dart';
 
 import '../controller/locale_cubit.dart';
 import '../controller/locale_state.dart';
@@ -19,6 +20,7 @@ class SettingPage extends StatelessWidget {
   };
 
   Future<void> _pickLanguage(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final currentLocale = context.read<LocaleCubit>().state.locale.languageCode;
     final pickedCode = await showModalBottomSheet<String>(
       context: context,
@@ -30,11 +32,14 @@ class SettingPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                 child: Text(
-                  'Select language',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  l10n.selectLanguage,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               for (final entry in _languages.entries)
@@ -58,11 +63,13 @@ class SettingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        title: Text(
+          l10n.settings,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         scrolledUnderElevation: 0,
       ),
@@ -78,7 +85,7 @@ class SettingPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               SettingsGroup(
-                title: 'Preferences',
+                title: l10n.preferences,
                 children: [
                   BlocBuilder<LocaleCubit, LocaleState>(
                     builder: (context, localeState) {
@@ -87,7 +94,7 @@ class SettingPage extends StatelessWidget {
                           'English';
                       return SettingTile(
                         icon: Icons.language_outlined,
-                        title: 'Language',
+                        title: l10n.language,
                         subtitle: langName,
                         onTap: () => _pickLanguage(context),
                       );
@@ -98,8 +105,8 @@ class SettingPage extends StatelessWidget {
                     builder: (context, isDarkMode) {
                       return SettingSwitch(
                         icon: Icons.dark_mode_outlined,
-                        title: 'Dark theme',
-                        subtitle: 'Switch between light and dark',
+                        title: l10n.darkTheme,
+                        subtitle: l10n.darkThemeSubtitle,
                         value: isDarkMode,
                         onChanged: (value) {
                           context.read<ThemeCubit>().toggleTheme(value);

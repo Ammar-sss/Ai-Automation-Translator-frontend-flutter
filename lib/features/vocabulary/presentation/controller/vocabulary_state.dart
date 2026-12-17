@@ -1,35 +1,60 @@
 part of 'vocabulary_cubit.dart';
 
 @immutable
-sealed class VocabularyState {}
+sealed class VocabularyState {
+  final List<Term> terms;
+  final bool isSaving;
+  final bool isLoading;
+  final Term? savedTerm;
+  final Term? detailTerm;
+  final String? message;
 
-final class VocabularyInitial extends VocabularyState {}
+  const VocabularyState({
+    this.terms = const [],
+    this.isSaving = false,
+    this.isLoading = false,
+    this.savedTerm,
+    this.detailTerm,
+    this.message,
+  });
+}
 
-final class VocabularyLoading extends VocabularyState {}
+final class VocabularyInitial extends VocabularyState {
+  const VocabularyInitial();
+}
 
-/// Lightweight loading state for save/delete operations (doesn't replace the list).
-final class VocabularySaving extends VocabularyState {}
+final class VocabularyLoading extends VocabularyState {
+  const VocabularyLoading({super.terms = const []}) : super(isLoading: true);
+}
+
+final class VocabularySaving extends VocabularyState {
+  const VocabularySaving({super.terms = const []}) : super(isSaving: true);
+}
 
 final class VocabularyLoaded extends VocabularyState {
-  final List<Term> terms;
-
-  VocabularyLoaded({required this.terms});
+  const VocabularyLoaded({
+    required super.terms,
+    super.isSaving,
+    super.isLoading,
+    super.savedTerm,
+    super.detailTerm,
+    super.message,
+  });
 }
 
 final class TermDetailLoaded extends VocabularyState {
   final Term term;
-
-  TermDetailLoaded({required this.term});
+  const TermDetailLoaded({super.terms = const [], required this.term})
+    : super(detailTerm: term);
 }
 
 final class TermSavedSuccess extends VocabularyState {
   final Term term;
-
-  TermSavedSuccess({required this.term});
+  const TermSavedSuccess({super.terms = const [], required this.term})
+    : super(savedTerm: term);
 }
 
 final class VocabularyFailure extends VocabularyState {
-  final String message;
-
-  VocabularyFailure({required this.message});
+  const VocabularyFailure({super.terms = const [], required String message})
+    : super(message: message);
 }

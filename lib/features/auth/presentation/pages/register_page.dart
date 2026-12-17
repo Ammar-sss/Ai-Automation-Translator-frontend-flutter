@@ -207,8 +207,17 @@ class _RegisterPageState extends State<RegisterPage> {
                             if (val == null || val.isEmpty) {
                               return 'Please create a password';
                             }
-                            if (val.length < 6) {
-                              return 'Password must be at least 6 characters';
+                            if (val.length < 8) {
+                              return 'Password must be at least 8 characters';
+                            }
+                            if (!RegExp(r'(?=.*[a-z])').hasMatch(val)) {
+                              return 'Password must contain at least one lowercase letter';
+                            }
+                            if (!RegExp(r'(?=.*[A-Z])').hasMatch(val)) {
+                              return 'Password must contain at least one uppercase letter';
+                            }
+                            if (!RegExp(r'(?=.*\d)').hasMatch(val)) {
+                              return 'Password must contain at least one number';
                             }
                             return null;
                           },
