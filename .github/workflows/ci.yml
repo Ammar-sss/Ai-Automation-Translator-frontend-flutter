@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   quality_check:
-    name: Analyze and Test
+    name: Analyze, Test & Coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,9 +37,13 @@ jobs:
       - name: Analyze code
         run: flutter analyze
 
-      # 3. Test execution
-      - name: Run unit tests
-        run: flutter test
+      # 3. Test execution with coverage
+      - name: Run unit & widget tests with coverage
+        run: flutter test --coverage
+
+      # 4. Integration tests
+      - name: Run integration tests
+        run: flutter test integration_test/app_test.dart -d flutter-tester
 
   build_android_check:
     name: Build Android Verification (Flavors & Release Hardening)
@@ -64,15 +68,23 @@ jobs:
       - name: Generate Code (build_runner)
         run: dart run build_runner build --delete-conflicting-outputs
 
+      - name: Generate release keystore for CI verification
+        run: |
+          keytool -genkey -v -keystore android/app/release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload-alias -keypass password -storepass password -dname "CN=Android Release,O=Android,C=US"
+          echo "storeFile=release-key.jks" > android/key.properties
+          echo "storePassword=password" >> android/key.properties
+          echo "keyAlias=upload-alias" >> android/key.properties
+          echo "keyPassword=password" >> android/key.properties
+
       # Guarantee Android native builds across flavors with release obfuscation & debug symbol splitting
       - name: Build Android Dev APK
-        run: flutter build apk --release --flavor dev --obfuscate --split-debug-info=build/app/outputs/symbols/dev
+        run: flutter build apk --release --flavor dev --obfuscate --split-debug-info=build/app/outputs/symbols/dev --dart-define=ENV=development --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com
 
       - name: Build Android Staging APK
-        run: flutter build apk --release --flavor staging --obfuscate --split-debug-info=build/app/outputs/symbols/staging
+        run: flutter build apk --release --flavor staging --obfuscate --split-debug-info=build/app/outputs/symbols/staging --dart-define=ENV=staging --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com
 
       - name: Build Android Prod APK
-        run: flutter build apk --release --flavor prod --obfuscate --split-debug-info=build/app/outputs/symbols/prod
+        run: flutter build apk --release --flavor prod --obfuscate --split-debug-info=build/app/outputs/symbols/prod --dart-define=ENV=production --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com
 
   build_ios_check:
     name: Build iOS Verification (--no-codesign)
@@ -92,10 +104,10 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Build iOS Dev
-        run: flutter build ios --no-codesign --flavor dev
+        run: flutter build ios --no-codesign --flavor dev --dart-define=ENV=development --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com
 
       - name: Build iOS Staging
-        run: flutter build ios --no-codesign --flavor staging
+        run: flutter build ios --no-codesign --flavor staging --dart-define=ENV=staging --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com
 
       - name: Build iOS Prod
-        run: flutter build ios --no-codesign --flavor prod
+        run: flutter build ios --no-codesign --flavor prod --dart-define=ENV=production --dart-define=BASE_URL=https://ai-automation-translater-backend.onrender.com

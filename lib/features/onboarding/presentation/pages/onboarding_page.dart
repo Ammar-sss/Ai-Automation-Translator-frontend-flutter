@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
+import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -38,6 +39,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
+  Future<void> _completeOnboarding(BuildContext context) async {
+    await SecureStorageService().setOnboardingSeen();
+    if (context.mounted) {
+      if (GoRouter.maybeOf(context) != null) {
+        context.go(AppRoutes.login);
+      } else {
+        Navigator.of(context).maybePop();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final iconBoxSize = context.sp(130, min: 100, max: 180);
@@ -56,13 +68,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
-                    onPressed: () {
-                      if (GoRouter.maybeOf(context) != null) {
-                        context.go(AppRoutes.login);
-                      } else {
-                        Navigator.of(context).maybePop();
-                      }
-                    },
+                    onPressed: () => _completeOnboarding(context),
                     child: Text(
                       "Skip",
                       style: TextStyle(
@@ -161,7 +167,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           curve: Curves.easeInOut,
                         );
                       } else {
-                        context.go(AppRoutes.login);
+                        _completeOnboarding(context);
                       }
                     },
                     style: ElevatedButton.styleFrom(

@@ -1,16 +1,22 @@
 import '../../../../core/util/api_response.dart';
-import '../../data/models/save_term_request.dart';
-import '../../data/models/term.dart';
+import '../entities/term_entity.dart';
 
 abstract class VocabularyRepository {
-  Future<ApiResponse<Term>> confirmTermSave(SaveTermRequest saveTermRequest);
-  Future<ApiResponse<Term>> getTermById(int id);
-  Future<ApiResponse<List<Term>>> getAllTerms();
+  Future<ApiResponse<TermEntity>> confirmTermSave({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+    required Set<String> definitions,
+    required String exampleSentence,
+    required String exampleDefinition,
+  });
+  Future<ApiResponse<TermEntity>> getTermById(int id);
+  Future<ApiResponse<List<TermEntity>>> getAllTerms();
   Future<ApiResponse<void>> deleteTermById(int id);
-  Future<void> updateLocalTerm(Term term);
-  Future<void> updateLocalTerms(List<Term> terms);
+  Future<void> updateLocalTerm(TermEntity term);
+  Future<void> updateLocalTerms(List<TermEntity> terms);
   Future<void> resetLocalTermCloudStatus(int id);
-  Future<List<Term>> getLocalRecentTerms({int limit = 5});
-  Future<Term?> getLocalWordOfTheDay();
-  Future<List<Term>> getLocalTerms();
+  Future<List<TermEntity>> getLocalRecentTerms({int limit = 5});
+  Future<TermEntity?> getLocalWordOfTheDay();
+  Future<List<TermEntity>> getLocalTerms();
 }

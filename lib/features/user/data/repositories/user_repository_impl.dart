@@ -6,6 +6,7 @@ import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/user/data/datasource/user_remote_data_source.dart';
 import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 
 class UserRepositoryImpl implements UserRepository {
@@ -17,8 +18,17 @@ class UserRepositoryImpl implements UserRepository {
     required this.secureStorageService,
   });
 
+  UserEntity _mapUserToEntity(User u) => UserEntity(
+    id: u.id,
+    username: u.username,
+    email: u.email,
+    enabled: u.enabled,
+  );
+
   @override
-  Future<ApiResponse<User>> getProfile({bool forceRefresh = false}) async {
+  Future<ApiResponse<UserEntity>> getProfile({
+    bool forceRefresh = false,
+  }) async {
     // 1. If forceRefresh is false, try loading from local cache first (No API call!)
     if (!forceRefresh) {
       final cachedJson = await secureStorageService.getUserJson();
@@ -28,7 +38,7 @@ class UserRepositoryImpl implements UserRepository {
         return ApiResponse(
           statusCode: 200,
           message: 'Loaded from local cache',
-          data: user,
+          data: _mapUserToEntity(user),
         );
       }
     }
@@ -41,7 +51,11 @@ class UserRepositoryImpl implements UserRepository {
           jsonEncode(response.data!.toJson()),
         );
       }
-      return response;
+      return ApiResponse(
+        statusCode: response.statusCode,
+        message: response.message,
+        data: response.data != null ? _mapUserToEntity(response.data!) : null,
+      );
     } catch (e) {
       // 3. Fallback to cache if network call fails during forceRefresh
       final cachedJson = await secureStorageService.getUserJson();
@@ -51,7 +65,7 @@ class UserRepositoryImpl implements UserRepository {
         return ApiResponse(
           statusCode: 200,
           message: 'Loaded from local cache',
-          data: user,
+          data: _mapUserToEntity(user),
         );
       }
       throw ApiErrorHandler.handle(
@@ -62,12 +76,13 @@ class UserRepositoryImpl implements UserRepository {
   }
 
   @override
-  Future<ApiResponse<User>> updateProfile(
-    UpdateUserProfile updateUserProfile,
-  ) async {
+  Future<ApiResponse<UserEntity>> updateProfile({
+    required String username,
+    String? email,
+  }) async {
     try {
       final response = await userRemoteDataSource.updateProfile(
-        updateUserProfile,
+        UpdateUserProfile(username: username),
       );
       if (response.data != null) {
         // Update local cache on successful profile update
@@ -75,11 +90,31 @@ class UserRepositoryImpl implements UserRepository {
           jsonEncode(response.data!.toJson()),
         );
       }
-      return response;
+      return ApiResponse(
+        statusCode: response.statusCode,
+        message: response.message,
+        data: response.data != null ? _mapUserToEntity(response.data!) : null,
+      );
     } catch (e) {
       throw ApiErrorHandler.handle(
         e,
         fallback: 'Failed to update profile. Please try again.',
+      );
+    }
+  }
+
+  @override
+  Future<ApiResponse<void>> deleteAccount() async {
+    try {
+      final response = await userRemoteDataSource.deleteAccount();
+      await secureStorageService.clearToken();
+      await secureStorageService.clearUser();
+      await secureStorageService.clearLastUserId();
+      return response;
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to delete account. Please try again.',
       );
     }
   }

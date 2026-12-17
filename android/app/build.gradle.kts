@@ -73,12 +73,7 @@ android {
 
     buildTypes {
         release {
-            val releaseSigning = signingConfigs.getByName("release")
-            if (releaseSigning.storeFile != null && releaseSigning.storeFile!!.exists()) {
-                signingConfig = releaseSigning
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -93,9 +88,10 @@ gradle.taskGraph.whenReady {
     val hasReleaseTask = allTasks.any { task ->
         task.name.contains("Release", ignoreCase = true)
     }
-    val releaseSigning = android.signingConfigs.getByName("release")
-    if (hasReleaseTask && releaseSigning.storeFile != null) {
-        if (!releaseSigning.storeFile!!.exists() ||
+    if (hasReleaseTask) {
+        val releaseSigning = android.signingConfigs.getByName("release")
+        if (releaseSigning.storeFile == null ||
+            !releaseSigning.storeFile!!.exists() ||
             releaseSigning.keyAlias.isNullOrEmpty() ||
             releaseSigning.keyPassword.isNullOrEmpty() ||
             releaseSigning.storePassword.isNullOrEmpty()

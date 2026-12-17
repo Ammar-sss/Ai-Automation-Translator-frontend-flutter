@@ -296,18 +296,6 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _cloudIdMeta = const VerificationMeta(
-    'cloudId',
-  );
-  @override
-  late final GeneratedColumn<int> cloudId = GeneratedColumn<int>(
-    'cloud_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
   static const VerificationMeta _termDataMeta = const VerificationMeta(
     'termData',
   );
@@ -337,7 +325,6 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
     termWord,
     sourceLanguage,
     targetLanguage,
-    cloudId,
     termData,
     createdAt,
   ];
@@ -380,12 +367,6 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
           data['target_language']!,
           _targetLanguageMeta,
         ),
-      );
-    }
-    if (data.containsKey('cloud_id')) {
-      context.handle(
-        _cloudIdMeta,
-        cloudId.isAcceptableOrUnknown(data['cloud_id']!, _cloudIdMeta),
       );
     }
     if (data.containsKey('term_data')) {
@@ -431,10 +412,6 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
         DriftSqlType.string,
         data['${effectivePrefix}target_language'],
       ),
-      cloudId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cloud_id'],
-      )!,
       termData: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}term_data'],
@@ -464,9 +441,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
   /// Target language for this translation entry.
   final String? targetLanguage;
 
-  /// Cloud vocabulary ID for indexed sync/reset lookups (0 = local only).
-  final int cloudId;
-
   /// The full AI response data serialized as a JSON string.
   final String termData;
   final DateTime createdAt;
@@ -475,7 +449,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     required this.termWord,
     this.sourceLanguage,
     this.targetLanguage,
-    required this.cloudId,
     required this.termData,
     required this.createdAt,
   });
@@ -490,7 +463,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     if (!nullToAbsent || targetLanguage != null) {
       map['target_language'] = Variable<String>(targetLanguage);
     }
-    map['cloud_id'] = Variable<int>(cloudId);
     map['term_data'] = Variable<String>(termData);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -506,7 +478,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       targetLanguage: targetLanguage == null && nullToAbsent
           ? const Value.absent()
           : Value(targetLanguage),
-      cloudId: Value(cloudId),
       termData: Value(termData),
       createdAt: Value(createdAt),
     );
@@ -522,7 +493,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       termWord: serializer.fromJson<String>(json['termWord']),
       sourceLanguage: serializer.fromJson<String?>(json['sourceLanguage']),
       targetLanguage: serializer.fromJson<String?>(json['targetLanguage']),
-      cloudId: serializer.fromJson<int>(json['cloudId']),
       termData: serializer.fromJson<String>(json['termData']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -535,7 +505,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       'termWord': serializer.toJson<String>(termWord),
       'sourceLanguage': serializer.toJson<String?>(sourceLanguage),
       'targetLanguage': serializer.toJson<String?>(targetLanguage),
-      'cloudId': serializer.toJson<int>(cloudId),
       'termData': serializer.toJson<String>(termData),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -546,7 +515,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     String? termWord,
     Value<String?> sourceLanguage = const Value.absent(),
     Value<String?> targetLanguage = const Value.absent(),
-    int? cloudId,
     String? termData,
     DateTime? createdAt,
   }) => TermRow(
@@ -558,7 +526,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     targetLanguage: targetLanguage.present
         ? targetLanguage.value
         : this.targetLanguage,
-    cloudId: cloudId ?? this.cloudId,
     termData: termData ?? this.termData,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -572,7 +539,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
       targetLanguage: data.targetLanguage.present
           ? data.targetLanguage.value
           : this.targetLanguage,
-      cloudId: data.cloudId.present ? data.cloudId.value : this.cloudId,
       termData: data.termData.present ? data.termData.value : this.termData,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -585,7 +551,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           ..write('termWord: $termWord, ')
           ..write('sourceLanguage: $sourceLanguage, ')
           ..write('targetLanguage: $targetLanguage, ')
-          ..write('cloudId: $cloudId, ')
           ..write('termData: $termData, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -598,7 +563,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
     termWord,
     sourceLanguage,
     targetLanguage,
-    cloudId,
     termData,
     createdAt,
   );
@@ -610,7 +574,6 @@ class TermRow extends DataClass implements Insertable<TermRow> {
           other.termWord == this.termWord &&
           other.sourceLanguage == this.sourceLanguage &&
           other.targetLanguage == this.targetLanguage &&
-          other.cloudId == this.cloudId &&
           other.termData == this.termData &&
           other.createdAt == this.createdAt);
 }
@@ -620,7 +583,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
   final Value<String> termWord;
   final Value<String?> sourceLanguage;
   final Value<String?> targetLanguage;
-  final Value<int> cloudId;
   final Value<String> termData;
   final Value<DateTime> createdAt;
   const TermsCompanion({
@@ -628,7 +590,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     this.termWord = const Value.absent(),
     this.sourceLanguage = const Value.absent(),
     this.targetLanguage = const Value.absent(),
-    this.cloudId = const Value.absent(),
     this.termData = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -637,7 +598,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     required String termWord,
     this.sourceLanguage = const Value.absent(),
     this.targetLanguage = const Value.absent(),
-    this.cloudId = const Value.absent(),
     required String termData,
     this.createdAt = const Value.absent(),
   }) : termWord = Value(termWord),
@@ -647,7 +607,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Expression<String>? termWord,
     Expression<String>? sourceLanguage,
     Expression<String>? targetLanguage,
-    Expression<int>? cloudId,
     Expression<String>? termData,
     Expression<DateTime>? createdAt,
   }) {
@@ -656,7 +615,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       if (termWord != null) 'term_word': termWord,
       if (sourceLanguage != null) 'source_language': sourceLanguage,
       if (targetLanguage != null) 'target_language': targetLanguage,
-      if (cloudId != null) 'cloud_id': cloudId,
       if (termData != null) 'term_data': termData,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -667,7 +625,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     Value<String>? termWord,
     Value<String?>? sourceLanguage,
     Value<String?>? targetLanguage,
-    Value<int>? cloudId,
     Value<String>? termData,
     Value<DateTime>? createdAt,
   }) {
@@ -676,7 +633,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
       termWord: termWord ?? this.termWord,
       sourceLanguage: sourceLanguage ?? this.sourceLanguage,
       targetLanguage: targetLanguage ?? this.targetLanguage,
-      cloudId: cloudId ?? this.cloudId,
       termData: termData ?? this.termData,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -697,9 +653,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
     if (targetLanguage.present) {
       map['target_language'] = Variable<String>(targetLanguage.value);
     }
-    if (cloudId.present) {
-      map['cloud_id'] = Variable<int>(cloudId.value);
-    }
     if (termData.present) {
       map['term_data'] = Variable<String>(termData.value);
     }
@@ -716,7 +669,6 @@ class TermsCompanion extends UpdateCompanion<TermRow> {
           ..write('termWord: $termWord, ')
           ..write('sourceLanguage: $sourceLanguage, ')
           ..write('targetLanguage: $targetLanguage, ')
-          ..write('cloudId: $cloudId, ')
           ..write('termData: $termData, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1217,7 +1169,6 @@ typedef $$TermsTableCreateCompanionBuilder = TermsCompanion Function({
   required String termWord,
   Value<String?> sourceLanguage,
   Value<String?> targetLanguage,
-  Value<int> cloudId,
   required String termData,
   Value<DateTime> createdAt,
 });
@@ -1226,7 +1177,6 @@ typedef $$TermsTableUpdateCompanionBuilder = TermsCompanion Function({
   Value<String> termWord,
   Value<String?> sourceLanguage,
   Value<String?> targetLanguage,
-  Value<int> cloudId,
   Value<String> termData,
   Value<DateTime> createdAt,
 });
@@ -1279,11 +1229,6 @@ class $$TermsTableFilterComposer extends Composer<_$AppDatabase, $TermsTable> {
 
   ColumnFilters<String> get targetLanguage => $composableBuilder(
     column: $table.targetLanguage,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get cloudId => $composableBuilder(
-    column: $table.cloudId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1352,11 +1297,6 @@ class $$TermsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get cloudId => $composableBuilder(
-    column: $table.cloudId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get termData => $composableBuilder(
     column: $table.termData,
     builder: (column) => ColumnOrderings(column),
@@ -1392,9 +1332,6 @@ class $$TermsTableAnnotationComposer
     column: $table.targetLanguage,
     builder: (column) => column,
   );
-
-  GeneratedColumn<int> get cloudId =>
-      $composableBuilder(column: $table.cloudId, builder: (column) => column);
 
   GeneratedColumn<String> get termData =>
       $composableBuilder(column: $table.termData, builder: (column) => column);
@@ -1460,7 +1397,6 @@ class $$TermsTableTableManager
                 Value<String> termWord = const Value.absent(),
                 Value<String?> sourceLanguage = const Value.absent(),
                 Value<String?> targetLanguage = const Value.absent(),
-                Value<int> cloudId = const Value.absent(),
                 Value<String> termData = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TermsCompanion(
@@ -1468,7 +1404,6 @@ class $$TermsTableTableManager
                 termWord: termWord,
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage,
-                cloudId: cloudId,
                 termData: termData,
                 createdAt: createdAt,
               ),
@@ -1478,7 +1413,6 @@ class $$TermsTableTableManager
                 required String termWord,
                 Value<String?> sourceLanguage = const Value.absent(),
                 Value<String?> targetLanguage = const Value.absent(),
-                Value<int> cloudId = const Value.absent(),
                 required String termData,
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TermsCompanion.insert(
@@ -1486,7 +1420,6 @@ class $$TermsTableTableManager
                 termWord: termWord,
                 sourceLanguage: sourceLanguage,
                 targetLanguage: targetLanguage,
-                cloudId: cloudId,
                 termData: termData,
                 createdAt: createdAt,
               ),

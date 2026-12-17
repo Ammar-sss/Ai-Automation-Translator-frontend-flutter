@@ -1,14 +1,18 @@
-import 'package:smart_translator_test/core/storage/app_database.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import '../entities/folder_entity.dart';
+import '../entities/term_entity.dart';
 
 abstract class FolderRepository {
-  Future<List<({Folder folder, int termCount})>> getAllFoldersWithTermCount();
-  Future<List<Folder>> getAllFolders();
+  Future<List<({FolderEntity folder, int termCount})>>
+  getAllFoldersWithTermCount();
+  Future<List<FolderEntity>> getAllFolders();
   Future<int> createFolder(String name);
   Future<bool> renameFolder(int folderId, String newName);
   Future<void> deleteFolder(int folderId);
-  Future<List<Term>> getTermsByFolderId(int folderId);
-  Future<void> saveTermToFolder({required Term term, required int folderId});
+  Future<List<TermEntity>> getTermsByFolderId(int folderId);
+  Future<void> saveTermToFolder({
+    required TermEntity term,
+    required int folderId,
+  });
   Future<void> removeTermFromFolder({
     required int termId,
     required int folderId,

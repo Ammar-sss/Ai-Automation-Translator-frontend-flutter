@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 
 part 'user_state.dart';
@@ -11,6 +12,9 @@ class UserCubit extends Cubit<UserState> {
 
   UserCubit({required this.userRepository}) : super(UserInitial());
 
+  User _mapEntityToUser(UserEntity e) =>
+      User(id: e.id, username: e.username, email: e.email, enabled: e.enabled);
+
   Future<void> getProfile({bool forceRefresh = false}) async {
     emit(UserLoading());
     try {
@@ -18,7 +22,7 @@ class UserCubit extends Cubit<UserState> {
         forceRefresh: forceRefresh,
       );
       if (response.data != null) {
-        emit(UserLoaded(user: response.data!));
+        emit(UserLoaded(user: _mapEntityToUser(response.data!)));
       } else {
         emit(UserFailure(message: response.message));
       }
@@ -31,9 +35,11 @@ class UserCubit extends Cubit<UserState> {
   Future<String?> updateProfile(UpdateUserProfile updateUserProfile) async {
     final previousState = state;
     try {
-      final response = await userRepository.updateProfile(updateUserProfile);
+      final response = await userRepository.updateProfile(
+        username: updateUserProfile.username,
+      );
       if (response.data != null) {
-        emit(UserLoaded(user: response.data!));
+        emit(UserLoaded(user: _mapEntityToUser(response.data!)));
         return null;
       } else {
         final message = response.message.isNotEmpty
@@ -50,6 +56,19 @@ class UserCubit extends Cubit<UserState> {
         emit(UserFailure(message: error));
       }
       return error;
+    }
+  }
+
+  Future<bool> deleteAccount() async {
+    emit(UserLoading());
+    try {
+      await userRepository.deleteAccount();
+      emit(UserInitial());
+      return true;
+    } catch (e) {
+      final error = e.toString().replaceAll("Exception: ", "");
+      emit(UserFailure(message: error));
+      return false;
     }
   }
 

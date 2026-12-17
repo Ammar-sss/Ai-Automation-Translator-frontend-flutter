@@ -9,10 +9,13 @@ import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
 import 'package:smart_translator_test/core/route/app_router.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
+import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
+import 'package:smart_translator_test/features/setting/presentation/controller/locale_state.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/theme_cubit.dart';
 
 class MockAuthBloc extends Mock implements AuthBloc {}
 class MockThemeCubit extends Mock implements ThemeCubit {}
+class MockLocaleCubit extends Mock implements LocaleCubit {}
 class MockNetworkCubit extends Mock implements NetworkCubit {}
 class MockServerHealthCubit extends Mock implements ServerHealthCubit {}
 
@@ -21,12 +24,14 @@ void main() {
 
   late MockAuthBloc mockAuthBloc;
   late MockThemeCubit mockThemeCubit;
+  late MockLocaleCubit mockLocaleCubit;
   late MockNetworkCubit mockNetworkCubit;
   late MockServerHealthCubit mockServerHealthCubit;
 
   setUp(() {
     mockAuthBloc = MockAuthBloc();
     mockThemeCubit = MockThemeCubit();
+    mockLocaleCubit = MockLocaleCubit();
     mockNetworkCubit = MockNetworkCubit();
     mockServerHealthCubit = MockServerHealthCubit();
 
@@ -36,6 +41,9 @@ void main() {
     when(() => mockThemeCubit.stream).thenAnswer((_) => const Stream.empty());
     when(() => mockThemeCubit.state).thenReturn(const ThemeLoaded(themeMode: ThemeMode.light));
 
+    when(() => mockLocaleCubit.stream).thenAnswer((_) => const Stream.empty());
+    when(() => mockLocaleCubit.state).thenReturn(const LocaleState(locale: Locale('en')));
+
     when(() => mockNetworkCubit.stream).thenAnswer((_) => const Stream.empty());
     when(() => mockNetworkCubit.state).thenReturn(const NetworkConnected([ConnectivityResult.wifi]));
 
@@ -44,13 +52,14 @@ void main() {
   });
 
   testWidgets('App E2E flow: launches app, redirects unauthenticated user to Login Page', (tester) async {
-    final appRouter = AppRouter(authBloc: mockAuthBloc);
+    final appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>.value(value: mockAuthBloc),
           BlocProvider<ThemeCubit>.value(value: mockThemeCubit),
+          BlocProvider<LocaleCubit>.value(value: mockLocaleCubit),
           BlocProvider<NetworkCubit>.value(value: mockNetworkCubit),
           BlocProvider<ServerHealthCubit>.value(value: mockServerHealthCubit),
         ],

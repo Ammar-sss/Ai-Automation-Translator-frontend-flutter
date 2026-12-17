@@ -33,9 +33,9 @@ class _HomeState extends State<Home> {
 
   Future<void> _loadDashboardData() async {
     try {
-      final repo = context.read<VocabularyCubit>().vocabularyRepository;
-      final recentTermsFuture = repo.getLocalRecentTerms(limit: 5);
-      final wordOfDayFuture = repo.getLocalWordOfTheDay();
+      final vocabCubit = context.read<VocabularyCubit>();
+      final recentTermsFuture = vocabCubit.getLocalRecentTerms(limit: 5);
+      final wordOfDayFuture = vocabCubit.getLocalWordOfTheDay();
 
       final results = await Future.wait([recentTermsFuture, wordOfDayFuture]);
       if (!mounted) return;

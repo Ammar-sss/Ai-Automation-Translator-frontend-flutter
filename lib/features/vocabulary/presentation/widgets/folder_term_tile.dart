@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_detail.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/term_tile.dart';
 
@@ -23,13 +23,14 @@ class FolderTermTile extends StatelessWidget {
         extentRatio: 0.3,
         children: [
           SlidableAction(
-            onPressed: (_) => context.read<FolderCubit>().removeTermFromFolder(
-              termId: term.id,
-              folderId: folderId,
-              termWord: term.termWord,
-              sourceLanguage: term.sourceLanguage,
-              targetLanguage: term.targetLanguage,
-            ),
+            onPressed: (_) =>
+                context.read<FolderTermsCubit>().removeTermFromFolder(
+                  termId: term.id,
+                  folderId: folderId,
+                  termWord: term.termWord,
+                  sourceLanguage: term.sourceLanguage,
+                  targetLanguage: term.targetLanguage,
+                ),
             backgroundColor: scheme.errorContainer,
             foregroundColor: scheme.onErrorContainer,
             icon: Icons.remove_circle_outline_rounded,

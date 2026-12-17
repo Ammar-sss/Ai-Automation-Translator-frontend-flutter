@@ -4,24 +4,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
 class _FakeUserRepository implements UserRepository {
   bool shouldFail = false;
   String? updatedUsername;
 
   @override
-  Future<ApiResponse<User>> getProfile({bool forceRefresh = false}) async {
+  Future<ApiResponse<UserEntity>> getProfile({
+    bool forceRefresh = false,
+  }) async {
     return ApiResponse(
       statusCode: 200,
       message: 'OK',
-      data: User(
+      data: UserEntity(
         id: 1,
         username: updatedUsername ?? 'Original Name',
         email: 'user@example.com',
@@ -31,23 +32,29 @@ class _FakeUserRepository implements UserRepository {
   }
 
   @override
-  Future<ApiResponse<User>> updateProfile(
-    UpdateUserProfile updateUserProfile,
-  ) async {
+  Future<ApiResponse<UserEntity>> updateProfile({
+    required String username,
+    String? email,
+  }) async {
     if (shouldFail) {
       throw Exception('Failed to update profile');
     }
-    updatedUsername = updateUserProfile.username;
+    updatedUsername = username;
     return ApiResponse(
       statusCode: 200,
       message: 'Updated',
-      data: User(
+      data: UserEntity(
         id: 1,
-        username: updateUserProfile.username,
+        username: username,
         email: 'user@example.com',
         enabled: true,
       ),
     );
+  }
+
+  @override
+  Future<ApiResponse<void>> deleteAccount() async {
+    return ApiResponse(statusCode: 200, message: 'Deleted', data: null);
   }
 }
 

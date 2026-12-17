@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 enum TranslationLanguage {
   @JsonValue("ARABIC")
@@ -34,6 +34,17 @@ enum TranslationLanguage {
   final String backendValue;
   const TranslationLanguage(this.backendValue);
 
-  /// Display label for UI (e.g. "English", "KurdishSorani")
-  String get displayName => name[0].toUpperCase() + name.substring(1);
+  /// Display label for UI (e.g. "German", "Italian", "Kurdish Sorani")
+  String get displayName => switch (this) {
+    TranslationLanguage.arabic => 'Arabic',
+    TranslationLanguage.english => 'English',
+    TranslationLanguage.french => 'French',
+    TranslationLanguage.germany => 'German',
+    TranslationLanguage.italy => 'Italian',
+    TranslationLanguage.spanish => 'Spanish',
+    TranslationLanguage.russian => 'Russian',
+    TranslationLanguage.kurdishSorani => 'Kurdish Sorani',
+    TranslationLanguage.kurdishKurmanji => 'Kurdish Kurmanji',
+    TranslationLanguage.dutch => 'Dutch',
+  };
 }

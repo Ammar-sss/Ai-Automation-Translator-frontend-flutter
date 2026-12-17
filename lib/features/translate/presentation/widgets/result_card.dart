@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/util/rtl_helper.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../controller/translate_cubit.dart';
@@ -76,6 +77,7 @@ class ResultCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final res = state.aiResponse;
+    final isRtl = isRtlText(targetLanguageCode, res.termWord);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -89,98 +91,59 @@ class ResultCard extends StatelessWidget {
             color: scheme.outlineVariant.withValues(alpha: 0.4),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Translated Word Header & Copy Action
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    res.termWord,
-                    style: text.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: scheme.onSurface,
-                      height: 1.15,
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton.filledTonal(
-                      onPressed: () => _pronounceResult(context),
-                      tooltip: 'Pronounce translation',
-                      icon: const Icon(Icons.volume_up_rounded, size: 20),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      onPressed: () => _copyResult(context),
-                      tooltip: 'Copy translation',
-                      icon: const Icon(Icons.copy_rounded, size: 20),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            SizedBox(height: context.hp(2)),
-
-            // Meanings / Definitions Section
-            Row(
-              children: [
-                Icon(Icons.menu_book_rounded, size: 16, color: scheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'MEANINGS',
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: context.hp(1)),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final def in res.termDefinitions)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(100),
-                    ),
+        child: wrapRtl(
+          langCode: targetLanguageCode,
+          text: res.termWord,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Translated Word Header & Copy Action
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
                     child: Text(
-                      def,
-                      style: text.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSecondaryContainer,
+                      res.termWord,
+                      style: text.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: scheme.onSurface,
+                        height: 1.15,
                       ),
+                      textAlign: isRtl ? TextAlign.right : TextAlign.left,
                     ),
                   ),
-              ],
-            ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton.filledTonal(
+                        onPressed: () => _pronounceResult(context),
+                        tooltip: 'Pronounce translation',
+                        icon: const Icon(Icons.volume_up_rounded, size: 20),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        onPressed: () => _copyResult(context),
+                        tooltip: 'Copy translation',
+                        icon: const Icon(Icons.copy_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              SizedBox(height: context.hp(2)),
 
-            // Example Sentence & Translation Section
-            if (res.exampleSentence.isNotEmpty) ...[
-              SizedBox(height: context.hp(2.5)),
+              // Meanings / Definitions Section
               Row(
                 children: [
                   Icon(
-                    Icons.subtitles_outlined,
+                    Icons.menu_book_rounded,
                     size: 16,
                     color: scheme.primary,
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'EXAMPLE SENTENCE',
+                    'MEANINGS',
                     style: text.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -190,108 +153,101 @@ class ResultCard extends StatelessWidget {
                 ],
               ),
               SizedBox(height: context.hp(1)),
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        width: 4,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: const BorderRadius.horizontal(
-                            left: Radius.circular(16),
-                          ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final def in res.termDefinitions)
+                    Chip(
+                      label: Text(
+                        def,
+                        style: TextStyle(
+                          color: scheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(context.wp(4)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                res.exampleSentence,
-                                style: text.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.35,
-                                  color: scheme.onSurface,
-                                ),
+                      backgroundColor: scheme.secondaryContainer,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                ],
+              ),
+              if (res.exampleSentence.isNotEmpty) ...[
+                SizedBox(height: context.hp(3)),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.format_quote_rounded,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'EXAMPLE SENTENCE',
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: context.hp(1)),
+                Text(
+                  res.exampleSentence,
+                  style: text.bodyLarge?.copyWith(
+                    color: scheme.onSurface,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  textAlign: isRtl ? TextAlign.right : TextAlign.left,
+                ),
+                if (res.exampleDefinition.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    res.exampleDefinition,
+                    style: text.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    textAlign: isRtl ? TextAlign.right : TextAlign.left,
+                  ),
+                ],
+              ],
+              SizedBox(height: context.hp(3)),
+              ValueListenableBuilder<bool>(
+                valueListenable: isSaving,
+                builder: (context, saving, _) {
+                  return SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: saving ? null : onSave,
+                      icon: saving
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.onPrimary,
                               ),
-                              if (res.exampleDefinition.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.subdirectory_arrow_right_rounded,
-                                      size: 16,
-                                      color: scheme.primary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        res.exampleDefinition,
-                                        style: text.bodyMedium?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
+                            )
+                          : const Icon(Icons.bookmark_add_outlined, size: 20),
+                      label: Text(
+                        saving ? 'Saving to vocabulary…' : 'Save to vocabulary',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
             ],
-
-            SizedBox(height: context.hp(3)),
-
-            // Save to Vocabulary Button
-            ValueListenableBuilder<bool>(
-              valueListenable: isSaving,
-              builder: (context, saving, _) => FilledButton.icon(
-                onPressed: saving ? null : onSave,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                icon: saving
-                    ? SizedBox(
-                        height: context.sp(18),
-                        width: context.sp(18),
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.bookmark_add_rounded),
-                label: Text(
-                  saving ? 'Saving to vocabulary…' : 'Save to vocabulary',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

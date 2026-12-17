@@ -1,9 +1,14 @@
 import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
+import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_local_datasource.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_remote_datasource.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 class VocabularyRepositoryImpl implements VocabularyRepository {
@@ -16,12 +21,64 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }) : _vocabularyLocalDataSource =
            vocabularyLocalDataSource ?? VocabularyLocalDataSourceImpl();
 
+  TermEntity _mapTermToEntity(Term t) => TermEntity(
+    id: t.id,
+    termWord: t.termWord,
+    sourceLanguage: t.sourceLanguage,
+    targetLanguage: t.targetLanguage,
+    definitions: t.termDefinitions.map((d) => d.definition).toSet(),
+    examples: t.termExamples.map((e) => e.exampleSentence).toSet(),
+    exampleDefinitions: t.exampleDefinitions
+        .map((ed) => ed.exampleDefinition)
+        .toSet(),
+  );
+
+  Term _mapEntityToTerm(TermEntity e) => Term(
+    id: e.id,
+    termWord: e.termWord,
+    sourceLanguage: e.sourceLanguage,
+    targetLanguage: e.targetLanguage,
+    termDefinitions: e.definitions
+        .map((d) => TermDefinition(id: 0, definition: d))
+        .toSet(),
+    termExamples: e.examples
+        .map((ex) => Example(id: 0, exampleSentence: ex))
+        .toSet(),
+    exampleDefinitions: e.exampleDefinitions
+        .map((ed) => ExampleDefinition(id: 0, exampleDefinition: ed))
+        .toSet(),
+  );
+
   @override
-  Future<ApiResponse<Term>> confirmTermSave(
-    SaveTermRequest saveTermRequest,
-  ) async {
+  Future<ApiResponse<TermEntity>> confirmTermSave({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+    required Set<String> definitions,
+    required String exampleSentence,
+    required String exampleDefinition,
+  }) async {
     try {
-      return await _vocabularyRemoteDatasource.confirmTermSave(saveTermRequest);
+      final request = SaveTermRequest(
+        termWord: termWord,
+        sourceLanguage: TranslationLanguage.values.firstWhere(
+          (l) => l.backendValue == sourceLanguage,
+          orElse: () => TranslationLanguage.english,
+        ),
+        targetLanguage: TranslationLanguage.values.firstWhere(
+          (l) => l.backendValue == targetLanguage,
+          orElse: () => TranslationLanguage.arabic,
+        ),
+        termDefinitions: definitions,
+        exampleSentence: exampleSentence,
+        exampleDefinition: exampleDefinition,
+      );
+      final res = await _vocabularyRemoteDatasource.confirmTermSave(request);
+      return ApiResponse<TermEntity>(
+        statusCode: res.statusCode,
+        message: res.message,
+        data: res.data != null ? _mapTermToEntity(res.data!) : null,
+      );
     } catch (e) {
       throw ApiErrorHandler.handle(
         e,
@@ -43,9 +100,14 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }
 
   @override
-  Future<ApiResponse<List<Term>>> getAllTerms() async {
+  Future<ApiResponse<List<TermEntity>>> getAllTerms() async {
     try {
-      return await _vocabularyRemoteDatasource.getAllTerms();
+      final res = await _vocabularyRemoteDatasource.getAllTerms();
+      return ApiResponse<List<TermEntity>>(
+        statusCode: res.statusCode,
+        message: res.message,
+        data: res.data?.map(_mapTermToEntity).toList(),
+      );
     } catch (e) {
       throw ApiErrorHandler.handle(
         e,
@@ -55,9 +117,14 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }
 
   @override
-  Future<ApiResponse<Term>> getTermById(int id) async {
+  Future<ApiResponse<TermEntity>> getTermById(int id) async {
     try {
-      return await _vocabularyRemoteDatasource.getTermById(id);
+      final res = await _vocabularyRemoteDatasource.getTermById(id);
+      return ApiResponse<TermEntity>(
+        statusCode: res.statusCode,
+        message: res.message,
+        data: res.data != null ? _mapTermToEntity(res.data!) : null,
+      );
     } catch (e) {
       throw ApiErrorHandler.handle(
         e,
@@ -67,13 +134,15 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }
 
   @override
-  Future<void> updateLocalTerm(Term term) async {
-    await _vocabularyLocalDataSource.updateTerm(term);
+  Future<void> updateLocalTerm(TermEntity term) async {
+    await _vocabularyLocalDataSource.updateTerm(_mapEntityToTerm(term));
   }
 
   @override
-  Future<void> updateLocalTerms(List<Term> terms) async {
-    await _vocabularyLocalDataSource.updateTerms(terms);
+  Future<void> updateLocalTerms(List<TermEntity> terms) async {
+    await _vocabularyLocalDataSource.updateTerms(
+      terms.map(_mapEntityToTerm).toList(),
+    );
   }
 
   @override
@@ -82,17 +151,20 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   }
 
   @override
-  Future<List<Term>> getLocalRecentTerms({int limit = 5}) async {
-    return await _vocabularyLocalDataSource.getRecentTerms(limit: limit);
+  Future<List<TermEntity>> getLocalRecentTerms({int limit = 5}) async {
+    final terms = await _vocabularyLocalDataSource.getRecentTerms(limit: limit);
+    return terms.map(_mapTermToEntity).toList();
   }
 
   @override
-  Future<Term?> getLocalWordOfTheDay() async {
-    return await _vocabularyLocalDataSource.getWordOfTheDay();
+  Future<TermEntity?> getLocalWordOfTheDay() async {
+    final term = await _vocabularyLocalDataSource.getWordOfTheDay();
+    return term != null ? _mapTermToEntity(term) : null;
   }
 
   @override
-  Future<List<Term>> getLocalTerms() async {
-    return await _vocabularyLocalDataSource.getAllTerms();
+  Future<List<TermEntity>> getLocalTerms() async {
+    final terms = await _vocabularyLocalDataSource.getAllTerms();
+    return terms.map(_mapTermToEntity).toList();
   }
 }

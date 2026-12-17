@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,18 +14,18 @@ import 'package:smart_translator_test/core/storage/app_database.dart'
     show Folder;
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/accuracy_ring_painter.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/empty_deck_illustration.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/glow_box.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/pill.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_card_back.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_card_front.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_rating_controls.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_revealed_controls.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/quick_add_chip.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/summary_metric.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/summary_stat_tile.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/tricky_term_row.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/user_avatar.dart';
@@ -99,6 +100,22 @@ class _PracticePageState extends State<PracticePage>
     super.dispose();
   }
 
+  Term _mapEntityToTerm(TermEntity e) => Term(
+    id: e.id,
+    termWord: e.termWord,
+    sourceLanguage: e.sourceLanguage,
+    targetLanguage: e.targetLanguage,
+    termDefinitions: e.definitions
+        .map((d) => TermDefinition(id: 0, definition: d))
+        .toSet(),
+    termExamples: e.examples
+        .map((ex) => Example(id: 0, exampleSentence: ex))
+        .toSet(),
+    exampleDefinitions: e.exampleDefinitions
+        .map((ed) => ExampleDefinition(id: 0, exampleDefinition: ed))
+        .toSet(),
+  );
+
   Future<void> _loadDeck() async {
     setState(() => _isLoading = true);
 
@@ -106,31 +123,32 @@ class _PracticePageState extends State<PracticePage>
     if (widget.initialTerms != null && widget.initialTerms!.isNotEmpty) {
       terms = List.from(widget.initialTerms!);
     } else if (widget.folder != null) {
-      terms = await context
-          .read<FolderCubit>()
-          .folderRepository
-          .getTermsByFolderId(widget.folder!.id);
+      try {
+        final folderCubit = context.read<FolderCubit>();
+        final entities = await folderCubit.folderRepository.getTermsByFolderId(
+          widget.folder!.id,
+        );
+        terms = entities.map(_mapEntityToTerm).toList();
+      } catch (e, st) {
+        AppLogger.error('PracticePage._loadDeck folder terms failed', e, st);
+      }
     } else {
-      terms = await context
-          .read<VocabularyCubit>()
-          .vocabularyRepository
-          .getLocalTerms();
+      try {
+        final vocabCubit = context.read<VocabularyCubit>();
+        await vocabCubit.getAllTerms();
+        terms = List.from(vocabCubit.cachedTerms);
+      } catch (e, st) {
+        AppLogger.error('PracticePage._loadDeck all terms failed', e, st);
+      }
     }
 
-    if (!mounted) return;
-
-    setState(() {
-      _deck = terms;
-      _currentIndex = 0;
-      _isLoading = false;
-      _isFlipped = false;
-      _masteredIndices.clear();
-      _trickyTerms.clear();
-      _isSessionFinished = false;
-      _sessionStartTime = DateTime.now();
-    });
-
-    _flipController.reset();
+    if (mounted) {
+      setState(() {
+        _deck = terms;
+        _isLoading = false;
+        _sessionStartTime = DateTime.now();
+      });
+    }
   }
 
   void _toggleFlip() {
@@ -147,7 +165,15 @@ class _PracticePageState extends State<PracticePage>
     setState(() => _isPlayingAudio = true);
 
     try {
-      final code = detectLanguageCode(text) ?? 'en';
+      final currentTerm = _deck.isNotEmpty && _currentIndex < _deck.length
+          ? _deck[_currentIndex]
+          : null;
+      final termLang =
+          currentTerm?.sourceLanguage ?? currentTerm?.targetLanguage;
+      final code = termLang != null && termLang.isNotEmpty
+          ? termLang
+          : (detectLanguageCode(text) ?? 'en');
+
       final bytes = await _elevenLabsService.textToSpeech(
         text,
         languageCode: code,
@@ -173,12 +199,22 @@ class _PracticePageState extends State<PracticePage>
     }
   }
 
-  void _handleAnswer({required bool isMastered}) {
+  void _handleAnswer({required bool isMastered, bool isHard = false}) {
     if (_deck.isEmpty) return;
 
     final currentTerm = _deck[_currentIndex];
     if (isMastered) {
       _masteredIndices.add(_currentIndex);
+    } else if (isHard) {
+      // Re-insert card 2 positions ahead for spaced repetition interval in the same session
+      final insertIndex = math.min(_currentIndex + 2, _deck.length);
+      _deck.insert(insertIndex, currentTerm);
+
+      if (!_trickyTerms.any(
+        (t) => t.id == currentTerm.id && t.termWord == currentTerm.termWord,
+      )) {
+        _trickyTerms.add(currentTerm);
+      }
     } else {
       if (!_trickyTerms.any(
         (t) =>
@@ -251,7 +287,18 @@ class _PracticePageState extends State<PracticePage>
       return _buildSessionSummary(context);
     }
 
-    return _buildActiveSession(context);
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.space) {
+          _toggleFlip();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: _buildActiveSession(context),
+    );
   }
 
   PreferredSizeWidget _buildAppBar({
@@ -291,7 +338,7 @@ class _PracticePageState extends State<PracticePage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Resume'),
+              child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () {
@@ -310,60 +357,164 @@ class _PracticePageState extends State<PracticePage>
     );
   }
 
+  Widget _buildEmptyState(BuildContext context) {
+    return Scaffold(
+      appBar: _buildAppBar(title: 'Practice', onClose: _onClose),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const EmptyDeckIllustration(saved: 0, needed: 5),
+            const SizedBox(height: 24),
+            Text(
+              'No terms to practice yet',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add at least 5 terms to your vocabulary to start practicing.',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => context.go(AppRoutes.vocabulary),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add terms'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildActiveSession(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final term = _deck[_currentIndex];
     final progress = (_currentIndex + 1) / _deck.length;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: scheme.surface,
-      appBar: _buildAppBar(
-        title: 'Active Flashcard Session',
-        closeTooltip: 'Exit session',
-        onClose: _confirmQuit,
-      ),
+      appBar: _buildAppBar(title: 'Practice Session', onClose: _confirmQuit),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
             children: [
-              _buildSessionHeader(progress, scheme),
-              const SizedBox(height: 16),
+              // Progress Bar & Counter
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 8,
+                        backgroundColor: scheme.surfaceContainerHigh,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    '${_currentIndex + 1}/${_deck.length}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
 
-              // 3D Flippable Card
+              // Sub-header (Folder / Category badge & Hint)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Pill(
+                    color: scheme.secondaryContainer,
+                    child: Text(
+                      widget.folder != null
+                          ? widget.folder!.name.toUpperCase()
+                          : 'VOCABULARY DRILL',
+                      style: TextStyle(
+                        color: scheme.onSecondaryContainer,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.space_bar_rounded,
+                        size: 14,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Space to flip',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Interactive Flashcard (Front / Back Flip View)
               Expanded(
-                child: GestureDetector(
-                  onTap: _toggleFlip,
-                  child: AnimatedBuilder(
-                    animation: _flipAnimation,
-                    builder: (context, _) {
-                      final angle = _flipAnimation.value * math.pi;
-                      final isUnder = _flipAnimation.value >= 0.5;
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 500),
+                    child: AnimatedBuilder(
+                      animation: _flipAnimation,
+                      builder: (context, child) {
+                        final angle = _flipAnimation.value * math.pi;
+                        final isShowingBack = angle >= math.pi / 2;
 
-                      return Transform(
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.001)
-                          ..rotateY(angle),
-                        alignment: Alignment.center,
-                        child: isUnder
-                            ? Transform(
-                                transform: Matrix4.identity()..rotateY(math.pi),
-                                alignment: Alignment.center,
-                                child: PracticeCardBack(
-                                  term: term,
-                                  isPlayingAudio: _isPlayingAudio,
-                                  onSpeakPressed: () =>
-                                      _speakCurrentTerm(term.termWord),
-                                ),
-                              )
-                            : PracticeCardFront(
-                                term: term,
-                                isPlayingAudio: _isPlayingAudio,
-                                onSpeakPressed: () =>
-                                    _speakCurrentTerm(term.termWord),
-                              ),
-                      );
-                    },
+                        return Transform(
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.001)
+                            ..rotateY(angle),
+                          alignment: Alignment.center,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _toggleFlip,
+                            child: isShowingBack
+                                ? Transform(
+                                    transform: Matrix4.identity()
+                                      ..rotateY(math.pi),
+                                    alignment: Alignment.center,
+                                    child: PracticeCardBack(
+                                      term: term,
+                                      isPlayingAudio: _isPlayingAudio,
+                                      onSpeakPressed: () =>
+                                          _speakCurrentTerm(term.termWord),
+                                      onTap: _toggleFlip,
+                                    ),
+                                  )
+                                : PracticeCardFront(
+                                    term: term,
+                                    isPlayingAudio: _isPlayingAudio,
+                                    onSpeakPressed: () =>
+                                        _speakCurrentTerm(term.termWord),
+                                    onTap: _toggleFlip,
+                                  ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -385,7 +536,8 @@ class _PracticePageState extends State<PracticePage>
                           )
                         : PracticeRatingControls(
                             onAgain: () => _handleAnswer(isMastered: false),
-                            onHard: () => _handleAnswer(isMastered: false),
+                            onHard: () =>
+                                _handleAnswer(isMastered: false, isHard: true),
                             onGotIt: () => _handleAnswer(isMastered: true),
                           ),
                   ),
@@ -398,775 +550,155 @@ class _PracticePageState extends State<PracticePage>
     );
   }
 
-  Widget _buildSessionHeader(double progress, ColorScheme scheme) {
-    final label = widget.folder != null
-        ? widget.folder!.name.toUpperCase()
-        : 'VOCABULARY DRILL';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: progress),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) => LinearProgressIndicator(
-                    value: value,
-                    minHeight: 5,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Pill(
-              color: scheme.surfaceContainerHigh,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    size: 14,
-                    color: Colors.amber,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${_currentIndex + 1} / ${_deck.length}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  letterSpacing: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${_masteredIndices.length} mastered',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _buildSessionSummary(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
+    final totalCards = _deck.length;
+    final masteredCount = _masteredIndices.length;
+    final accuracy = totalCards > 0
+        ? (masteredCount / totalCards * 100).round()
+        : 0;
+    final minutes = _sessionDuration.inMinutes;
+    final seconds = _sessionDuration.inSeconds % 60;
+    final timeStr = minutes > 0 ? '${minutes}m ${seconds}s' : '${seconds}s';
 
-    final total = _deck.length;
-    final mastered = _masteredIndices.length;
-    final accuracy = total > 0 ? ((mastered / total) * 100).round() : 100;
-
-    final durationString = _sessionDuration.inMinutes > 0
-        ? '${_sessionDuration.inMinutes}m ${_sessionDuration.inSeconds % 60}s'
-        : '${_sessionDuration.inSeconds}s';
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        gradient: RadialGradient(
-          center: const Alignment(0, -0.55),
-          radius: 1.0,
-          colors: [scheme.primary.withValues(alpha: 0.12), Colors.transparent],
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: _buildAppBar(title: 'Session Summary', onClose: _onClose),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: SizedBox(
-                    width: 88,
-                    height: 84,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerHigh,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: scheme.outlineVariant.withValues(
-                                  alpha: 0.5,
-                                ),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: scheme.primary.withValues(alpha: 0.2),
-                                  blurRadius: 20,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.workspace_premium_rounded,
-                              color: scheme.primary,
-                              size: 38,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            decoration: const BoxDecoration(
-                              color: Colors.amber,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 14,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    return Scaffold(
+      appBar: _buildAppBar(title: 'Session Summary', onClose: _onClose),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 110,
+                height: 110,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primaryContainer.withValues(alpha: 0.4),
                 ),
-                const SizedBox(height: 14),
-                Center(
+                child: Center(
                   child: Text(
-                    'SESSION ACCOMPLISHED',
-                    style: text.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+                    '$accuracy%',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
                       color: scheme.primary,
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Center(
+              ),
+              const SizedBox(height: 16),
+              Text(
+                accuracy >= 80 ? 'Fantastic Job!' : 'Keep Practicing!',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'You reviewed $totalCards terms in $timeStr',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '$masteredCount of $totalCards terms mastered',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$accuracy% score',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SummaryStatTile(
+                      icon: Icons.check_circle_rounded,
+                      color: Colors.green,
+                      value: '$masteredCount',
+                      label: 'Mastered',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SummaryStatTile(
+                      icon: Icons.refresh_rounded,
+                      color: Colors.amber,
+                      value: '${_trickyTerms.length}',
+                      label: 'To Review',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              if (_trickyTerms.isNotEmpty) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    accuracy >= 80
-                        ? 'Exemplary Focus!'
-                        : (accuracy >= 50 ? 'Great Practice!' : 'Keep Going!'),
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                    'Tricky Terms (${_trickyTerms.length})',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
-
-                Center(
-                  child: SizedBox(
-                    width: 184,
-                    height: 184,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: 0, end: accuracy / 100),
-                          duration: const Duration(milliseconds: 900),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, value, _) => CustomPaint(
-                            size: const Size(184, 184),
-                            painter: AccuracyRingPainter(
-                              progress: value,
-                              track: scheme.surfaceContainerHighest,
-                              start: scheme.primary,
-                              end: Color.lerp(
-                                scheme.primary,
-                                Colors.white,
-                                0.45,
-                              )!,
-                            ),
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '$accuracy',
-                                    style: TextStyle(
-                                      fontSize: 44,
-                                      fontWeight: FontWeight.w800,
-                                      color: scheme.onSurface,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '%',
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              'ACCURACY',
-                              style: text.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.local_fire_department_rounded,
-                          color: Colors.amber,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Session Complete',
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              '$mastered of $total terms mastered',
-                              style: text.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Pill(
-                        color: scheme.primaryContainer,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: Text(
-                          '$accuracy% score',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: scheme.onPrimaryContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
                 const SizedBox(height: 12),
-
-                Container(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.35),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _trickyTerms.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final term = _trickyTerms[i];
+                    return TrickyTermRow(term: term);
+                  },
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _restartWithTrickyTerms,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const Text('Review Tricky Terms'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SummaryStatTile(
-                              icon: Icons.check_rounded,
-                              color: Colors.green,
-                              value: '$mastered',
-                              label: 'Mastered',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SummaryStatTile(
-                              icon: Icons.refresh_rounded,
-                              color: Colors.amber.shade700,
-                              value: '${_trickyTerms.length}',
-                              label: 'To Review',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          SummaryMetric(
-                            label: 'REVIEWED',
-                            value: '$total Terms',
-                          ),
-                          SummaryMetric(
-                            label: 'DURATION',
-                            value: durationString,
-                          ),
-                          SummaryMetric(
-                            label: 'ACCURACY',
-                            value: '$accuracy%',
-                            valueColor: scheme.primary,
-                          ),
-                        ],
-                      ),
-                    ],
                   ),
                 ),
-
-                if (_trickyTerms.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'TRICKY TERMS IN THIS SET',
-                        style: text.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        '${_trickyTerms.length} items',
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  for (final term in _trickyTerms) TrickyTermRow(term: term),
-                ],
-
-                const SizedBox(height: 22),
-
-                if (_trickyTerms.isNotEmpty) ...[
-                  GlowBox(
-                    color: scheme.primary,
-                    radius: 28,
-                    child: FilledButton(
-                      onPressed: _restartWithTrickyTerms,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.refresh_rounded, size: 18),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Review Mistakes',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.onPrimary.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              '${_trickyTerms.length}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
+              ] else ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _onClose,
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Done'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-
-                FilledButton.tonal(
-                  onPressed: _onClose,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
-    const needed = 1;
-    final saved = _deck.length;
-    final remaining = (needed - saved).clamp(0, needed);
-    final percent = ((saved / needed) * 100).round().clamp(0, 100);
-
-    return Scaffold(
-      backgroundColor: scheme.surface,
-      appBar: _buildAppBar(
-        title: 'Active Flashcard Session',
-        onClose: _onClose,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              EmptyDeckIllustration(saved: saved, needed: needed),
-
-              const SizedBox(height: 4),
-
-              Center(
-                child: Pill(
-                  color: scheme.surfaceContainerHigh,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: scheme.error,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'DECK INCOMPLETE',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Center(
-                child: Text(
-                  'Not enough terms yet',
-                  textAlign: TextAlign.center,
-                  style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text.rich(
-                TextSpan(
-                  style: text.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.45,
-                  ),
-                  children: [
-                    const TextSpan(text: 'Save at least '),
-                    TextSpan(
-                      text: '$needed ${needed == 1 ? 'term' : 'terms'}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    if (widget.folder != null)
-                      TextSpan(text: ' into "${widget.folder!.name}"'),
-                    const TextSpan(
-                      text: ' to practice flashcards.\nYou currently have ',
-                    ),
-                    TextSpan(
-                      text: '$saved saved',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const TextSpan(text: '.'),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 24),
-
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.bolt_rounded,
-                                size: 16,
-                                color: Colors.amber,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Readiness Milestone',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '$saved / $needed TERMS SAVED',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: scheme.onSurfaceVariant,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        for (var i = 0; i < needed; i++)
-                          Expanded(
-                            child: Container(
-                              height: 6,
-                              margin: EdgeInsets.only(
-                                right: i == needed - 1 ? 0 : 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: i < saved
-                                    ? scheme.primary
-                                    : scheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '$remaining more to unlock practice mode',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          '$percent%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: scheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              GlowBox(
-                color: scheme.primary,
-                radius: 28,
-                child: FilledButton.icon(
-                  onPressed: () => context.go(AppRoutes.translate),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: const Icon(Icons.translate_rounded),
-                  label: const Text(
-                    'Translate a Word',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              FilledButton.tonalIcon(
-                onPressed: () => context.go(AppRoutes.vocabulary),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.folder_open_rounded),
-                label: const Text(
-                  'Browse Vocabulary Library',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'QUICK ADD RECOMMENDED',
-                    style: text.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => context.go(AppRoutes.translate),
-                    child: Text(
-                      'View All',
-                      style: text.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final word in const [
-                    'Serendipity',
-                    'Epiphany',
-                    'Luminescence',
-                  ])
-                    QuickAddChip(
-                      label: word,
-                      onTap: () => context.go(AppRoutes.translate),
-                    ),
-                ],
-              ),
             ],
           ),
         ),

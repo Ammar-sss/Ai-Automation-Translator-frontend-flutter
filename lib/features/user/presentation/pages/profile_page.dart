@@ -120,6 +120,42 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _confirmDeleteAccount() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
+          title: const Text('Delete Account?'),
+          content: const Text(
+            'This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                final success = await context.read<UserCubit>().deleteAccount();
+                if (success && mounted) {
+                  context.read<AuthBloc>().add(AuthSessionExpired());
+                }
+              },
+              child: const Text('Delete Account'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   // ----- build -------------------------------------------------------------
 
   @override
@@ -278,6 +314,35 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                               onTap: _confirmLogout,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Delete Account (Store Compliance)
+                          Material(
+                            color: scheme.errorContainer.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 4,
+                              ),
+                              leading: Icon(
+                                Icons.delete_forever_rounded,
+                                color: scheme.error,
+                              ),
+                              title: Text(
+                                'Delete Account',
+                                style: TextStyle(
+                                  color: scheme.error,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: const Text(
+                                'Permanently delete account and all data',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              onTap: _confirmDeleteAccount,
                             ),
                           ),
                         ],

@@ -19,7 +19,7 @@ void main() {
 
   test('redirects to splash when AuthState is AuthInitial', () {
     when(() => mockAuthBloc.state).thenReturn(AuthInitial());
-    appRouter = AppRouter(authBloc: mockAuthBloc);
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
     final redirectLocation = appRouter.handleRedirect(
       null,
@@ -32,7 +32,7 @@ void main() {
     'redirects unauthenticated user from protected route (/home) to /login',
     () {
       when(() => mockAuthBloc.state).thenReturn(AuthUnAuthenticated());
-      appRouter = AppRouter(authBloc: mockAuthBloc);
+      appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
       final redirectLocation = appRouter.handleRedirect(
         null,
@@ -46,7 +46,7 @@ void main() {
     'allows unauthenticated user to stay on /login, /register, or /onboarding',
     () {
       when(() => mockAuthBloc.state).thenReturn(AuthUnAuthenticated());
-      appRouter = AppRouter(authBloc: mockAuthBloc);
+      appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
       final loginRedirect = appRouter.handleRedirect(
         null,
@@ -74,7 +74,7 @@ void main() {
         user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
       ),
     );
-    appRouter = AppRouter(authBloc: mockAuthBloc);
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
     final loginRedirect = appRouter.handleRedirect(
       null,
@@ -95,7 +95,7 @@ void main() {
         user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
       ),
     );
-    appRouter = AppRouter(authBloc: mockAuthBloc);
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
 
     final homeRedirect = appRouter.handleRedirect(
       null,

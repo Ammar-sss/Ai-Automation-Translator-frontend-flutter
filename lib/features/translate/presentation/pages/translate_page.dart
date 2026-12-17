@@ -52,8 +52,9 @@ class _TranslatePageState extends State<TranslatePage> {
       case TranslationLanguage.russian:
         return 'ru';
       case TranslationLanguage.kurdishSorani:
+        return 'ckb';
       case TranslationLanguage.kurdishKurmanji:
-        return 'ar'; // fallback for Kurdish
+        return 'kmr';
       case TranslationLanguage.dutch:
         return 'nl';
     }

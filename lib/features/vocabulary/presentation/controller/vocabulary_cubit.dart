@@ -7,6 +7,7 @@ import 'package:smart_translator_test/features/vocabulary/data/models/example_de
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 part 'vocabulary_state.dart';
@@ -19,26 +20,56 @@ class VocabularyCubit extends Cubit<VocabularyState> {
 
   List<Term> get cachedTerms => _cachedTerms;
 
+  TermEntity _mapTermToEntity(Term t) => TermEntity(
+    id: t.id,
+    termWord: t.termWord,
+    sourceLanguage: t.sourceLanguage,
+    targetLanguage: t.targetLanguage,
+    definitions: t.termDefinitions.map((d) => d.definition).toSet(),
+    examples: t.termExamples.map((e) => e.exampleSentence).toSet(),
+    exampleDefinitions: t.exampleDefinitions
+        .map((ed) => ed.exampleDefinition)
+        .toSet(),
+  );
+
+  Term _mapEntityToTerm(TermEntity e) => Term(
+    id: e.id,
+    termWord: e.termWord,
+    sourceLanguage: e.sourceLanguage,
+    targetLanguage: e.targetLanguage,
+    termDefinitions: e.definitions
+        .map((d) => TermDefinition(id: 0, definition: d))
+        .toSet(),
+    termExamples: e.examples
+        .map((ex) => Example(id: 0, exampleSentence: ex))
+        .toSet(),
+    exampleDefinitions: e.exampleDefinitions
+        .map((ed) => ExampleDefinition(id: 0, exampleDefinition: ed))
+        .toSet(),
+  );
+
+  Set<String> _cachedTermKeys = {};
+
+  static String _buildTermKey(String word, String? src, String? tgt) {
+    return '${word.trim().toLowerCase()}_${src ?? ''}_${tgt ?? ''}';
+  }
+
+  void _syncTermKeys() {
+    _cachedTermKeys = _cachedTerms
+        .map(
+          (t) => _buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage),
+        )
+        .toSet();
+  }
+
   bool isTermSavedOnline(
     String word, {
     String? sourceLanguage,
     String? targetLanguage,
   }) {
-    final lower = word.trim().toLowerCase();
-    return _cachedTerms.any((t) {
-      if (t.termWord.trim().toLowerCase() != lower) return false;
-      if (sourceLanguage != null && sourceLanguage.isNotEmpty) {
-        if (t.sourceLanguage == null || t.sourceLanguage != sourceLanguage) {
-          return false;
-        }
-      }
-      if (targetLanguage != null && targetLanguage.isNotEmpty) {
-        if (t.targetLanguage == null || t.targetLanguage != targetLanguage) {
-          return false;
-        }
-      }
-      return true;
-    });
+    return _cachedTermKeys.contains(
+      _buildTermKey(word, sourceLanguage, targetLanguage),
+    );
   }
 
   Term? getSavedOnlineTerm(
@@ -66,7 +97,7 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     return null;
   }
 
-  VocabularyCubit(this.vocabularyRepository) : super(VocabularyInitial());
+  VocabularyCubit(this.vocabularyRepository) : super(const VocabularyInitial());
 
   Term _mapSaveRequestToTerm(SaveTermRequest req) {
     return Term(
@@ -87,10 +118,15 @@ class VocabularyCubit extends Cubit<VocabularyState> {
   }
 
   Future<Term?> confirmTermSave(SaveTermRequest saveTermRequest) async {
-    emit(VocabularySaving());
+    emit(VocabularyLoaded(terms: _cachedTerms, isSaving: true));
     try {
       final response = await vocabularyRepository.confirmTermSave(
-        saveTermRequest,
+        termWord: saveTermRequest.termWord,
+        sourceLanguage: saveTermRequest.sourceLanguage.backendValue,
+        targetLanguage: saveTermRequest.targetLanguage.backendValue,
+        definitions: saveTermRequest.termDefinitions.toSet(),
+        exampleSentence: saveTermRequest.exampleSentence,
+        exampleDefinition: saveTermRequest.exampleDefinition,
       );
 
       if (response.statusCode == 409) {
@@ -100,24 +136,32 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       if (response.data != null ||
           response.statusCode == 200 ||
           response.statusCode == 201) {
-        final serverTerm = response.data;
-        final termWithLangs = serverTerm != null
+        final serverTermEntity = response.data;
+        final termWithLangs = serverTermEntity != null
             ? Term(
-                id: serverTerm.id,
-                termWord: serverTerm.termWord,
+                id: serverTermEntity.id,
+                termWord: serverTermEntity.termWord,
                 sourceLanguage:
-                    (serverTerm.sourceLanguage != null &&
-                        serverTerm.sourceLanguage!.isNotEmpty)
-                    ? serverTerm.sourceLanguage
+                    (serverTermEntity.sourceLanguage != null &&
+                        serverTermEntity.sourceLanguage!.isNotEmpty)
+                    ? serverTermEntity.sourceLanguage
                     : saveTermRequest.sourceLanguage.backendValue,
                 targetLanguage:
-                    (serverTerm.targetLanguage != null &&
-                        serverTerm.targetLanguage!.isNotEmpty)
-                    ? serverTerm.targetLanguage
+                    (serverTermEntity.targetLanguage != null &&
+                        serverTermEntity.targetLanguage!.isNotEmpty)
+                    ? serverTermEntity.targetLanguage
                     : saveTermRequest.targetLanguage.backendValue,
-                termDefinitions: serverTerm.termDefinitions,
-                termExamples: serverTerm.termExamples,
-                exampleDefinitions: serverTerm.exampleDefinitions,
+                termDefinitions: serverTermEntity.definitions
+                    .map((d) => TermDefinition(id: 0, definition: d))
+                    .toSet(),
+                termExamples: serverTermEntity.examples
+                    .map((ex) => Example(id: 0, exampleSentence: ex))
+                    .toSet(),
+                exampleDefinitions: serverTermEntity.exampleDefinitions
+                    .map(
+                      (ed) => ExampleDefinition(id: 0, exampleDefinition: ed),
+                    )
+                    .toSet(),
               )
             : _mapSaveRequestToTerm(saveTermRequest);
 
@@ -126,9 +170,12 @@ class VocabularyCubit extends Cubit<VocabularyState> {
           termWithLangs,
           ..._cachedTerms.where((t) => t.termWord != termWithLangs.termWord),
         ];
+        _syncTermKeys();
         try {
           if (termWithLangs.id > 0) {
-            await vocabularyRepository.updateLocalTerm(termWithLangs);
+            await vocabularyRepository.updateLocalTerm(
+              _mapTermToEntity(termWithLangs),
+            );
           }
         } catch (e, st) {
           AppLogger.warning(
@@ -137,13 +184,18 @@ class VocabularyCubit extends Cubit<VocabularyState> {
             st,
           );
         }
-        emit(TermSavedSuccess(term: termWithLangs));
+        emit(
+          VocabularyLoaded(
+            terms: _cachedTerms,
+            isSaving: false,
+            savedTerm: termWithLangs,
+          ),
+        );
         return termWithLangs;
       } else {
         final errorMsg = response.message.isNotEmpty
             ? response.message
             : 'Failed to sync term online';
-        emit(VocabularyFailure(message: errorMsg));
         throw AppException(errorMsg, statusCode: response.statusCode);
       }
     } catch (e) {
@@ -151,7 +203,13 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       if (appEx.statusCode == 409) {
         return await _handleExistingTermConflict(saveTermRequest);
       }
-      emit(VocabularyFailure(message: appEx.message));
+      emit(
+        VocabularyLoaded(
+          terms: _cachedTerms,
+          isSaving: false,
+          message: appEx.message,
+        ),
+      );
       rethrow;
     }
   }
@@ -162,7 +220,8 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     try {
       final allResponse = await vocabularyRepository.getAllTerms();
       if (allResponse.data != null) {
-        _cachedTerms = allResponse.data!;
+        _cachedTerms = allResponse.data!.map(_mapEntityToTerm).toList();
+        _syncTermKeys();
         final existing = _cachedTerms.firstWhere(
           (t) =>
               t.termWord.trim().toLowerCase() ==
@@ -174,7 +233,9 @@ class VocabularyCubit extends Cubit<VocabularyState> {
         );
         if (existing.id > 0) {
           try {
-            await vocabularyRepository.updateLocalTerm(existing);
+            await vocabularyRepository.updateLocalTerm(
+              _mapTermToEntity(existing),
+            );
           } catch (e, st) {
             AppLogger.warning(
               'VocabularyCubit._handleExistingTermConflict failed to update local term',
@@ -183,7 +244,13 @@ class VocabularyCubit extends Cubit<VocabularyState> {
             );
           }
         }
-        emit(TermSavedSuccess(term: existing));
+        emit(
+          VocabularyLoaded(
+            terms: _cachedTerms,
+            isSaving: false,
+            savedTerm: existing,
+          ),
+        );
         return existing;
       }
     } catch (e, st) {
@@ -195,22 +262,33 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     }
     // Fallback if getAllTerms fails
     final fallbackTerm = _mapSaveRequestToTerm(saveTermRequest);
-    emit(TermSavedSuccess(term: fallbackTerm));
+    emit(
+      VocabularyLoaded(
+        terms: _cachedTerms,
+        isSaving: false,
+        savedTerm: fallbackTerm,
+      ),
+    );
     return fallbackTerm;
   }
 
   Future<void> getTermById(int id) async {
-    emit(VocabularyLoading());
+    emit(VocabularyLoaded(terms: _cachedTerms, isLoading: true));
     try {
       final response = await vocabularyRepository.getTermById(id);
       if (response.data != null) {
-        emit(TermDetailLoaded(term: response.data!));
+        emit(
+          TermDetailLoaded(
+            terms: _cachedTerms,
+            term: _mapEntityToTerm(response.data!),
+          ),
+        );
       } else {
-        emit(VocabularyFailure(message: response.message));
+        emit(VocabularyLoaded(terms: _cachedTerms, message: response.message));
       }
     } catch (e) {
       final error = e.toString().replaceAll("Exception: ", "");
-      emit(VocabularyFailure(message: error));
+      emit(VocabularyLoaded(terms: _cachedTerms, message: error));
     }
   }
 
@@ -218,13 +296,16 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     if (!force && state is VocabularyLoaded && _cachedTerms.isNotEmpty) {
       return;
     }
-    emit(VocabularyLoading());
+    emit(VocabularyLoaded(terms: _cachedTerms, isLoading: true));
     try {
       final response = await vocabularyRepository.getAllTerms();
       if (response.data != null) {
-        _cachedTerms = response.data!;
+        _cachedTerms = response.data!.map(_mapEntityToTerm).toList();
+        _syncTermKeys();
         try {
-          await vocabularyRepository.updateLocalTerms(_cachedTerms);
+          await vocabularyRepository.updateLocalTerms(
+            _cachedTerms.map(_mapTermToEntity).toList(),
+          );
         } catch (e, st) {
           AppLogger.warning(
             'VocabularyCubit.getAllTerms failed to update local term cache',
@@ -234,11 +315,11 @@ class VocabularyCubit extends Cubit<VocabularyState> {
         }
         emit(VocabularyLoaded(terms: _cachedTerms));
       } else {
-        emit(VocabularyFailure(message: response.message));
+        emit(VocabularyLoaded(terms: _cachedTerms, message: response.message));
       }
     } catch (e) {
       final error = e.toString().replaceAll("Exception: ", "");
-      emit(VocabularyFailure(message: error));
+      emit(VocabularyLoaded(terms: _cachedTerms, message: error));
     }
   }
 
@@ -246,28 +327,43 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     // Optimistic delete: remove from local list immediately
     final previousTerms = List<Term>.from(_cachedTerms);
     _cachedTerms.removeWhere((t) => t.id == id);
+    _syncTermKeys();
     emit(VocabularyLoaded(terms: List.unmodifiable(_cachedTerms)));
 
     try {
-      await vocabularyRepository.resetLocalTermCloudStatus(id);
       final response = await vocabularyRepository.deleteTermById(id);
-      if (response.statusCode != 200 && response.statusCode != 204) {
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        await vocabularyRepository.resetLocalTermCloudStatus(id);
+      } else {
         // Rollback on failure
         _cachedTerms = previousTerms;
-        emit(VocabularyLoaded(terms: _cachedTerms));
-        emit(VocabularyFailure(message: response.message));
+        _syncTermKeys();
+        emit(VocabularyLoaded(terms: _cachedTerms, message: response.message));
       }
     } catch (e) {
       // Rollback on error
       _cachedTerms = previousTerms;
-      emit(VocabularyLoaded(terms: _cachedTerms));
+      _syncTermKeys();
       final error = e.toString().replaceAll("Exception: ", "");
-      emit(VocabularyFailure(message: error));
+      emit(VocabularyLoaded(terms: _cachedTerms, message: error));
     }
+  }
+
+  Future<List<Term>> getLocalRecentTerms({int limit = 5}) async {
+    final entities = await vocabularyRepository.getLocalRecentTerms(
+      limit: limit,
+    );
+    return entities.map(_mapEntityToTerm).toList();
+  }
+
+  Future<Term?> getLocalWordOfTheDay() async {
+    final entity = await vocabularyRepository.getLocalWordOfTheDay();
+    return entity != null ? _mapEntityToTerm(entity) : null;
   }
 
   void reset() {
     _cachedTerms = [];
-    emit(VocabularyInitial());
+    _syncTermKeys();
+    emit(const VocabularyInitial());
   }
 }

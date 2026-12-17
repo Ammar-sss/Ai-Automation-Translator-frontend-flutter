@@ -6,6 +6,7 @@ import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/theme_cubit.dart';
 import 'package:smart_translator_test/features/setting/presentation/pages/setting_page.dart';
+import 'package:smart_translator_test/l10n/app_localizations.dart';
 
 class MockSecureStorageService extends Mock implements SecureStorageService {}
 
@@ -37,6 +38,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: MultiBlocProvider(
             providers: [
               BlocProvider<ThemeCubit>.value(value: mockThemeCubit),
@@ -59,6 +62,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: MultiBlocProvider(
             providers: [
               BlocProvider<ThemeCubit>.value(value: mockThemeCubit),

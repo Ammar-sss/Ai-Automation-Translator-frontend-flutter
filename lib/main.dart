@@ -25,6 +25,7 @@ import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabu
 import 'package:smart_translator_test/features/vocabulary/data/repositories/folder_repository_impl.dart';
 import 'package:smart_translator_test/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 Future<void> main() async {
@@ -107,6 +108,7 @@ Future<void> _bootstrapApp() async {
   final folderRepository = FolderRepositoryImpl();
   final folderCubit = FolderCubit(folderRepository: folderRepository)
     ..loadFolders();
+  final folderTermsCubit = FolderTermsCubit(folderRepository: folderRepository);
 
   final userRemoteDataSource = UserRemoteDataSource(dioClient.dio);
   final userRepository = UserRepositoryImpl(
@@ -118,7 +120,11 @@ Future<void> _bootstrapApp() async {
 
   final elevenLabsService = ElevenLabsService(dioClient.dio, storageService);
 
-  final appRouter = AppRouter(authBloc: authBloc);
+  final hasSeenOnboarding = await storageService.hasSeenOnboarding();
+  final appRouter = AppRouter(
+    authBloc: authBloc,
+    hasSeenOnboarding: hasSeenOnboarding,
+  );
 
   runApp(
     MultiRepositoryProvider(
@@ -136,6 +142,7 @@ Future<void> _bootstrapApp() async {
           BlocProvider.value(value: translateCubit),
           BlocProvider.value(value: vocabularyCubit),
           BlocProvider.value(value: folderCubit),
+          BlocProvider.value(value: folderTermsCubit),
           BlocProvider.value(value: userCubit),
         ],
         child: MyApp(router: appRouter.router),

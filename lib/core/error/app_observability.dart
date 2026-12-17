@@ -196,7 +196,7 @@ class ErrorReporter {
   }) async {
     if (!Sentry.isEnabled) return;
     await Sentry.captureException(
-      PiiRedactor.sanitizeText(error.toString()),
+      error,
       stackTrace: stackTrace,
       withScope: (scope) {
         if (context != null && context.isNotEmpty) {
