@@ -68,11 +68,12 @@ class _TermTileState extends State<TermTile> {
     try {
       final vocabCubit = context.read<VocabularyCubit>();
       if (vocabCubit.onlineStatusLoaded) {
-        _syncStatus = vocabCubit.isTermSavedOnline(
-          widget.term.termWord,
-          sourceLanguage: widget.term.sourceLanguage,
-          targetLanguage: widget.term.targetLanguage,
-        )
+        _syncStatus =
+            vocabCubit.isTermSavedOnline(
+              widget.term.termWord,
+              sourceLanguage: widget.term.sourceLanguage,
+              targetLanguage: widget.term.targetLanguage,
+            )
             ? _SyncStatus.synced
             : _SyncStatus.notSynced;
       } else if (widget.term.id > 0) {
@@ -139,8 +140,9 @@ class _TermTileState extends State<TermTile> {
 
       if (mounted) {
         setState(() {
-          _syncStatus =
-              syncedTerm != null ? _SyncStatus.synced : _SyncStatus.error;
+          _syncStatus = syncedTerm != null
+              ? _SyncStatus.synced
+              : _SyncStatus.error;
         });
         if (syncedTerm != null) {
           showAppSnackBar(

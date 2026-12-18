@@ -2,11 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Tilted card stack with a skeleton and progress bar, plus a soft glow.
 class EmptyDeckIllustration extends StatelessWidget {
-  const new({
-    super.key,
-    required this.saved,
-    required this.needed,
-  });
+  const new({super.key, required this.saved, required this.needed});
 
   final int saved;
   final int needed;

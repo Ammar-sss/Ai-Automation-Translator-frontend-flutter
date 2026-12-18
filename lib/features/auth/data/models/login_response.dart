@@ -14,8 +14,7 @@ class LoginResponse {
     required this.roles,
   });
 
-  factory fromJson(Map<String, dynamic> json) =>
-      _$LoginResponseFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$LoginResponseFromJson(json);
 
   final String token;
   final String refreshToken;

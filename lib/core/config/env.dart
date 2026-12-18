@@ -22,14 +22,10 @@ class Env {
   );
 
   /// Optional PEM-encoded certificate(s) for strict SecurityContext pinning.
-  static const String sslCertPem = String.fromEnvironment(
-    'SSL_CERT_PEM',
-  );
+  static const String sslCertPem = String.fromEnvironment('SSL_CERT_PEM');
 
   /// Optional Sentry DSN for production crash & error reporting.
-  static const String sentryDsn = String.fromEnvironment(
-    'SENTRY_DSN',
-  );
+  static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
   static bool get isProduction => environment == 'production';
   static bool get isDevelopment => environment == 'development';

@@ -8,8 +8,7 @@ import 'package:smart_translator_test/features/vocabulary/domain/repositories/fo
 part 'folder_list_state.dart';
 
 class FolderListCubit extends Cubit<FolderListState> {
-  new({required this.folderRepository})
-    : super(const FolderListInitial());
+  new({required this.folderRepository}) : super(const FolderListInitial());
 
   final FolderRepository folderRepository;
 
@@ -48,9 +47,7 @@ class FolderListCubit extends Cubit<FolderListState> {
       await loadFolders();
       return folderId;
     } catch (e) {
-      emit(
-        FolderListFailure(message: 'Failed to create folder: $e'),
-      );
+      emit(FolderListFailure(message: 'Failed to create folder: $e'));
       return null;
     }
   }
@@ -62,9 +59,7 @@ class FolderListCubit extends Cubit<FolderListState> {
       await folderRepository.renameFolder(folderId, trimmed);
       await loadFolders();
     } catch (e) {
-      emit(
-        FolderListFailure(message: 'Failed to rename folder: $e'),
-      );
+      emit(FolderListFailure(message: 'Failed to rename folder: $e'));
     }
   }
 
@@ -73,9 +68,7 @@ class FolderListCubit extends Cubit<FolderListState> {
       await folderRepository.deleteFolder(folderId);
       await loadFolders();
     } catch (e) {
-      emit(
-        FolderListFailure(message: 'Failed to delete folder: $e'),
-      );
+      emit(FolderListFailure(message: 'Failed to delete folder: $e'));
     }
   }
 

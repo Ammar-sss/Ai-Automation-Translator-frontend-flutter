@@ -35,6 +35,8 @@ final class AuthResendCodeRequested extends AuthEvent {
 
 final class AuthLogoutRequested extends AuthEvent;
 
+final class AuthDeleteMyAccountRequested extends AuthEvent;
+
 final class AuthSessionExpired extends AuthEvent;
 
 final class AuthRefreshTokenRequested extends AuthEvent;

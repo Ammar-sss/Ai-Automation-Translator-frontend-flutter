@@ -193,66 +193,49 @@ void main() {
       ],
     );
 
-    test('adds the server-returned term to the synced vocabulary list', () async {
-      when(
-        () => mockRepo.confirmTermSave(
-          termWord: any(named: 'termWord'),
-          sourceLanguage: any(named: 'sourceLanguage'),
-          targetLanguage: any(named: 'targetLanguage'),
-          definitions: any(named: 'definitions'),
-          exampleSentence: any(named: 'exampleSentence'),
-          exampleDefinition: any(named: 'exampleDefinition'),
-        ),
-      ).thenAnswer(
-        (_) async => ApiResponse<TermEntity>(
-          data: savedEntity,
-          message: 'Saved',
-          statusCode: 201,
-        ),
-      );
-      when(() => mockRepo.updateLocalTerm(any())).thenAnswer((_) async {});
+    test(
+      'adds the server-returned term to the synced vocabulary list',
+      () async {
+        when(
+          () => mockRepo.confirmTermSave(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
+            definitions: any(named: 'definitions'),
+            exampleSentence: any(named: 'exampleSentence'),
+            exampleDefinition: any(named: 'exampleDefinition'),
+          ),
+        ).thenAnswer(
+          (_) async => ApiResponse<TermEntity>(
+            data: savedEntity,
+            message: 'Saved',
+            statusCode: 201,
+          ),
+        );
+        when(() => mockRepo.updateLocalTerm(any())).thenAnswer((_) async {});
 
-      await cubit.confirmTermSave(request);
+        await cubit.confirmTermSave(request);
 
-      expect(cubit.syncedTerms, hasLength(1));
-      expect(cubit.syncedTerms.single.id, 10);
-      expect(cubit.isTermSavedOnline('apple', sourceLanguage: 'ENGLISH', targetLanguage: 'ARABIC'), isTrue);
-    });
+        expect(cubit.syncedTerms, hasLength(1));
+        expect(cubit.syncedTerms.single.id, 10);
+        expect(
+          cubit.isTermSavedOnline(
+            'apple',
+            sourceLanguage: 'ENGLISH',
+            targetLanguage: 'ARABIC',
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 
-  test('deleting a synced term keeps its local copy and marks it unsynced', () async {
-    var localTerms = <TermEntity>[
-      const TermEntity(
-        id: 41,
-        termWord: 'apple',
-        sourceLanguage: 'ENGLISH',
-        targetLanguage: 'ARABIC',
-        definitions: {'fruit'},
-        examples: {},
-        exampleDefinitions: {},
-      ),
-    ];
-    when(() => mockRepo.getLocalTerms()).thenAnswer((_) async => localTerms);
-    when(() => mockRepo.getAllTerms()).thenAnswer(
-      (_) async =>
-          ApiResponse<List<TermEntity>>(
-            data: localTerms,
-            message: 'Success',
-            statusCode: 200,
-          ),
-    );
-    when(() => mockRepo.updateLocalTerms(any())).thenAnswer((_) async {});
-    when(() => mockRepo.deleteTermById(41)).thenAnswer(
-      (_) async => ApiResponse<void>(
-        statusCode: 204,
-        message: 'Deleted',
-        data: null,
-      ),
-    );
-    when(() => mockRepo.resetLocalTermCloudStatus(41)).thenAnswer((_) async {
-      localTerms = [
+  test(
+    'deleting a synced term keeps its local copy and marks it unsynced',
+    () async {
+      var localTerms = <TermEntity>[
         const TermEntity(
-          id: 0,
+          id: 41,
           termWord: 'apple',
           sourceLanguage: 'ENGLISH',
           targetLanguage: 'ARABIC',
@@ -261,20 +244,53 @@ void main() {
           exampleDefinitions: {},
         ),
       ];
-    });
+      when(() => mockRepo.getLocalTerms()).thenAnswer((_) async => localTerms);
+      when(() => mockRepo.getAllTerms()).thenAnswer(
+        (_) async => ApiResponse<List<TermEntity>>(
+          data: localTerms,
+          message: 'Success',
+          statusCode: 200,
+        ),
+      );
+      when(() => mockRepo.updateLocalTerms(any())).thenAnswer((_) async {});
+      when(() => mockRepo.deleteTermById(41)).thenAnswer(
+        (_) async =>
+            ApiResponse<void>(statusCode: 204, message: 'Deleted', data: null),
+      );
+      when(() => mockRepo.resetLocalTermCloudStatus(41)).thenAnswer((_) async {
+        localTerms = [
+          const TermEntity(
+            id: 0,
+            termWord: 'apple',
+            sourceLanguage: 'ENGLISH',
+            targetLanguage: 'ARABIC',
+            definitions: {'fruit'},
+            examples: {},
+            exampleDefinitions: {},
+          ),
+        ];
+      });
 
-    await cubit.getAllTerms(force: true);
-    await cubit.deleteTermById(41);
+      await cubit.getAllTerms(force: true);
+      await cubit.deleteTermById(41);
 
-    expect(cubit.syncedTerms, isEmpty);
-    expect(cubit.state, isA<VocabularyLoaded>());
-    final state = cubit.state as VocabularyLoaded;
-    expect(state.terms, hasLength(1));
-    expect(state.terms.single.id, 0);
-    expect(cubit.isTermSavedOnline('apple', sourceLanguage: 'ENGLISH', targetLanguage: 'ARABIC'), isFalse);
-    verify(() => mockRepo.resetLocalTermCloudStatus(41)).called(1);
-    verifyNever(() => mockRepo.deleteLocalTerm(any()));
-  });
+      expect(cubit.syncedTerms, isEmpty);
+      expect(cubit.state, isA<VocabularyLoaded>());
+      final state = cubit.state as VocabularyLoaded;
+      expect(state.terms, hasLength(1));
+      expect(state.terms.single.id, 0);
+      expect(
+        cubit.isTermSavedOnline(
+          'apple',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+        ),
+        isFalse,
+      );
+      verify(() => mockRepo.resetLocalTermCloudStatus(41)).called(1);
+      verifyNever(() => mockRepo.deleteLocalTerm(any()));
+    },
+  );
 
   test('reset clears cachedTerms and resets state to VocabularyInitial', () {
     cubit.reset();

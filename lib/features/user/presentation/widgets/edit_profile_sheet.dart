@@ -112,9 +112,8 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                 l10n.fullName,
                 Icons.person_outline,
               ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? l10n.enterYourName
-                  : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? l10n.enterYourName : null,
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),

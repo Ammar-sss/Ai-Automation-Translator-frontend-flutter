@@ -60,11 +60,7 @@ class FolderCubit extends Cubit<FolderState> {
   Future<void> loadFolders() async {
     _currentFolderId = null;
     _currentFolderTerms = [];
-    emit(
-      FolderLoading(
-        folders: _cachedFolders,
-      ),
-    );
+    emit(FolderLoading(folders: _cachedFolders));
     try {
       final folderData = await _folderRepository.getAllFoldersWithTermCount();
       _cachedFolders = folderData
@@ -79,12 +75,7 @@ class FolderCubit extends Cubit<FolderState> {
       emit(FoldersLoaded(folders: _cachedFolders));
     } catch (e, st) {
       AppLogger.error('FolderCubit.loadFolders', e, st);
-      emit(
-        FolderFailure(
-          folders: _cachedFolders,
-          message: e.toString(),
-        ),
-      );
+      emit(FolderFailure(folders: _cachedFolders, message: e.toString()));
     }
   }
 

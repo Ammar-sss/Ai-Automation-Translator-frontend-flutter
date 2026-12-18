@@ -42,12 +42,12 @@ class RecallButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: glow
                     ? [
-                  BoxShadow(
-                    color: backgroundColor.withValues(alpha: 0.42),
-                    blurRadius: 22,
-                    spreadRadius: 1,
-                  ),
-                ]
+                        BoxShadow(
+                          color: backgroundColor.withValues(alpha: 0.42),
+                          blurRadius: 22,
+                          spreadRadius: 1,
+                        ),
+                      ]
                     : null,
               ),
               child: Material(

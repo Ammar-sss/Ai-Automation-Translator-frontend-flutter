@@ -8,8 +8,8 @@ class LocaleCubit extends Cubit<LocaleState> {
   new({
     SecureStorageService? storageService,
     Locale initialLocale = const Locale('en'),
-  })  : _storageService = storageService,
-        super(LocaleState(locale: initialLocale)) {
+  }) : _storageService = storageService,
+       super(LocaleState(locale: initialLocale)) {
     if (storageService != null) {
       _loadSavedLocale();
     }

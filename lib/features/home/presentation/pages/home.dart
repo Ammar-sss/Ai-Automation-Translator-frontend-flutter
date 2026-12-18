@@ -87,7 +87,6 @@ class _HomeState extends State<Home> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // 2. Word of the Day (or Get Started banner)
             _WordOfTheDayCard(
               term: _wordOfTheDay,
@@ -482,11 +481,7 @@ class _StatsOverview extends StatelessWidget {
 }
 
 class _StatItem extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
+  const new({required this.label, required this.value, required this.icon});
 
   final String label;
   final String value;
@@ -688,10 +683,7 @@ class _RecentWordsSection extends StatelessWidget {
           children: [
             Text(
               l10n.recentWords,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
             if (terms.isNotEmpty)

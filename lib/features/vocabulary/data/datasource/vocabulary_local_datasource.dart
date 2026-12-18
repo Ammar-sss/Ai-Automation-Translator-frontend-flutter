@@ -12,8 +12,7 @@ abstract class VocabularyLocalDataSource {
 }
 
 class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
-  new({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance;
+  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
   final AppDatabase _db;
 

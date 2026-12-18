@@ -232,14 +232,14 @@ class _PracticePageState extends State<PracticePage>
       _deck.insert(insertIndex, currentTerm);
 
       if (!_trickyTerms.any(
-            (t) => t.id == currentTerm.id && t.termWord == currentTerm.termWord,
+        (t) => t.id == currentTerm.id && t.termWord == currentTerm.termWord,
       )) {
         _trickyTerms.add(currentTerm);
       }
     } else {
       if (!_trickyTerms.any(
-            (t) =>
-        t.id == currentTerm.id &&
+        (t) =>
+            t.id == currentTerm.id &&
             t.termWord.trim().toLowerCase() ==
                 currentTerm.termWord.trim().toLowerCase() &&
             t.sourceLanguage == currentTerm.sourceLanguage &&
@@ -440,16 +440,16 @@ class _PracticePageState extends State<PracticePage>
                       : const Duration(milliseconds: 200),
                   child: flipped
                       ? PracticeRevealedControls(
-                    key: const ValueKey<String>('revealed'),
-                    onAgain: again,
-                    onGotIt: gotIt,
-                  )
+                          key: const ValueKey<String>('revealed'),
+                          onAgain: again,
+                          onGotIt: gotIt,
+                        )
                       : PracticeRatingControls(
-                    key: const ValueKey<String>('rating'),
-                    onAgain: again,
-                    onHard: hard,
-                    onGotIt: gotIt,
-                  ),
+                          key: const ValueKey<String>('rating'),
+                          onAgain: again,
+                          onHard: hard,
+                          onGotIt: gotIt,
+                        ),
                 ),
               ),
             ],

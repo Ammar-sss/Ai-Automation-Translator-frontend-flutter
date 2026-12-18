@@ -29,6 +29,13 @@ final class AuthLoading extends AuthState;
 
 final class AuthLogoutLoading extends AuthState;
 
+final class AuthAccountDeletionFailure extends AuthState {
+  new({required this.message, required this.user});
+
+  final String message;
+  final User? user;
+}
+
 final class AuthFailure extends AuthState {
   new({required this.message});
 

@@ -149,9 +149,7 @@ class _TranslatePageState extends State<TranslatePage> {
         _isSaving.value = false;
         _showSnack(
           context,
-          context.l10n.failedToSave(
-            e.toString().replaceAll('Exception: ', ''),
-          ),
+          context.l10n.failedToSave(e.toString().replaceAll('Exception: ', '')),
           isError: true,
         );
       }

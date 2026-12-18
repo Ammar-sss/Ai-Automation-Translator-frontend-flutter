@@ -11,10 +11,7 @@ part 'server_health_state.dart';
 
 class ServerHealthCubit extends Cubit<ServerHealthState>
     with WidgetsBindingObserver {
-  new({
-    required this.service,
-    this.networkCubit,
-  })  : super(ServerWakingUp()) {
+  new({required this.service, this.networkCubit}) : super(ServerWakingUp()) {
     WidgetsBinding.instance.addObserver(this);
     _listenToNetwork();
     _startHealthTimer();

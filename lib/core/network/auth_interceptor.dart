@@ -5,11 +5,7 @@ import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
-  new({
-    required this.dio,
-    required this.storage,
-    this.onUnauthenticated,
-  });
+  new({required this.dio, required this.storage, this.onUnauthenticated});
 
   final Dio dio;
   final SecureStorageService storage;
@@ -35,7 +31,10 @@ class AuthInterceptor extends QueuedInterceptor {
   }
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     // Only refresh on 401 Unauthorized. 403 Forbidden indicates permission issues, not expired token.
     if (err.response?.statusCode == 401) {
       if (err.requestOptions.path.contains(ApiEndpoint.login)) {
@@ -74,7 +73,8 @@ class AuthInterceptor extends QueuedInterceptor {
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           final resData = response.data;
-          final responseData = (resData != null && resData['data'] is Map<String, dynamic>)
+          final responseData =
+              (resData != null && resData['data'] is Map<String, dynamic>)
               ? resData['data'] as Map<String, dynamic>
               : <String, dynamic>{};
 

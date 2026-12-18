@@ -9,7 +9,7 @@ class AccuracyRingPainter extends CustomPainter {
     required this.track,
     required this.start,
     required this.end,
-    required this.strokeWidth
+    required this.strokeWidth,
   });
 
   final double progress;

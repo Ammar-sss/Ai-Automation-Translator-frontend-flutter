@@ -6,11 +6,7 @@ import '../../../../core/util/translation_language.dart';
 
 /// Pill-shaped language picker for source and target language selection.
 class LanguageDropdown extends StatelessWidget {
-  const new({
-    super.key,
-    required this.selectedValue,
-    required this.onChanged,
-  });
+  const new({super.key, required this.selectedValue, required this.onChanged});
 
   final TranslationLanguage selectedValue;
   final ValueChanged<TranslationLanguage?> onChanged;
@@ -18,7 +14,10 @@ class LanguageDropdown extends StatelessWidget {
   static const List<TranslationLanguage> _languages =
       TranslationLanguage.values;
 
-  String _localizedLanguageName(BuildContext context, TranslationLanguage lang) {
+  String _localizedLanguageName(
+    BuildContext context,
+    TranslationLanguage lang,
+  ) {
     final l10n = context.l10n;
     return switch (lang) {
       TranslationLanguage.english => l10n.english,

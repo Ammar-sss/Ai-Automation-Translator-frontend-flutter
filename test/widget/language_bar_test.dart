@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/language_bar.dart';
+
 import 'localized_test_app.dart';
 
 void main() {

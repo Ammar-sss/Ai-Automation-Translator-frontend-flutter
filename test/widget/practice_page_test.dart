@@ -6,6 +6,7 @@ import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+
 import 'localized_test_app.dart';
 
 class MockElevenLabsService extends Mock implements ElevenLabsService;
@@ -28,7 +29,9 @@ void main() {
             termWord: 'apple',
             sourceLanguage: 'en',
             targetLanguage: 'es',
-            termDefinitions: {const TermDefinition(id: 1, definition: 'A red fruit')},
+            termDefinitions: {
+              const TermDefinition(id: 1, definition: 'A red fruit'),
+            },
             termExamples: {},
             exampleDefinitions: {},
           ),

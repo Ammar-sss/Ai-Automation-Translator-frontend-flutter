@@ -12,6 +12,7 @@ import 'package:smart_translator_test/features/auth/data/models/verify_code_requ
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
+
 import 'localized_test_app.dart';
 
 class _FakeAuthRepository implements AuthRepository {
@@ -19,6 +20,9 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> clearLocalData() async {}
+
+  @override
+  Future<void> deleteMyAccount() async {}
 
   @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(

@@ -56,7 +56,9 @@ class AppRouter {
     final isVerifyingCode = currentLocation == AppRoutes.verifyCode;
     final isOnBoarding = currentLocation == AppRoutes.onBoarding;
     final isSplash = currentLocation == AppRoutes.splash;
-    final isAuthenticated = authState is AuthAuthenticated;
+    final isAuthenticated =
+        authState is AuthAuthenticated ||
+        authState is AuthAccountDeletionFailure;
 
     if (!isAuthenticated &&
         !isLoggingIn &&

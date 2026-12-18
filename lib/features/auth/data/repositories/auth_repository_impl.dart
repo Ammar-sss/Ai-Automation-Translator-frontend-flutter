@@ -101,4 +101,28 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> clearLocalData() async {
     await localDataSource.clearAllData();
   }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    try {
+      await authRemoteDataSource.deleteMyAccount();
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to delete account. Please try again.',
+      );
+    }
+
+    await storageService.clearToken();
+    await storageService.clearLastUserId();
+    try {
+      await localDataSource.clearAllData();
+    } catch (e, st) {
+      AppLogger.warning(
+        'AuthRepositoryImpl.deleteMyAccount local data cleanup failed',
+        e,
+        st,
+      );
+    }
+  }
 }

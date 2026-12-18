@@ -70,11 +70,10 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
   Future<void> _createFolder() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) =>
-          FolderInputDialog(
-            title: context.l10n.newFolder,
-            actionLabel: context.l10n.create,
-          ),
+      builder: (_) => FolderInputDialog(
+        title: context.l10n.newFolder,
+        actionLabel: context.l10n.create,
+      ),
     );
     if (name == null || !mounted) return;
 

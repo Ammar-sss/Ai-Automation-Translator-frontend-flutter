@@ -106,19 +106,18 @@ class DioClient {
       // Empty trust store forces verification through pin check on every handshake.
       final context = SecurityContext();
       final client = HttpClient(context: context);
-      client.badCertificateCallback =
-          (cert, host, port) {
-            if (expectedHost != null &&
-                expectedHost.isNotEmpty &&
-                host.toLowerCase() != expectedHost) {
-              return false;
-            }
-            final certFingerprint = sha256
-                .convert(cert.der)
-                .toString()
-                .toLowerCase();
-            return allowedPins.contains(certFingerprint);
-          };
+      client.badCertificateCallback = (cert, host, port) {
+        if (expectedHost != null &&
+            expectedHost.isNotEmpty &&
+            host.toLowerCase() != expectedHost) {
+          return false;
+        }
+        final certFingerprint = sha256
+            .convert(cert.der)
+            .toString()
+            .toLowerCase();
+        return allowedPins.contains(certFingerprint);
+      };
       return client;
     }
 

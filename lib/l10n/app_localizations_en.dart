@@ -427,10 +427,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.';
+      'Your account and its data will be permanently deleted. You will have 5 seconds to undo this after confirming.';
 
   @override
   String get deleteAccountSubtitle => 'Permanently delete account and all data';
+
+  @override
+  String get deleteAccountUndoMessage =>
+      'Your account will be deleted in 5 seconds.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get accountDeletionCancelled => 'Account deletion cancelled.';
 
   @override
   String get noTermsYet => 'No terms yet';

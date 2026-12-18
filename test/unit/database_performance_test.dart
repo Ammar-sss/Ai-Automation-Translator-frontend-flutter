@@ -37,7 +37,9 @@ void main() {
         term: models.Term(
           id: 2,
           termWord: 'banana',
-          termDefinitions: {const TermDefinition(id: 2, definition: 'Another fruit')},
+          termDefinitions: {
+            const TermDefinition(id: 2, definition: 'Another fruit'),
+          },
           termExamples: {},
           exampleDefinitions: {},
         ),
@@ -49,7 +51,9 @@ void main() {
         term: models.Term(
           id: 3,
           termWord: 'cat',
-          termDefinitions: {const TermDefinition(id: 3, definition: 'An animal')},
+          termDefinitions: {
+            const TermDefinition(id: 3, definition: 'An animal'),
+          },
           termExamples: {},
           exampleDefinitions: {},
         ),
@@ -148,7 +152,10 @@ void main() {
         id: 0,
         termWord: 'ephemeral',
         termDefinitions: {
-          const TermDefinition(id: 0, definition: 'Lasting for a very short time'),
+          const TermDefinition(
+            id: 0,
+            definition: 'Lasting for a very short time',
+          ),
         },
         termExamples: {},
         exampleDefinitions: {},

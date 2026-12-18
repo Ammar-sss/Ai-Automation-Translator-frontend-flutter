@@ -10,8 +10,7 @@ import 'package:smart_translator_test/features/vocabulary/domain/repositories/fo
 part 'folder_terms_state.dart';
 
 class FolderTermsCubit extends Cubit<FolderTermsState> {
-  new({required this.folderRepository})
-    : super(const FolderTermsInitial());
+  new({required this.folderRepository}) : super(const FolderTermsInitial());
 
   final FolderRepository folderRepository;
 
@@ -65,11 +64,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       );
       await loadTermsInFolder(folderId);
     } catch (e) {
-      emit(
-        FolderTermsFailure(
-          message: 'Failed to save term to folder: $e',
-        ),
-      );
+      emit(FolderTermsFailure(message: 'Failed to save term to folder: $e'));
       rethrow;
     }
   }
@@ -91,9 +86,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       );
       await loadTermsInFolder(folderId);
     } catch (e) {
-      emit(
-        FolderTermsFailure(message: 'Failed to remove term: $e'),
-      );
+      emit(FolderTermsFailure(message: 'Failed to remove term: $e'));
     }
   }
 

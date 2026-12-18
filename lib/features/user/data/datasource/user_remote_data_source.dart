@@ -10,8 +10,7 @@ part 'user_remote_data_source.g.dart';
 
 @RestApi()
 abstract class UserRemoteDataSource {
-  factory(Dio dio, {String baseUrl}) =
-      _UserRemoteDataSource;
+  factory(Dio dio, {String baseUrl}) = _UserRemoteDataSource;
 
   @GET(ApiEndpoint.profile)
   Future<ApiResponse<User>> getProfile();

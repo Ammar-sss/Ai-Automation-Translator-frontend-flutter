@@ -36,11 +36,11 @@ class _MainShellState extends State<MainShell> {
   }
 
   String _titleFor(int index, AppLocalizations l10n) => switch (index) {
-        0 => l10n.home,
-        1 => l10n.translate,
-        2 => l10n.vocabulary,
-        _ => l10n.appTitle,
-      };
+    0 => l10n.home,
+    1 => l10n.translate,
+    2 => l10n.vocabulary,
+    _ => l10n.appTitle,
+  };
 
   /// Closes the drawer, then runs [action] with the shell's own context
   /// (the drawer's context is gone once it closes).
@@ -70,9 +70,7 @@ class _MainShellState extends State<MainShell> {
           return AlertDialog(
             icon: Icon(Icons.logout_rounded, color: scheme.error),
             title: Text(l10n.logOutTitle),
-            content: Text(
-              l10n.logOutMessage,
-            ),
+            content: Text(l10n.logOutMessage),
             actionsAlignment: MainAxisAlignment.end,
             actions: [
               TextButton(

@@ -10,11 +10,7 @@ import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class VocabularyDetail extends StatelessWidget {
-  const new({
-    super.key,
-    required this.term,
-    this.elevenLabsService,
-  });
+  const new({super.key, required this.term, this.elevenLabsService});
 
   final Term term;
   final ElevenLabsService? elevenLabsService;
@@ -350,7 +346,9 @@ class _ExampleCard extends StatelessWidget {
   const new({
     required this.index,
     required this.example,
-    required this.onPronounce, required this.isRtl, this.translation,
+    required this.onPronounce,
+    required this.isRtl,
+    this.translation,
   });
 
   final int index;

@@ -439,10 +439,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'هذا الإجراء نهائي ولا يمكن التراجع عنه. سيتم حذف جميع مفرداتك ومصطلحاتك وبيانات حسابك نهائياً.';
+      'سيتم حذف حسابك وبياناته نهائياً. سيكون لديك 5 ثوانٍ للتراجع بعد التأكيد.';
 
   @override
   String get deleteAccountSubtitle => 'حذف الحساب وجميع البيانات نهائياً';
+
+  @override
+  String get deleteAccountUndoMessage => 'سيتم حذف حسابك خلال 5 ثوانٍ.';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String get accountDeletionCancelled => 'تم إلغاء حذف الحساب.';
 
   @override
   String get noTermsYet => 'لا توجد مصطلحات بعد';

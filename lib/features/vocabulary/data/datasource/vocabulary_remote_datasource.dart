@@ -19,8 +19,7 @@ List<Term> parseVocabularyTerms(Object? json) {
 
 @RestApi()
 abstract class VocabularyRemoteDatasource {
-  factory(Dio dio, {String baseUrl}) =
-      _VocabularyRemoteDatasource;
+  factory(Dio dio, {String baseUrl}) = _VocabularyRemoteDatasource;
 
   @POST(ApiEndpoint.confirmTermSave)
   Future<ApiResponse<Term>> confirmTermSave(

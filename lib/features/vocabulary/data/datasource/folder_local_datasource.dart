@@ -24,8 +24,7 @@ abstract class FolderLocalDataSource {
 }
 
 class FolderLocalDataSourceImpl implements FolderLocalDataSource {
-  new({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance;
+  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
   final AppDatabase _db;
 

@@ -6,8 +6,7 @@ part 'example.g.dart';
 class Example {
   new({required this.id, required this.exampleSentence});
 
-  factory fromJson(Map<String, dynamic> json) =>
-      _$ExampleFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$ExampleFromJson(json);
 
   final int id;
   final String exampleSentence;

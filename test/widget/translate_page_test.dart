@@ -7,6 +7,7 @@ import 'package:smart_translator_test/features/translate/data/models/translate_r
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
+
 import 'localized_test_app.dart';
 
 class FakeTranslateRepository implements TranslateRepository {

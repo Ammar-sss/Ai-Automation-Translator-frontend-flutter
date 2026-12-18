@@ -2,7 +2,10 @@ class TermEntity {
   const new({
     required this.id,
     required this.termWord,
-    required this.definitions, required this.examples, required this.exampleDefinitions, this.sourceLanguage,
+    required this.definitions,
+    required this.examples,
+    required this.exampleDefinitions,
+    this.sourceLanguage,
     this.targetLanguage,
   });
 

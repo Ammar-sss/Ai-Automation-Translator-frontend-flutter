@@ -16,7 +16,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-
   @override
   void dispose() {
     _pageController.dispose();
@@ -203,11 +202,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class OnboardingItem {
-  new({
-    required this.title,
-    required this.description,
-    required this.icon,
-  });
+  new({required this.title, required this.description, required this.icon});
 
   final String title;
   final String description;

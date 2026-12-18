@@ -33,6 +33,7 @@ enum TranslationLanguage {
 
   @JsonValue('DUTCH')
   dutch('DUTCH');
+
   new(this.backendValue);
 
   final String backendValue;

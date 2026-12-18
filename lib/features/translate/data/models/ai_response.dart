@@ -11,8 +11,7 @@ class AiResponse {
     required this.exampleDefinition,
   });
 
-  factory fromJson(Map<String, dynamic> json) =>
-      _$AiResponseFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AiResponseFromJson(json);
 
   final String termWord;
   final String exampleSentence;

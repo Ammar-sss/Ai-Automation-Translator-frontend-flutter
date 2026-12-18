@@ -239,7 +239,9 @@ class ResultCard extends StatelessWidget {
                             )
                           : const Icon(Icons.bookmark_add_outlined, size: 20),
                       label: Text(
-                        saving ? l10n.savingToVocabulary : l10n.saveToVocabulary,
+                        saving
+                            ? l10n.savingToVocabulary
+                            : l10n.saveToVocabulary,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: FilledButton.styleFrom(

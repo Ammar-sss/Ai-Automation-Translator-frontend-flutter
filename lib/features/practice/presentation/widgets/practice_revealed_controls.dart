@@ -3,11 +3,7 @@ import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/recall_button.dart';
 
 class PracticeRevealedControls extends StatelessWidget {
-  const new({
-    super.key,
-    required this.onAgain,
-    required this.onGotIt,
-  });
+  const new({super.key, required this.onAgain, required this.onGotIt});
 
   final VoidCallback onAgain;
   final VoidCallback onGotIt;

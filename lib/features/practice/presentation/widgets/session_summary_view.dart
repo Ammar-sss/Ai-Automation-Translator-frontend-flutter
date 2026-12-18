@@ -56,7 +56,9 @@ class SessionSummaryView extends StatelessWidget {
                       _AccuracyRing(accuracy: accuracy),
                       const SizedBox(height: 20),
                       Text(
-                        accuracy >= 80 ? l10n.strongSession : l10n.keepPracticing,
+                        accuracy >= 80
+                            ? l10n.strongSession
+                            : l10n.keepPracticing,
                         textAlign: TextAlign.center,
                         style: text.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,

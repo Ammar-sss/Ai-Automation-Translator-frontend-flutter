@@ -38,10 +38,10 @@ class FlipCard extends StatelessWidget {
           child: RepaintBoundary(
             child: showBack
                 ? Transform(
-              alignment: Alignment.center,
-              transform: _mirror,
-              child: back,
-            )
+                    alignment: Alignment.center,
+                    transform: _mirror,
+                    child: back,
+                  )
                 : front,
           ),
         );

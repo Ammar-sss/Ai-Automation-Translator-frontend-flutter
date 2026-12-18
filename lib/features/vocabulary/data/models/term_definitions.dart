@@ -8,8 +8,7 @@ part 'term_definitions.g.dart';
 class TermDefinition {
   const new({required this.id, required this.definition});
 
-  factory fromJson(Map<String, dynamic> json) =>
-      _$TermDefinitionFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$TermDefinitionFromJson(json);
 
   final int id;
   final String definition;

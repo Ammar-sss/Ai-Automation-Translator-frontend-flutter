@@ -37,4 +37,7 @@ abstract class AuthApiService {
 
   @POST(ApiEndpoint.logout)
   Future<ApiResponse<void>> logout(@Body() RefreshTokenRequest request);
+
+  @DELETE(ApiEndpoint.profile)
+  Future<ApiResponse<void>> deleteMyAccount();
 }

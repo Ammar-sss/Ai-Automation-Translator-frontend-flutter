@@ -10,6 +10,7 @@ import 'package:smart_translator_test/features/user/presentation/controller/user
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+
 import 'localized_test_app.dart';
 
 class _FakeUserRepository implements UserRepository {
@@ -189,7 +190,9 @@ void main() {
             termWord: 'beta',
             sourceLanguage: 'ENGLISH',
             targetLanguage: 'ARABIC',
-            termDefinitions: {const TermDefinition(id: 0, definition: 'Second')},
+            termDefinitions: {
+              const TermDefinition(id: 0, definition: 'Second'),
+            },
             termExamples: {},
             exampleDefinitions: {},
           ),

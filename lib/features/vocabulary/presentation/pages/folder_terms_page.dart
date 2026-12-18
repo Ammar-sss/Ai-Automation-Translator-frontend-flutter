@@ -113,7 +113,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
                   scrollable: false,
                 ),
               ),
-              FolderTermsLoaded(: final terms) when terms.isEmpty =>
+              FolderTermsLoaded(:final terms) when terms.isEmpty =>
                 EmptyMessage(
                   icon: Icons.folder_open_rounded,
                   title: context.l10n.noTermsYet,
@@ -121,7 +121,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
                   actionLabel: context.l10n.addTerm,
                   onAction: _showAddTermDialog,
                 ),
-              FolderTermsLoaded(: final terms) => _TermList(
+              FolderTermsLoaded(:final terms) => _TermList(
                 folder: widget.folder,
                 terms: terms,
                 folderId: widget.folder.id,

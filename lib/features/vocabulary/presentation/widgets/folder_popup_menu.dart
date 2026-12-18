@@ -3,7 +3,9 @@ import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 class FolderPopupMenu extends StatelessWidget {
   const new({
-    required this.onRename, required this.onDelete, super.key,
+    required this.onRename,
+    required this.onDelete,
+    super.key,
     this.onPractice,
   });
 

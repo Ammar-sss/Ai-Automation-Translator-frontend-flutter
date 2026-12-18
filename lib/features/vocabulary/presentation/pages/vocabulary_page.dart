@@ -26,11 +26,10 @@ class VocabularyPage extends StatelessWidget {
   Future<void> _showCreateFolderDialog(BuildContext context) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) =>
-          FolderInputDialog(
-            title: context.l10n.newFolder,
-            actionLabel: context.l10n.create,
-          ),
+      builder: (_) => FolderInputDialog(
+        title: context.l10n.newFolder,
+        actionLabel: context.l10n.create,
+      ),
     );
     if (name != null && context.mounted) {
       context.read<FolderCubit>().createFolder(name);
@@ -111,7 +110,7 @@ class VocabularyPage extends StatelessWidget {
   List<Widget> _slivers(BuildContext context, FolderState state) {
     final l10n = context.l10n;
     return switch (state) {
-      FoldersLoaded(: final folders) when folders.isEmpty => [
+      FoldersLoaded(:final folders) when folders.isEmpty => [
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyMessage(
@@ -123,7 +122,7 @@ class VocabularyPage extends StatelessWidget {
           ),
         ),
       ],
-      FoldersLoaded(: final folders) => [
+      FoldersLoaded(:final folders) => [
         SliverToBoxAdapter(
           child: VocabularyHeader(
             folderCount: folders.length,
@@ -144,7 +143,7 @@ class VocabularyPage extends StatelessWidget {
           child: Center(child: CircularProgressIndicator()),
         ),
       ],
-      FolderFailure(: final message) => [
+      FolderFailure(:final message) => [
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyMessage(

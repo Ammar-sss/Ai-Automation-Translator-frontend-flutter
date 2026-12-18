@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +26,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  Timer? _deleteAccountTimer;
+
   @override
   void initState() {
     super.initState();
@@ -82,9 +86,7 @@ class _ProfilePageState extends State<ProfilePage> {
       applicationName: l10n.appTitle,
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.translate_rounded, size: 48),
-      children: [
-        Text(l10n.privacyPolicyMessage),
-      ],
+      children: [Text(l10n.privacyPolicyMessage)],
     );
   }
 
@@ -122,7 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _confirmDeleteAccount() {
     final l10n = context.l10n;
-    showDialog<void>(
+    showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
@@ -140,19 +142,63 @@ class _ProfilePageState extends State<ProfilePage> {
                 backgroundColor: scheme.error,
                 foregroundColor: scheme.onError,
               ),
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                final success = await context.read<UserCubit>().deleteAccount();
-                if (success && mounted) {
-                  context.read<AuthBloc>().add(AuthSessionExpired());
-                }
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
               },
               child: Text(l10n.deleteAccount),
             ),
           ],
         );
       },
-    );
+    ).then((confirmed) {
+      if (confirmed == true && mounted) {
+        _scheduleAccountDeletion();
+      }
+    });
+  }
+
+  void _scheduleAccountDeletion() {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    _deleteAccountTimer?.cancel();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          content: Text(l10n.deleteAccountUndoMessage),
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: _undoAccountDeletion,
+          ),
+        ),
+      );
+    _deleteAccountTimer = Timer(const Duration(seconds: 5), () {
+      _deleteAccountTimer = null;
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      context.read<AuthBloc>().add(AuthDeleteMyAccountRequested());
+    });
+  }
+
+  void _undoAccountDeletion() {
+    _deleteAccountTimer?.cancel();
+    _deleteAccountTimer = null;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(context.l10n.accountDeletionCancelled),
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _deleteAccountTimer?.cancel();
+    super.dispose();
   }
 
   // ----- build -------------------------------------------------------------
@@ -162,199 +208,217 @@ class _ProfilePageState extends State<ProfilePage> {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n.profile,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAccountDeletionFailure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(state.message),
+              ),
+            );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            l10n.profile,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          scrolledUnderElevation: 0,
+          actions: [
+            IconButton(
+              tooltip: l10n.notifications,
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(l10n.noNewNotifications),
+                    ),
+                  );
+              },
+            ),
+            const SizedBox(width: 4),
+          ],
         ),
-        scrolledUnderElevation: 0,
-        actions: [
-          IconButton(
-            tooltip: l10n.notifications,
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(l10n.noNewNotifications),
+        body: BlocBuilder<UserCubit, UserState>(
+          builder: (context, userState) {
+            final isUserLoading =
+                userState is UserLoading || userState is UserInitial;
+            final user = userState is UserLoaded ? userState.user : null;
+            final username =
+                user?.username ??
+                (isUserLoading ? l10n.loadingUsername : l10n.userFallback);
+            final email =
+                user?.email ?? (isUserLoading ? 'user@placeholder.com' : '');
+            final isEnabled = user?.enabled ?? true;
+
+            return BlocBuilder<VocabularyCubit, VocabularyState>(
+              builder: (context, vocabState) {
+                final isVocabLoading =
+                    vocabState is VocabularyLoading ||
+                    vocabState is VocabularyInitial;
+                final isLoading = isUserLoading || isVocabLoading;
+
+                final termsCount = vocabState is VocabularyLoaded
+                    ? l10n.termCount(vocabState.terms.length)
+                    : (isVocabLoading ? '---' : l10n.termCount(0));
+
+                return RefreshIndicator(
+                  onRefresh: () {
+                    final userCubit = context.read<UserCubit>();
+                    final vocabularyCubit = context.read<VocabularyCubit>();
+                    return Future.wait([
+                      userCubit.getProfile(forceRefresh: true),
+                      vocabularyCubit.getAllTerms(),
+                    ]);
+                  },
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: context.isTablet ? 750 : double.infinity,
+                      ),
+                      child: Skeletonizer(
+                        enabled: isLoading,
+                        effect: ShimmerEffect(
+                          baseColor: Colors.white.withValues(alpha: 0.15),
+                          highlightColor: Colors.white.withValues(alpha: 0.35),
+                        ),
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                          children: [
+                            ProfileHeader(
+                              username: username,
+                              email: email,
+                              isEnabled: isEnabled,
+                              onEdit: () => _editProfile(username, email),
+                            ),
+                            const SizedBox(height: 28),
+
+                            SettingsGroup(
+                              title: l10n.preferences,
+                              children: [
+                                SettingTile(
+                                  icon: Icons.bookmark_outline_rounded,
+                                  title: l10n.numberOfTerms,
+                                  subtitle: termsCount,
+                                  onTap: () {
+                                    context.go(AppRoutes.vocabulary);
+                                  },
+                                ),
+                                BlocSelector<ThemeCubit, ThemeState, bool>(
+                                  selector: (state) =>
+                                      state.themeMode == ThemeMode.dark,
+                                  builder: (context, isDark) {
+                                    return SettingSwitch(
+                                      icon: Icons.dark_mode_outlined,
+                                      title: l10n.darkTheme,
+                                      subtitle: l10n.darkThemeSubtitle,
+                                      value: isDark,
+                                      onChanged: (v) => context
+                                          .read<ThemeCubit>()
+                                          .toggleTheme(v),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+
+                            SettingsGroup(
+                              title: l10n.support,
+                              children: [
+                                SettingTile(
+                                  icon: Icons.help_outline_rounded,
+                                  title: l10n.helpAndSupport,
+                                  subtitle: l10n.faqAndContact,
+                                  onTap: _showHelp,
+                                ),
+                                SettingTile(
+                                  icon: Icons.privacy_tip_outlined,
+                                  title: l10n.privacyPolicy,
+                                  subtitle: l10n.termsAndPrivacy,
+                                  onTap: _showPrivacy,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Log out
+                            Material(
+                              color: scheme.errorContainer.withValues(
+                                alpha: 0.5,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                leading: Icon(
+                                  Icons.logout_rounded,
+                                  color: scheme.error,
+                                ),
+                                title: Text(
+                                  l10n.logOut,
+                                  style: TextStyle(
+                                    color: scheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onTap: _confirmLogout,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Delete Account (Store Compliance)
+                            Material(
+                              color: scheme.errorContainer.withValues(
+                                alpha: 0.2,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                leading: Icon(
+                                  Icons.delete_forever_rounded,
+                                  color: scheme.error,
+                                ),
+                                title: Text(
+                                  l10n.deleteAccount,
+                                  style: TextStyle(
+                                    color: scheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  l10n.deleteAccountSubtitle,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                onTap: _confirmDeleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: BlocBuilder<UserCubit, UserState>(
-        builder: (context, userState) {
-          final isUserLoading =
-              userState is UserLoading || userState is UserInitial;
-          final user = userState is UserLoaded ? userState.user : null;
-          final username =
-              user?.username ??
-              (isUserLoading ? l10n.loadingUsername : l10n.userFallback);
-          final email =
-              user?.email ?? (isUserLoading ? 'user@placeholder.com' : '');
-          final isEnabled = user?.enabled ?? true;
-
-          return BlocBuilder<VocabularyCubit, VocabularyState>(
-            builder: (context, vocabState) {
-              final isVocabLoading =
-                  vocabState is VocabularyLoading ||
-                  vocabState is VocabularyInitial;
-              final isLoading = isUserLoading || isVocabLoading;
-
-              final termsCount = vocabState is VocabularyLoaded
-                  ? l10n.termCount(vocabState.terms.length)
-                  : (isVocabLoading ? '---' : l10n.termCount(0));
-
-              return RefreshIndicator(
-                onRefresh: () {
-                  final userCubit = context.read<UserCubit>();
-                  final vocabularyCubit = context.read<VocabularyCubit>();
-                  return Future.wait([
-                    userCubit.getProfile(forceRefresh: true),
-                    vocabularyCubit.getAllTerms(),
-                  ]);
-                },
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: context.isTablet ? 750 : double.infinity,
-                    ),
-                    child: Skeletonizer(
-                      enabled: isLoading,
-                      effect: ShimmerEffect(
-                        baseColor: Colors.white.withValues(alpha: 0.15),
-                        highlightColor: Colors.white.withValues(alpha: 0.35),
-                      ),
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                        children: [
-                          ProfileHeader(
-                            username: username,
-                            email: email,
-                            isEnabled: isEnabled,
-                            onEdit: () => _editProfile(username, email),
-                          ),
-                          const SizedBox(height: 28),
-
-                          SettingsGroup(
-                            title: l10n.preferences,
-                            children: [
-                              SettingTile(
-                                icon: Icons.bookmark_outline_rounded,
-                                title: l10n.numberOfTerms,
-                                subtitle: termsCount,
-                                onTap: () {
-                                  context.go(AppRoutes.vocabulary);
-                                },
-                              ),
-                              BlocSelector<ThemeCubit, ThemeState, bool>(
-                                selector: (state) =>
-                                    state.themeMode == ThemeMode.dark,
-                                builder: (context, isDark) {
-                                  return SettingSwitch(
-                                    icon: Icons.dark_mode_outlined,
-                                    title: l10n.darkTheme,
-                                    subtitle: l10n.darkThemeSubtitle,
-                                    value: isDark,
-                                    onChanged: (v) => context
-                                        .read<ThemeCubit>()
-                                        .toggleTheme(v),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-
-                          SettingsGroup(
-                            title: l10n.support,
-                            children: [
-                              SettingTile(
-                                icon: Icons.help_outline_rounded,
-                                title: l10n.helpAndSupport,
-                                subtitle: l10n.faqAndContact,
-                                onTap: _showHelp,
-                              ),
-                              SettingTile(
-                                icon: Icons.privacy_tip_outlined,
-                                title: l10n.privacyPolicy,
-                                subtitle: l10n.termsAndPrivacy,
-                                onTap: _showPrivacy,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Log out
-                          Material(
-                            color: scheme.errorContainer.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(20),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 4,
-                              ),
-                              leading: Icon(
-                                Icons.logout_rounded,
-                                color: scheme.error,
-                              ),
-                              title: Text(
-                                l10n.logOut,
-                                style: TextStyle(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onTap: _confirmLogout,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Delete Account (Store Compliance)
-                          Material(
-                            color: scheme.errorContainer.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 4,
-                              ),
-                              leading: Icon(
-                                Icons.delete_forever_rounded,
-                                color: scheme.error,
-                              ),
-                              title: Text(
-                                l10n.deleteAccount,
-                                style: TextStyle(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              subtitle: Text(
-                                l10n.deleteAccountSubtitle,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onTap: _confirmDeleteAccount,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
+              },
+            );
+          },
+        ),
       ),
     );
   }

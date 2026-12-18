@@ -12,5 +12,6 @@ abstract class AuthRepository {
   Future<void> resendCode(ResendCodeRequest request);
   Future<LoginResponse> refreshToken(RefreshTokenRequest request);
   Future<void> logout(RefreshTokenRequest request);
+  Future<void> deleteMyAccount();
   Future<void> clearLocalData();
 }

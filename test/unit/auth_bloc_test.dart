@@ -202,6 +202,41 @@ void main() {
     );
   });
 
+  group('AuthDeleteMyAccountRequested', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits unauthenticated after the account deletion succeeds',
+      build: () {
+        when(() => mockAuthRepository.deleteMyAccount())
+            .thenAnswer((_) async {});
+        return authBloc;
+      },
+      seed: () => AuthAuthenticated(user: null),
+      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      expect: () => [isA<AuthUnAuthenticated>()],
+      verify: (_) {
+        verify(() => mockAuthRepository.deleteMyAccount()).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'preserves authentication and emits an error if deletion fails',
+      build: () {
+        when(() => mockAuthRepository.deleteMyAccount())
+            .thenThrow(Exception('Deletion failed'));
+        return authBloc;
+      },
+      seed: () => AuthAuthenticated(user: null),
+      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      expect: () => [
+        isA<AuthAccountDeletionFailure>().having(
+          (state) => state.message,
+          'message',
+          'Deletion failed',
+        ),
+      ],
+    );
+  });
+
   group('AuthSessionExpired', () {
     blocTest<AuthBloc, AuthState>(
       'clears storage token and emits [AuthUnAuthenticated]',

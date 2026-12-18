@@ -140,7 +140,8 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
           IconButton(
             tooltip: l10n.syncWithCloud,
             icon: const Icon(Icons.sync_rounded),
-            onPressed: () => context.read<VocabularyCubit>().getAllTerms(force: true),
+            onPressed: () =>
+                context.read<VocabularyCubit>().getAllTerms(force: true),
           ),
         ],
       ),
@@ -221,8 +222,9 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                         title: l10n.noSyncedTerms,
                         subtitle: l10n.noSyncedTermsSubtitle,
                         actionLabel: l10n.refresh,
-                        onAction: () =>
-                            context.read<VocabularyCubit>().getAllTerms(force: true),
+                        onAction: () => context
+                            .read<VocabularyCubit>()
+                            .getAllTerms(force: true),
                       );
                     }
 

@@ -212,12 +212,7 @@ class VocabularyCubit extends Cubit<VocabularyState> {
           );
         } catch (_) {}
 
-        emit(
-          VocabularyLoaded(
-            terms: _cachedTerms,
-            savedTerm: termWithLangs,
-          ),
-        );
+        emit(VocabularyLoaded(terms: _cachedTerms, savedTerm: termWithLangs));
         return termWithLangs;
       } else {
         final errorMsg = response.message.isNotEmpty
@@ -230,12 +225,7 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       if (appEx.statusCode == 409) {
         return await _handleExistingTermConflict(saveTermRequest);
       }
-      emit(
-        VocabularyLoaded(
-          terms: _cachedTerms,
-          message: appEx.message,
-        ),
-      );
+      emit(VocabularyLoaded(terms: _cachedTerms, message: appEx.message));
       rethrow;
     }
   }
@@ -264,7 +254,8 @@ class VocabularyCubit extends Cubit<VocabularyState> {
 
     final mergedMap = <String, Term>{};
     for (final t in serverTerms) {
-      mergedMap[_buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage)] = t;
+      mergedMap[_buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage)] =
+          t;
     }
     for (final t in localTerms) {
       final key = _buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage);
@@ -293,17 +284,10 @@ class VocabularyCubit extends Cubit<VocabularyState> {
     );
 
     try {
-      await vocabularyRepository.updateLocalTerm(
-        _mapTermToEntity(existing),
-      );
+      await vocabularyRepository.updateLocalTerm(_mapTermToEntity(existing));
     } catch (_) {}
 
-    emit(
-      VocabularyLoaded(
-        terms: _cachedTerms,
-        savedTerm: existing,
-      ),
-    );
+    emit(VocabularyLoaded(terms: _cachedTerms, savedTerm: existing));
     return existing;
   }
 
@@ -379,11 +363,21 @@ class VocabularyCubit extends Cubit<VocabularyState> {
 
         final mergedMap = <String, Term>{};
         for (final t in serverTerms) {
-          mergedMap[_buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage)] = t;
+          mergedMap[_buildTermKey(
+                t.termWord,
+                t.sourceLanguage,
+                t.targetLanguage,
+              )] =
+              t;
         }
         for (final t in localTermsWithCloudStatus) {
-          final key = _buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage);
-          if (!mergedMap.containsKey(key) || (mergedMap[key]!.id <= 0 && t.id > 0)) {
+          final key = _buildTermKey(
+            t.termWord,
+            t.sourceLanguage,
+            t.targetLanguage,
+          );
+          if (!mergedMap.containsKey(key) ||
+              (mergedMap[key]!.id <= 0 && t.id > 0)) {
             mergedMap[key] = t;
           }
         }
@@ -411,7 +405,10 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       if (localEntities.isNotEmpty) {
         final localTerms = localEntities.map(_mapEntityToTerm).toList();
         final localKeys = localTerms
-            .map((t) => _buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage))
+            .map(
+              (t) =>
+                  _buildTermKey(t.termWord, t.sourceLanguage, t.targetLanguage),
+            )
             .toSet();
         final cachedOnly = _cachedTerms.where(
           (t) => !localKeys.contains(
@@ -422,7 +419,11 @@ class VocabularyCubit extends Cubit<VocabularyState> {
         _syncTermKeys();
       }
     } catch (e, st) {
-      AppLogger.warning('VocabularyCubit._loadLocalTermsFallback failed', e, st);
+      AppLogger.warning(
+        'VocabularyCubit._loadLocalTermsFallback failed',
+        e,
+        st,
+      );
     }
     emit(VocabularyLoaded(terms: _cachedTerms, message: errorMessage));
   }
@@ -473,7 +474,9 @@ class VocabularyCubit extends Cubit<VocabularyState> {
       return;
     }
 
-    _onlineTerms = _onlineTerms.where((candidate) => candidate.id != term.id).toList();
+    _onlineTerms = _onlineTerms
+        .where((candidate) => candidate.id != term.id)
+        .toList();
     _onlineStatusLoaded = true;
     final termKey = _buildTermKey(
       term.termWord,

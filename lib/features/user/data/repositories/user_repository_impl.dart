@@ -10,10 +10,7 @@ import 'package:smart_translator_test/features/user/domain/entities/user_entity.
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 
 class UserRepositoryImpl implements UserRepository {
-  new({
-    required this.userRemoteDataSource,
-    required this.secureStorageService,
-  });
+  new({required this.userRemoteDataSource, required this.secureStorageService});
 
   final UserRemoteDataSource userRemoteDataSource;
   final SecureStorageService secureStorageService;

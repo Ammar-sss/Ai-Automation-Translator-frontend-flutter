@@ -10,7 +10,10 @@ class Term {
   new({
     required this.id,
     required this.termWord,
-    required this.termDefinitions, required this.termExamples, required this.exampleDefinitions, this.sourceLanguage,
+    required this.termDefinitions,
+    required this.termExamples,
+    required this.exampleDefinitions,
+    this.sourceLanguage,
     this.targetLanguage,
   });
 

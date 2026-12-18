@@ -29,6 +29,9 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteMyAccount() async {}
+
+  @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
     token: 'token',
     refreshToken: 'refresh',
@@ -140,7 +143,9 @@ void main() {
           term: models.Term(
             id: 1,
             termWord: 'apple',
-            termDefinitions: {const TermDefinition(id: 1, definition: 'A fruit')},
+            termDefinitions: {
+              const TermDefinition(id: 1, definition: 'A fruit'),
+            },
             termExamples: {},
             exampleDefinitions: {},
           ),

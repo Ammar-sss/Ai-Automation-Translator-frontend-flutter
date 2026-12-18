@@ -837,7 +837,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountMessage.
   ///
   /// In en, this message translates to:
-  /// **'This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.'**
+  /// **'Your account and its data will be permanently deleted. You will have 5 seconds to undo this after confirming.'**
   String get deleteAccountMessage;
 
   /// No description provided for @deleteAccountSubtitle.
@@ -845,6 +845,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Permanently delete account and all data'**
   String get deleteAccountSubtitle;
+
+  /// No description provided for @deleteAccountUndoMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will be deleted in 5 seconds.'**
+  String get deleteAccountUndoMessage;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @accountDeletionCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion cancelled.'**
+  String get accountDeletionCancelled;
 
   /// No description provided for @noTermsYet.
   ///

@@ -6,8 +6,7 @@ part 'login_request.g.dart';
 class LoginRequest {
   new({required this.email, required this.password});
 
-  factory fromJson(Map<String, dynamic> json) =>
-      _$LoginRequestFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$LoginRequestFromJson(json);
 
   final String email;
   final String password;

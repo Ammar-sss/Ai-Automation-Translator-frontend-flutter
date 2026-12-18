@@ -470,21 +470,22 @@ class AppDatabase extends _$AppDatabase {
     final cleanWord = term.termWord.trim().toLowerCase();
     final normSource = _normalizeLang(term.sourceLanguage);
     final normTarget = _normalizeLang(term.targetLanguage);
-    final updatedCount = await (update(terms)..where(
-          (t) => _termPairWhere(
-            t,
-            cleanWord,
-            sourceLanguage: normSource,
-            targetLanguage: normTarget,
-          ),
-        ))
-        .write(
-          TermsCompanion(
-            termData: Value(jsonEncode(term.toJson())),
-            sourceLanguage: Value(normSource),
-            targetLanguage: Value(normTarget),
-          ),
-        );
+    final updatedCount =
+        await (update(terms)..where(
+              (t) => _termPairWhere(
+                t,
+                cleanWord,
+                sourceLanguage: normSource,
+                targetLanguage: normTarget,
+              ),
+            ))
+            .write(
+              TermsCompanion(
+                termData: Value(jsonEncode(term.toJson())),
+                sourceLanguage: Value(normSource),
+                targetLanguage: Value(normTarget),
+              ),
+            );
 
     if (updatedCount == 0) {
       await into(terms).insert(
@@ -593,19 +594,24 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Deletes a term by word and languages.
-  Future<void> deleteTermByWordAndLang(String word, String? sourceLanguage, String? targetLanguage) async {
+  Future<void> deleteTermByWordAndLang(
+    String word,
+    String? sourceLanguage,
+    String? targetLanguage,
+  ) async {
     final cleanWord = word.trim().toLowerCase();
     final normSource = _normalizeLang(sourceLanguage);
     final normTarget = _normalizeLang(targetLanguage);
 
-    final query = select(terms)..where(
-      (t) => _termPairWhere(
-        t,
-        cleanWord,
-        sourceLanguage: normSource,
-        targetLanguage: normTarget,
-      ),
-    );
+    final query = select(terms)
+      ..where(
+        (t) => _termPairWhere(
+          t,
+          cleanWord,
+          sourceLanguage: normSource,
+          targetLanguage: normTarget,
+        ),
+      );
     final row = await query.getSingleOrNull();
     if (row != null) {
       await deleteTermCompletely(row.id);

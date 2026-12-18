@@ -7,8 +7,7 @@ import 'package:smart_translator_test/features/translate/domain/repositories/tra
 part 'translate_state.dart';
 
 class TranslateCubit extends Cubit<TranslateState> {
-  new({required this.translateRepository})
-    : super(TranslateInitial());
+  new({required this.translateRepository}) : super(TranslateInitial());
 
   final TranslateRepository translateRepository;
 
