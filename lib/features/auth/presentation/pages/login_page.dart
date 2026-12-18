@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/widgets/server_status_indicator.dart';
@@ -8,7 +9,7 @@ import 'package:smart_translator_test/core/widgets/server_status_indicator.dart'
 import '../controller/auth_bloc.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const new({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -31,7 +32,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_key.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
         AuthLoginRequested(
-          email: _emailController.text.trim(),
+          email: _emailController.text.trim().toLowerCase(),
           password: _passwordController.text,
         ),
       );
@@ -41,9 +42,10 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(actions: [const ServerStatusIndicator()]),
+      appBar: AppBar(actions: const [ServerStatusIndicator()]),
       body: SafeArea(
         child: BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
@@ -51,7 +53,7 @@ class _LoginPageState extends State<LoginPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: Text(state.message),
+                  content: Text(context.localizeErrorMessage(state.message)),
                   backgroundColor: scheme.error,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -61,7 +63,7 @@ class _LoginPageState extends State<LoginPage> {
             }
           },
           builder: (context, state) {
-            final bool isLoading = state is AuthLoading;
+            final isLoading = state is AuthLoading;
 
             return Center(
               child: SingleChildScrollView(
@@ -94,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         SizedBox(height: context.hp(2.5)),
                         Text(
-                          "Welcome Back!",
+                          l10n.welcomeBack,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: context.sp(28, min: 22, max: 32),
@@ -104,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         SizedBox(height: context.hp(1)),
                         Text(
-                          "Sign in to continue exploring languages",
+                          l10n.signInSubtitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: context.sp(15, min: 13, max: 17),
@@ -118,13 +120,13 @@ class _LoginPageState extends State<LoginPage> {
                           textInputAction: TextInputAction.next,
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your email';
+                              return l10n.pleaseEnterYourEmail;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Email",
-                            hintText: "Enter your email",
+                            labelText: l10n.email,
+                            hintText: l10n.enterYourEmail,
                             prefixIcon: const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -140,13 +142,13 @@ class _LoginPageState extends State<LoginPage> {
                           onFieldSubmitted: (_) => _submit(),
                           validator: (val) {
                             if (val == null || val.isEmpty) {
-                              return 'Please enter your password';
+                              return l10n.pleaseEnterYourPassword;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Password",
-                            hintText: "Enter your password",
+                            labelText: l10n.password,
+                            hintText: l10n.enterYourPassword,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -186,7 +188,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 )
                               : Text(
-                                  "Login",
+                                  l10n.login,
                                   style: TextStyle(
                                     fontSize: context.sp(16, min: 14, max: 18),
                                     fontWeight: FontWeight.w700,
@@ -199,7 +201,7 @@ class _LoginPageState extends State<LoginPage> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              "Don't have an account?",
+                              l10n.dontHaveAccount,
                               style: TextStyle(
                                 fontSize: context.sp(14, min: 12, max: 16),
                                 color: scheme.onSurfaceVariant,
@@ -210,7 +212,7 @@ class _LoginPageState extends State<LoginPage> {
                                 context.go(AppRoutes.register);
                               },
                               child: Text(
-                                "Register",
+                                l10n.createAccount,
                                 style: TextStyle(
                                   fontSize: context.sp(14, min: 12, max: 16),
                                   fontWeight: FontWeight.w700,

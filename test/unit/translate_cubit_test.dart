@@ -1,14 +1,13 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
-
 import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
 import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 
-class MockTranslateRepository extends Mock implements TranslateRepository {}
+class MockTranslateRepository extends Mock implements TranslateRepository;
 
 void main() {
   setUpAll(() {

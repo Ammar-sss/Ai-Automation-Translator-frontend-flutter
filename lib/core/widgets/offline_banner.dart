@@ -1,12 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../network/network_cubit.dart';
 
 class OfflineBanner extends StatelessWidget {
-  final Widget child;
+  const new({super.key, required this.child});
 
-  const OfflineBanner({super.key, required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +37,11 @@ class OfflineBanner extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner();
+  const new();
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -62,7 +62,7 @@ class _Banner extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'You’re offline. Showing saved data.',
+                context.l10n.offlineMessage,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

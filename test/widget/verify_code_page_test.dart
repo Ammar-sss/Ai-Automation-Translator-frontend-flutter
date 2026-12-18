@@ -12,6 +12,7 @@ import 'package:smart_translator_test/features/auth/data/models/verify_code_requ
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
+import 'localized_test_app.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   VerifyCodeRequest? verifiedRequest;
@@ -94,7 +95,7 @@ class _FakeSecureStorage extends Fake implements FlutterSecureStorage {
 void main() {
   testWidgets(
     'VerifyCodePage distributes pasted 6-digit OTP across boxes and disposes cleanly',
-    (WidgetTester tester) async {
+    (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -108,7 +109,7 @@ void main() {
       addTearDown(authBloc.close);
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: BlocProvider<AuthBloc>.value(
             value: authBloc,
             child: const VerifyCodePage(email: 'user@example.com'),
@@ -126,7 +127,7 @@ void main() {
       await tester.enterText(fields.at(0), '123456');
       await tester.pump();
 
-      for (int i = 0; i < 6; i++) {
+      for (var i = 0; i < 6; i++) {
         final field = tester.widget<TextField>(fields.at(i));
         expect(field.controller?.text, equals('${i + 1}'));
       }

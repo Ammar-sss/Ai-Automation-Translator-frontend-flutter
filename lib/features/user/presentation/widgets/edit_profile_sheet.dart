@@ -1,11 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
 class EditProfileSheet extends StatefulWidget {
+  const new({super.key, required this.name});
   final String name;
-  const EditProfileSheet({super.key, required this.name});
 
   @override
   State<EditProfileSheet> createState() => _EditProfileSheetState();
@@ -81,13 +82,14 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         24,
         0,
         24,
-        24 + MediaQuery.of(context).viewInsets.bottom,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Form(
         key: _formKey,
@@ -95,9 +97,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Edit profile',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            Text(
+              l10n.editProfile,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 20),
             TextFormField(
@@ -107,16 +109,17 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
               onFieldSubmitted: (_) => _save(),
               decoration: _decoration(
                 context,
-                'Full name',
+                l10n.fullName,
                 Icons.person_outline,
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? l10n.enterYourName
+                  : null,
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 12),
               Text(
-                _errorMessage!,
+                context.localizeErrorMessage(_errorMessage!),
                 style: TextStyle(
                   color: scheme.error,
                   fontSize: 13,
@@ -139,9 +142,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                         color: scheme.onPrimary,
                       ),
                     )
-                  : const Text(
-                      'Save changes',
-                      style: TextStyle(
+                  : Text(
+                      l10n.saveChanges,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),

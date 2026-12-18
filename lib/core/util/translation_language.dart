@@ -1,38 +1,41 @@
 import 'package:json_annotation/json_annotation.dart';
 
 enum TranslationLanguage {
-  @JsonValue("ARABIC")
-  arabic("ARABIC"),
+  @JsonValue('ARABIC')
+  arabic('ARABIC'),
 
-  @JsonValue("ENGLISH")
-  english("ENGLISH"),
+  @JsonValue('ENGLISH')
+  english('ENGLISH'),
 
-  @JsonValue("FRENCH")
-  french("FRENCH"),
+  @JsonValue('FRENCH')
+  french('FRENCH'),
 
-  @JsonValue("GERMANY")
-  germany("GERMANY"),
+  @JsonValue('GERMAN')
+  germany('GERMAN'),
 
-  @JsonValue("ITALIAN")
-  italy("ITALIAN"),
+  @JsonValue('ITALIAN')
+  italy('ITALIAN'),
 
-  @JsonValue("SPANISH")
-  spanish("SPANISH"),
+  @JsonValue('SPANISH')
+  spanish('SPANISH'),
 
-  @JsonValue("RUSSIAN")
-  russian("RUSSIAN"),
+  @JsonValue('RUSSIAN')
+  russian('RUSSIAN'),
 
-  @JsonValue("KURDISH_SORANI")
-  kurdishSorani("KURDISH_SORANI"),
+  @JsonValue('KURDISH_SORANI')
+  kurdishSorani('KURDISH_SORANI'),
 
-  @JsonValue("KURDISH_KURMANJI")
-  kurdishKurmanji("KURDISH_KURMANJI"),
+  @JsonValue('KURDISH_KURMANJI')
+  kurdishKurmanji('KURDISH_KURMANJI'),
 
-  @JsonValue("DUTCH")
-  dutch("DUTCH");
+  @JsonValue('KURDISH_BADINI')
+  kurdishBadini('KURDISH_BADINI'),
+
+  @JsonValue('DUTCH')
+  dutch('DUTCH');
+  new(this.backendValue);
 
   final String backendValue;
-  const TranslationLanguage(this.backendValue);
 
   /// Display label for UI (e.g. "German", "Italian", "Kurdish Sorani")
   String get displayName => switch (this) {
@@ -45,6 +48,7 @@ enum TranslationLanguage {
     TranslationLanguage.russian => 'Russian',
     TranslationLanguage.kurdishSorani => 'Kurdish Sorani',
     TranslationLanguage.kurdishKurmanji => 'Kurdish Kurmanji',
+    TranslationLanguage.kurdishBadini => 'Kurdish Badini',
     TranslationLanguage.dutch => 'Dutch',
   };
 }

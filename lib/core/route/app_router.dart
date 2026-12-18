@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
+import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/widgets/main_shell.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/login_page.dart';
@@ -13,7 +14,6 @@ import 'package:smart_translator_test/features/onboarding/presentation/pages/onb
 import 'package:smart_translator_test/features/setting/presentation/pages/setting_page.dart';
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
 import 'package:smart_translator_test/features/user/presentation/pages/profile_page.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/synced_vocabulary_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_page.dart';
@@ -21,12 +21,12 @@ import 'package:smart_translator_test/features/vocabulary/presentation/pages/voc
 import '../../features/practice/presentation/pages/practice_page.dart';
 
 class OnRouterRefreshStream extends ChangeNotifier {
-  late final StreamSubscription<dynamic> _subscription;
-
-  OnRouterRefreshStream(Stream<dynamic> stream) {
+  new(Stream<dynamic> stream) {
     notifyListeners();
     _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
   }
+
+  late final StreamSubscription<dynamic> _subscription;
 
   @override
   void dispose() {
@@ -36,27 +36,27 @@ class OnRouterRefreshStream extends ChangeNotifier {
 }
 
 class AppRouter {
+  new({required this.authBloc, required this.hasSeenOnboarding})
+    : initialLocation = AppRoutes.splash;
+
   final AuthBloc authBloc;
   final bool hasSeenOnboarding;
   late final String initialLocation;
 
-  AppRouter({required this.authBloc, required this.hasSeenOnboarding})
-    : initialLocation = AppRoutes.splash;
-
   String? handleRedirect(BuildContext? context, GoRouterState state) {
     final authState = authBloc.state;
-    final String currentLocation = state.matchedLocation;
+    final currentLocation = state.matchedLocation;
 
     if (authState is AuthInitial) {
       return AppRoutes.splash;
     }
 
-    final bool isLoggingIn = currentLocation == AppRoutes.login;
-    final bool isRegistering = currentLocation == AppRoutes.register;
-    final bool isVerifyingCode = currentLocation == AppRoutes.verifyCode;
-    final bool isOnBoarding = currentLocation == AppRoutes.onBoarding;
-    final bool isSplash = currentLocation == AppRoutes.splash;
-    final bool isAuthenticated = authState is AuthAuthenticated;
+    final isLoggingIn = currentLocation == AppRoutes.login;
+    final isRegistering = currentLocation == AppRoutes.register;
+    final isVerifyingCode = currentLocation == AppRoutes.verifyCode;
+    final isOnBoarding = currentLocation == AppRoutes.onBoarding;
+    final isSplash = currentLocation == AppRoutes.splash;
+    final isAuthenticated = authState is AuthAuthenticated;
 
     if (!isAuthenticated &&
         !isLoggingIn &&

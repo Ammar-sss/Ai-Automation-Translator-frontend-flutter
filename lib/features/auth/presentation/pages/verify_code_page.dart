@@ -1,17 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 
 class VerifyCodePage extends StatefulWidget {
-  final String email;
+  const new({super.key, required this.email});
 
-  const VerifyCodePage({super.key, required this.email});
+  final String email;
 
   @override
   State<VerifyCodePage> createState() => _VerifyCodePageState();
@@ -87,7 +88,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('Please enter all $_codeLength digits'),
+          content: Text(context.l10n.pleaseEnterAllCodeDigits),
           backgroundColor: Theme.of(context).colorScheme.error,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -112,7 +113,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     final digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.length > 2 || (digits.length == 2 && index == 0)) {
       // Handle paste (e.g. 6-digit OTP copied from email/clipboard)
-      for (int i = 0; i < _codeLength; i++) {
+      for (var i = 0; i < _codeLength; i++) {
         _controllers[i].text = i < digits.length ? digits[i] : '';
       }
       if (digits.length >= _codeLength) {
@@ -148,6 +149,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
@@ -174,7 +176,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: Text(state.message),
+                  content: Text(context.localizeErrorMessage(state.message)),
                   backgroundColor: scheme.error,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -185,9 +187,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: const Text(
-                    'Account created and verified successfully! Please sign in.',
-                  ),
+                  content: Text(l10n.accountVerifiedSignIn),
                   backgroundColor: Colors.green,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -203,9 +203,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: const Text(
-                    'Verification code resent to your email!',
-                  ),
+                  content: Text(l10n.verificationCodeResent),
                   backgroundColor: scheme.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -215,7 +213,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
             }
           },
           builder: (context, state) {
-            final bool isLoading = state is AuthLoading;
+            final isLoading = state is AuthLoading;
 
             return Center(
               child: SingleChildScrollView(
@@ -246,7 +244,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                       ),
                       SizedBox(height: context.hp(2)),
                       Text(
-                        "Verify Email",
+                        l10n.verifyEmail,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: context.sp(28, min: 22, max: 32),
@@ -256,7 +254,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                       ),
                       SizedBox(height: context.hp(1)),
                       Text(
-                        "We sent a 6-digit verification code to\n${widget.email}",
+                        l10n.verificationCodeSent(_codeLength, widget.email),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: context.sp(15, min: 13, max: 17),
@@ -345,7 +343,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                                 ),
                               )
                             : Text(
-                                "Verify Code",
+                                l10n.verifyCode,
                                 style: TextStyle(
                                   fontSize: context.sp(16, min: 14, max: 18),
                                   fontWeight: FontWeight.w700,
@@ -361,7 +359,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            "Didn't receive the code? ",
+                            l10n.didntReceiveCode,
                             style: TextStyle(
                               fontSize: context.sp(14, min: 12, max: 16),
                               color: scheme.onSurfaceVariant,
@@ -373,8 +371,8 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                                 : null,
                             child: Text(
                               _canResend
-                                  ? "Resend Code"
-                                  : "Resend in ${_resendCountdown}s",
+                                  ? l10n.resendCode
+                                  : l10n.resendInSeconds(_resendCountdown),
                               style: TextStyle(
                                 fontSize: context.sp(14, min: 12, max: 16),
                                 fontWeight: FontWeight.w700,

@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
@@ -16,7 +17,7 @@ import 'package:smart_translator_test/features/vocabulary/presentation/widgets/t
 import '../../../../app_snackbar.dart';
 
 class SyncedVocabularyPage extends StatefulWidget {
-  const SyncedVocabularyPage({super.key});
+  const new({super.key});
 
   @override
   State<SyncedVocabularyPage> createState() => _SyncedVocabularyPageState();
@@ -30,7 +31,7 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
   @override
   void initState() {
     super.initState();
-    context.read<VocabularyCubit>().getAllTerms();
+    context.read<VocabularyCubit>().getAllTerms(force: true);
   }
 
   @override
@@ -56,9 +57,9 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
   Future<void> _refresh() async {
     final cubit = context.read<VocabularyCubit>();
     final done = cubit.stream.firstWhere(
-      (s) => s is VocabularyLoaded || s is VocabularyFailure,
+      (s) => (s is VocabularyLoaded && !s.isLoading) || s is VocabularyFailure,
     );
-    cubit.getAllTerms();
+    cubit.getAllTerms(force: true);
     await done.timeout(
       const Duration(seconds: 8),
       onTimeout: () => cubit.state,
@@ -80,13 +81,16 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
         folderId: folder.id,
       );
       if (!mounted) return;
-      showAppSnackBar(context, 'Saved "${term.termWord}" to "${folder.name}"');
-    } catch (e) {
-      if (!mounted) return;
-      final rawError = e.toString().replaceAll("Exception: ", "");
       showAppSnackBar(
         context,
-        'Could not save to "${folder.name}": $rawError',
+        context.l10n.savedWordToFolder(term.termWord, folder.name),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final rawError = e.toString().replaceAll('Exception: ', '');
+      showAppSnackBar(
+        context,
+        context.l10n.couldNotSaveToFolder(folder.name, rawError),
         isError: true,
       );
     }
@@ -95,27 +99,27 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
   Future<void> _confirmDelete(Term term) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete synced term?'),
-        content: Text(
-          '"${term.termWord}" will be removed from the cloud and from all '
-          'your devices.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        return AlertDialog(
+          title: Text(l10n.deleteSyncedTermTitle),
+          content: Text(l10n.deleteSyncedTermMessage(term.termWord)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
             ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed == true && mounted) {
       context.read<VocabularyCubit>().deleteTermById(term.id);
@@ -128,14 +132,15 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Synced vocabulary'),
+        title: Text(l10n.syncedVocabulary),
         actions: [
           IconButton(
-            tooltip: 'Sync with cloud',
+            tooltip: l10n.syncWithCloud,
             icon: const Icon(Icons.sync_rounded),
-            onPressed: () => context.read<VocabularyCubit>().getAllTerms(),
+            onPressed: () => context.read<VocabularyCubit>().getAllTerms(force: true),
           ),
         ],
       ),
@@ -153,12 +158,12 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search',
+                    hintText: l10n.search,
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear',
+                            tooltip: l10n.clear,
                             icon: const Icon(Icons.close_rounded),
                             onPressed: _clearSearch,
                           ),
@@ -167,12 +172,20 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
               ),
               Expanded(
                 child: BlocConsumer<VocabularyCubit, VocabularyState>(
-                  listenWhen: (_, current) => current is VocabularyFailure,
+                  listenWhen: (prev, current) =>
+                      current is VocabularyFailure ||
+                      (current is VocabularyLoaded &&
+                          current.message != null &&
+                          current.message!.isNotEmpty &&
+                          current.message != prev.message),
                   listener: (context, state) {
-                    if (state is VocabularyFailure) {
+                    final message = state is VocabularyFailure
+                        ? state.message
+                        : (state is VocabularyLoaded ? state.message : null);
+                    if (message != null && message.isNotEmpty) {
                       showAppSnackBar(
                         context,
-                        state.message ?? 'Error',
+                        context.localizeErrorMessage(message),
                         isError: true,
                       );
                     }
@@ -184,9 +197,10 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                   builder: (context, state) {
                     final isLoading =
                         state is VocabularyLoading ||
-                        state is VocabularyInitial;
+                        state is VocabularyInitial ||
+                        (state is VocabularyLoaded && state.isLoading);
                     final all = state is VocabularyLoaded
-                        ? state.terms
+                        ? context.read<VocabularyCubit>().syncedTerms
                         : <Term>[];
 
                     if (isLoading) {
@@ -204,11 +218,11 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                     if (all.isEmpty) {
                       return EmptyMessage(
                         icon: Icons.cloud_off_rounded,
-                        title: 'No synced terms',
-                        subtitle: 'Translate words or phrases to save them to the cloud.',
-                        actionLabel: 'Refresh',
+                        title: l10n.noSyncedTerms,
+                        subtitle: l10n.noSyncedTermsSubtitle,
+                        actionLabel: l10n.refresh,
                         onAction: () =>
-                            context.read<VocabularyCubit>().getAllTerms(),
+                            context.read<VocabularyCubit>().getAllTerms(force: true),
                       );
                     }
 
@@ -218,8 +232,8 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                     if (terms.isEmpty) {
                       return EmptyMessage(
                         icon: Icons.search_off_rounded,
-                        title: 'No results',
-                        subtitle: 'Nothing matches "$_query".',
+                        title: l10n.noResults,
+                        subtitle: l10n.noResultsSubtitle(_query),
                       );
                     }
                     return RefreshIndicator(
@@ -238,6 +252,7 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
 
   Widget _buildList(List<Term> terms, {bool skeleton = false}) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return ListView.separated(
       physics: skeleton
@@ -262,16 +277,17 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                 backgroundColor: scheme.errorContainer,
                 foregroundColor: scheme.onErrorContainer,
                 icon: Icons.delete_outline_rounded,
-                label: 'Delete',
+                label: l10n.delete,
                 borderRadius: TermTile.radius,
               ),
             ],
           ),
           child: TermTile(
             term: term,
+            showDeleteAction: false,
             onTap: () => VocabularyDetail.show(context, term),
             trailing: IconButton(
-              tooltip: 'Save to folder',
+              tooltip: l10n.saveToFolder,
               icon: const Icon(Icons.bookmark_add_outlined),
               onPressed: () => _saveToFolder(term),
             ),

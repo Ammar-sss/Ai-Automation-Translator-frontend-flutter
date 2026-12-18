@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
 
 class EmptyHint extends StatelessWidget {
-  final ValueChanged<String>? onSelectPrompt;
+  const new({super.key, this.onSelectPrompt});
 
-  const EmptyHint({super.key, this.onSelectPrompt});
+  final ValueChanged<String>? onSelectPrompt;
 
   static const List<String> _samplePrompts = [
     'Serendipity',
@@ -40,7 +41,7 @@ class EmptyHint extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Instant AI Translation',
+              context.l10n.aiTranslator,
               textAlign: TextAlign.center,
               style: text.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
@@ -49,7 +50,7 @@ class EmptyHint extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Enter any word or phrase above to get translations,\ndefinitions, and natural example sentences.',
+              context.l10n.emptyHintSubtitle,
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -59,11 +60,11 @@ class EmptyHint extends StatelessWidget {
             if (onSelectPrompt != null) ...[
               const SizedBox(height: 24),
               Text(
-                'TRY TRANSLATING',
+                context.l10n.suggestions,
                 style: text.labelSmall?.copyWith(
                   color: scheme.outline,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
+                  letterSpacing: 1,
                 ),
               ),
               const SizedBox(height: 10),

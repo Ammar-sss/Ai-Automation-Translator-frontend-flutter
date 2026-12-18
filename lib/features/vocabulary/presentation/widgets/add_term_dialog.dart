@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 
 class AddTermDialog extends StatefulWidget {
-  final String folderName;
+  const new({super.key, required this.folderName});
 
-  const AddTermDialog({super.key, required this.folderName});
+  final String folderName;
 
   @override
   State<AddTermDialog> createState() => AddTermDialogState();
@@ -72,32 +73,42 @@ class AddTermDialogState extends State<AddTermDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text('Add to ${widget.folderName}'),
+      title: Text(l10n.addToFolderTitle(widget.folderName)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _field(_word, 'Word *', hint: 'e.g. sister', autofocus: true),
+            _field(
+              _word,
+              l10n.wordRequired,
+              hint: l10n.wordHint,
+              autofocus: true,
+            ),
             const SizedBox(height: 12),
-            _field(_definition, 'Definition', hint: 'e.g. A female sibling'),
+            _field(
+              _definition,
+              l10n.definitionLabel,
+              hint: l10n.definitionHint,
+            ),
             const SizedBox(height: 12),
-            _field(_example, 'Example sentence'),
+            _field(_example, l10n.exampleSentenceField),
             const SizedBox(height: 12),
-            _field(_exampleDefinition, 'Example translation', last: true),
+            _field(_exampleDefinition, l10n.exampleTranslation, last: true),
           ],
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _word,
           builder: (_, value, _) => FilledButton(
             onPressed: value.text.trim().isEmpty ? null : _submit,
-            child: const Text('Add'),
+            child: Text(l10n.add),
           ),
         ),
       ],

@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
@@ -12,9 +12,9 @@ import 'package:smart_translator_test/features/auth/domain/repositories/auth_rep
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
 
-class MockAuthRepository extends Mock implements AuthRepository {}
+class MockAuthRepository extends Mock implements AuthRepository;
 
-class MockSecureStorageService extends Mock implements SecureStorageService {}
+class MockSecureStorageService extends Mock implements SecureStorageService;
 
 void main() {
   setUpAll(() {

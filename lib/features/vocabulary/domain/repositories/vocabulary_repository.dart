@@ -19,4 +19,5 @@ abstract class VocabularyRepository {
   Future<List<TermEntity>> getLocalRecentTerms({int limit = 5});
   Future<TermEntity?> getLocalWordOfTheDay();
   Future<List<TermEntity>> getLocalTerms();
+  Future<void> deleteLocalTerm(TermEntity term);
 }

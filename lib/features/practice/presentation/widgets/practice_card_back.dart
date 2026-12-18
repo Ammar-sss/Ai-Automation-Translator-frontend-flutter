@@ -1,18 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/features/practice/presentation/utils/practice_text_utils.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/directional_text.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/info_tile.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/pill.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/speak_button.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/info_tile.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/directional_text.dart';
-import 'package:smart_translator_test/features/practice/presentation/utils/practice_text_utils.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class PracticeCardBack extends StatelessWidget {
-  final Term term;
-  final bool isPlayingAudio;
-  final VoidCallback onSpeakPressed;
-  final VoidCallback? onTap;
-
-  const PracticeCardBack({
+  const new({
     super.key,
     required this.term,
     required this.isPlayingAudio,
@@ -20,10 +16,16 @@ class PracticeCardBack extends StatelessWidget {
     this.onTap,
   });
 
+  final Term term;
+  final bool isPlayingAudio;
+  final VoidCallback onSpeakPressed;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     final definitions = term.termDefinitions.map((d) => d.definition).toList();
     final examples = term.termExamples.toList();
@@ -67,10 +69,6 @@ class PracticeCardBack extends StatelessWidget {
                     children: [
                       Pill(
                         color: scheme.primaryContainer,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -84,7 +82,7 @@ class PracticeCardBack extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'REVEALED',
+                              l10n.revealed.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -99,7 +97,7 @@ class PracticeCardBack extends StatelessWidget {
                         (term.targetLanguage != null &&
                                 term.targetLanguage!.isNotEmpty)
                             ? term.targetLanguage!.toUpperCase()
-                            : 'DEFINITION',
+                            : l10n.definition.toUpperCase(),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -144,7 +142,7 @@ class PracticeCardBack extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     InfoTile(
-                      tag: 'PRIMARY MEANING',
+                      tag: l10n.meaning,
                       tagColor: scheme.primary.withValues(alpha: 0.15),
                       tagTextColor: scheme.primary,
                       child: primaryDefinition != null
@@ -157,7 +155,7 @@ class PracticeCardBack extends StatelessWidget {
                               ),
                             )
                           : Text(
-                              'No definition recorded',
+                              l10n.noDefinitionRecorded,
                               style: TextStyle(color: scheme.onSurfaceVariant),
                             ),
                     ),
@@ -165,7 +163,7 @@ class PracticeCardBack extends StatelessWidget {
                     if (otherDefinitions.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       InfoTile(
-                        tag: 'OTHER MEANINGS',
+                        tag: l10n.other,
                         tagColor: scheme.secondaryContainer,
                         tagTextColor: scheme.onSecondaryContainer,
                         child: Column(
@@ -197,6 +195,7 @@ class PracticeCardBack extends StatelessWidget {
                             : null,
                         scheme: scheme,
                         text: text,
+                        exampleLabel: l10n.example.toUpperCase(),
                       ),
                     ],
                   ],
@@ -204,29 +203,7 @@ class PracticeCardBack extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 10),
-
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.replay_rounded,
-                    size: 14,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Tap card to flip back',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // Footer removed for simplicity
           ],
         ),
       ),
@@ -239,6 +216,7 @@ class PracticeCardBack extends StatelessWidget {
     required String? translation,
     required ColorScheme scheme,
     required TextTheme text,
+    required String exampleLabel,
   }) {
     final baseStyle = text.bodyLarge?.copyWith(
       fontStyle: FontStyle.italic,
@@ -267,7 +245,7 @@ class PracticeCardBack extends StatelessWidget {
               Icon(Icons.format_quote_rounded, size: 16, color: scheme.primary),
               const SizedBox(width: 6),
               Text(
-                'EXAMPLE IN CONTEXT',
+                exampleLabel,
                 style: text.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,

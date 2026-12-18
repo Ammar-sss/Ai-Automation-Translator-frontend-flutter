@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 
 /// Base custom exception for the application
 class AppException implements Exception {
+  const new(this.message, {this.statusCode});
+
   final String message;
   final int? statusCode;
-
-  const AppException(this.message, {this.statusCode});
 
   @override
   String toString() => message;
@@ -13,7 +13,7 @@ class AppException implements Exception {
 
 /// Specialized exception for network and API errors with automatic mapping
 class ApiErrorHandler {
-  ApiErrorHandler._();
+  new _();
 
   /// Converts any [DioException] or dynamic error into a clean, human-readable [AppException]
   static AppException handle(

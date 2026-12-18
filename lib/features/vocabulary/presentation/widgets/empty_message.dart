@@ -1,13 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class EmptyMessage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  const EmptyMessage({
+  const new({
     super.key,
     required this.icon,
     required this.title,
@@ -15,6 +9,12 @@ class EmptyMessage extends StatelessWidget {
     this.actionLabel,
     this.onAction,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {

@@ -15,9 +15,7 @@ import '../config/env.dart';
 import 'network_cubit.dart';
 
 class DioClient {
-  final Dio dio;
-
-  DioClient({
+  new({
     required SecureStorageService storage,
     NetworkCubit? networkCubit,
     void Function()? onUnauthenticated,
@@ -30,8 +28,8 @@ class DioClient {
                connectTimeout: Env.connectTimeout,
                receiveTimeout: Env.receiveTimeout,
                headers: {
-                 "Content-Type": "application/json",
-                 "Accept": "application/json",
+                 'Content-Type': 'application/json',
+                 'Accept': 'application/json',
                },
              ),
            ) {
@@ -56,7 +54,6 @@ class DioClient {
           requestBody: true,
           responseBody: false,
           responseHeader: true,
-          error: true,
           logPrint: (object) {
             debugPrint(PiiRedactor.sanitizeText(object.toString()));
           },
@@ -64,6 +61,8 @@ class DioClient {
       );
     }
   }
+
+  final Dio dio;
 
   /// Creates an [HttpClient] configured with strict SecurityContext-based
   /// certificate pinning when `SSL_CERT_PEM` or `SSL_FINGERPRINT` is supplied.
@@ -85,7 +84,7 @@ class DioClient {
   }) {
     final pem = (sslCertPem ?? Env.sslCertPem).trim();
     if (pem.isNotEmpty) {
-      final context = SecurityContext(withTrustedRoots: false);
+      final context = SecurityContext();
       context.setTrustedCertificatesBytes(
         utf8.encode(pem.replaceAll(r'\n', '\n')),
       );
@@ -105,10 +104,10 @@ class DioClient {
           .toLowerCase();
 
       // Empty trust store forces verification through pin check on every handshake.
-      final context = SecurityContext(withTrustedRoots: false);
+      final context = SecurityContext();
       final client = HttpClient(context: context);
       client.badCertificateCallback =
-          (X509Certificate cert, String host, int port) {
+          (cert, host, port) {
             if (expectedHost != null &&
                 expectedHost.isNotEmpty &&
                 host.toLowerCase() != expectedHost) {

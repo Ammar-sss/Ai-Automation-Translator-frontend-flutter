@@ -2,9 +2,9 @@ import 'package:smart_translator_test/features/vocabulary/domain/entities/term_e
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 class SyncTermUseCase {
-  final VocabularyRepository repository;
+  const new(this.repository);
 
-  const SyncTermUseCase(this.repository);
+  final VocabularyRepository repository;
 
   Future<TermEntity?> execute(TermEntity term) async {
     final response = await repository.confirmTermSave(
@@ -18,7 +18,11 @@ class SyncTermUseCase {
           : '',
     );
     if (response.data != null) {
-      return response.data;
+      final syncedEntity = response.data!;
+      try {
+        await repository.updateLocalTerm(syncedEntity);
+      } catch (_) {}
+      return syncedEntity;
     }
     return null;
   }

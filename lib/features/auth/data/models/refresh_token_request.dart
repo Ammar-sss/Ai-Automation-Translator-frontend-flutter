@@ -4,11 +4,11 @@ part 'refresh_token_request.g.dart';
 
 @JsonSerializable()
 class RefreshTokenRequest {
-  final String refreshToken;
-
   new({required this.refreshToken});
 
-  factory RefreshTokenRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$RefreshTokenRequestFromJson(json);
+
+  final String refreshToken;
   Map<String, dynamic> toJson() => _$RefreshTokenRequestToJson(this);
 }

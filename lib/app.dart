@@ -1,16 +1,15 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/l10n/app_localizations.dart';
 
 import 'features/setting/presentation/controller/locale_cubit.dart';
-import 'features/setting/presentation/controller/locale_state.dart';
 import 'features/setting/presentation/controller/theme_cubit.dart';
 
 class MyApp extends StatelessWidget {
+  const new({super.key, required this.router});
   final GoRouter router;
-  const MyApp({super.key, required this.router});
 
   // Built once instead of on every rebuild.
   static final ThemeData _lightTheme = _buildTheme(Brightness.light);
@@ -86,13 +85,17 @@ class MyApp extends StatelessWidget {
           buildWhen: (previous, current) => previous.locale != current.locale,
           builder: (context, localeState) {
             return MaterialApp.router(
-              title: 'Smart Translator',
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context)!.appTitle,
               debugShowCheckedModeBanner: false,
               theme: _lightTheme,
               darkTheme: _darkTheme,
               themeMode: themeState.themeMode,
               locale: localeState.locale,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
               supportedLocales: AppLocalizations.supportedLocales,
               themeAnimationDuration: Duration.zero,
               routerConfig: router,

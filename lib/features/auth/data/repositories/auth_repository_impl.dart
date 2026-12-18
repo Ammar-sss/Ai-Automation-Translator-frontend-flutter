@@ -12,15 +12,15 @@ import 'package:smart_translator_test/features/auth/data/models/verify_code_requ
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  final AuthRemoteDataSource authRemoteDataSource;
-  final AuthLocalDataSource localDataSource;
-  final SecureStorageService storageService;
-
-  AuthRepositoryImpl({
+  new({
     required this.authRemoteDataSource,
     required this.storageService,
     AuthLocalDataSource? localDataSource,
   }) : localDataSource = localDataSource ?? AuthLocalDataSourceImpl();
+
+  final AuthRemoteDataSource authRemoteDataSource;
+  final AuthLocalDataSource localDataSource;
+  final SecureStorageService storageService;
 
   @override
   Future<LoginResponse> login(LoginRequest loginRequest) async {

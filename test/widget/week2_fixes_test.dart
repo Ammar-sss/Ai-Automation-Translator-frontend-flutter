@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
-import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
+import 'localized_test_app.dart';
 
 class _FakeUserRepository implements UserRepository {
   bool shouldFail = false;
@@ -90,7 +91,7 @@ void main() {
 
   group('EditProfileSheet Tests', () {
     testWidgets('calls UserCubit.updateProfile and updates state on save', (
-      WidgetTester tester,
+      tester,
     ) async {
       final repo = _FakeUserRepository();
       final userCubit = UserCubit(userRepository: repo);
@@ -99,7 +100,7 @@ void main() {
 
       bool? result;
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: BlocProvider<UserCubit>.value(
             value: userCubit,
             child: Scaffold(
@@ -135,7 +136,7 @@ void main() {
     });
 
     testWidgets('shows inline error and keeps sheet open when update fails', (
-      WidgetTester tester,
+      tester,
     ) async {
       final repo = _FakeUserRepository()..shouldFail = true;
       final userCubit = UserCubit(userRepository: repo);
@@ -143,7 +144,7 @@ void main() {
       addTearDown(userCubit.close);
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: BlocProvider<UserCubit>.value(
             value: userCubit,
             child: const Scaffold(
@@ -165,7 +166,7 @@ void main() {
   group('PracticePage Local Terms Accuracy Tests', () {
     testWidgets(
       'counts all mastered local terms with id: 0 without colliding',
-      (WidgetTester tester) async {
+      (tester) async {
         tester.view.physicalSize = const Size(1200, 1600);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() {
@@ -179,7 +180,7 @@ void main() {
             termWord: 'alpha',
             sourceLanguage: 'ENGLISH',
             targetLanguage: 'ARABIC',
-            termDefinitions: {TermDefinition(id: 0, definition: 'First')},
+            termDefinitions: {const TermDefinition(id: 0, definition: 'First')},
             termExamples: {},
             exampleDefinitions: {},
           ),
@@ -188,14 +189,14 @@ void main() {
             termWord: 'beta',
             sourceLanguage: 'ENGLISH',
             targetLanguage: 'ARABIC',
-            termDefinitions: {TermDefinition(id: 0, definition: 'Second')},
+            termDefinitions: {const TermDefinition(id: 0, definition: 'Second')},
             termExamples: {},
             exampleDefinitions: {},
           ),
         ];
 
         await tester.pumpWidget(
-          MaterialApp(home: PracticePage(initialTerms: localTerms)),
+          LocalizedTestApp(home: PracticePage(initialTerms: localTerms)),
         );
         await tester.pumpAndSettle();
 
@@ -205,8 +206,9 @@ void main() {
         await tester.tap(find.byIcon(Icons.check_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('2 of 2 terms mastered'), findsOneWidget);
-        expect(find.text('100% score'), findsOneWidget);
+        expect(find.text('2'), findsWidgets);
+        expect(find.text('Mastered'), findsOneWidget);
+        expect(find.text('100%'), findsOneWidget);
         expect(find.text('19 consecutive days learned'), findsNothing);
       },
     );

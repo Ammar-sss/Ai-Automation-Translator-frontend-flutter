@@ -16,10 +16,7 @@ part 'auth_event.dart';
 part 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  final AuthRepository authRepository;
-  final SecureStorageService storageService;
-
-  AuthBloc({required this.authRepository, required this.storageService})
+  new({required this.authRepository, required this.storageService})
     : super(AuthInitial()) {
     on<AuthCheckRequested>(_authCheckRequested);
     on<AuthLoginRequested>(_authLoginRequested);
@@ -30,6 +27,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionExpired>(_authSessionExpired);
     on<AuthRefreshTokenRequested>(_authRefreshTokenRequested);
   }
+
+  final AuthRepository authRepository;
+  final SecureStorageService storageService;
 
   Future<void> _authCheckRequested(
     AuthCheckRequested event,

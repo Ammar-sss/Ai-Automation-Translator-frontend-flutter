@@ -1,8 +1,7 @@
-// ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'network_cubit.dart';
@@ -12,29 +11,28 @@ part 'server_health_state.dart';
 
 class ServerHealthCubit extends Cubit<ServerHealthState>
     with WidgetsBindingObserver {
-  final ServerHealthService _service;
-  final NetworkCubit? _networkCubit;
-  StreamSubscription? _networkSubscription;
-  CancelToken? _cancelToken;
-  Timer? _timer;
-
-  /// Automatically check server health every 3 minutes.
-  static const _checkInterval = Duration(minutes: 3);
-
-  ServerHealthCubit({
-    required ServerHealthService service,
-    NetworkCubit? networkCubit,
-  }) : _service = service,
-       _networkCubit = networkCubit,
-       super(ServerWakingUp()) {
+  new({
+    required this.service,
+    this.networkCubit,
+  })  : super(ServerWakingUp()) {
     WidgetsBinding.instance.addObserver(this);
     _listenToNetwork();
     _startHealthTimer();
     wakeServer(force: true);
   }
 
+  final ServerHealthService service;
+  final NetworkCubit? networkCubit;
+
+  StreamSubscription<NetworkState>? _networkSubscription;
+  CancelToken? _cancelToken;
+  Timer? _timer;
+
+  /// Automatically check server health every 3 minutes.
+  static const _checkInterval = Duration(minutes: 3);
+
   void _listenToNetwork() {
-    final cubit = _networkCubit;
+    final cubit = networkCubit;
     if (cubit == null) return;
     _networkSubscription = cubit.stream.listen((networkState) {
       if (networkState is NetworkConnected) {
@@ -76,7 +74,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
       emit(ServerWakingUp());
     }
 
-    final isAlive = await _service.isServerAlive(cancelToken: _cancelToken);
+    final isAlive = await service.isServerAlive(cancelToken: _cancelToken);
 
     if (_cancelToken?.isCancelled ?? false) return;
 

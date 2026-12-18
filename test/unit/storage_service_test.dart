@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {

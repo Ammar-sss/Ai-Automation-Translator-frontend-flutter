@@ -18,9 +18,9 @@ abstract class AuthRemoteDataSource {
 }
 
 class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
-  final AuthApiService _apiService;
+  new({required this._apiService});
 
-  AuthRemoteDataSourceImpl({required this._apiService});
+  final AuthApiService _apiService;
 
   @override
   Future<LoginResponse> login(LoginRequest loginRequest) async {

@@ -14,7 +14,7 @@ part 'auth_api_service.g.dart';
 
 @RestApi()
 abstract class AuthApiService {
-  factory AuthApiService(Dio dio, {String baseUrl}) = _AuthApiService;
+  factory(Dio dio, {String baseUrl}) = _AuthApiService;
 
   @POST(ApiEndpoint.login)
   Future<ApiResponse<LoginResponse>> login(@Body() LoginRequest loginRequest);

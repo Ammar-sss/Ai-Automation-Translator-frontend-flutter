@@ -1,14 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/icon_badge.dart';
+import 'icon_badge.dart';
 
 class SettingSwitch extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const SettingSwitch({
+  const new({
     super.key,
     required this.icon,
     required this.title,
@@ -16,6 +10,12 @@ class SettingSwitch extends StatelessWidget {
     required this.value,
     required this.onChanged,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {

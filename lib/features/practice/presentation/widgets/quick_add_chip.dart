@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 class QuickAddChip extends StatelessWidget {
+  const new({super.key, required this.label, required this.onTap});
+
   final String label;
   final VoidCallback onTap;
-
-  const QuickAddChip({super.key, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

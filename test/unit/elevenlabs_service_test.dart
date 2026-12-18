@@ -47,7 +47,7 @@ void main() {
   setUp(() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+        .setMockMethodCallHandler(channel, (methodCall) async {
           if (methodCall.method == 'getApplicationSupportDirectory') {
             final tempDir = Directory.systemTemp.createTempSync('tts_test_');
             return tempDir.path;
@@ -81,7 +81,7 @@ void main() {
         equals('Bearer test_token'),
       );
 
-      final Map<String, dynamic> data = interceptor.lastData;
+      final data = Map<String, dynamic>.from(interceptor.lastData as Map);
       expect(data['text'], equals('Hello world'));
       expect(data['language'], equals('ENGLISH'));
     });

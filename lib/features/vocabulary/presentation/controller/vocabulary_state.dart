@@ -2,14 +2,7 @@ part of 'vocabulary_cubit.dart';
 
 @immutable
 sealed class VocabularyState {
-  final List<Term> terms;
-  final bool isSaving;
-  final bool isLoading;
-  final Term? savedTerm;
-  final Term? detailTerm;
-  final String? message;
-
-  const VocabularyState({
+  const new({
     this.terms = const [],
     this.isSaving = false,
     this.isLoading = false,
@@ -17,22 +10,29 @@ sealed class VocabularyState {
     this.detailTerm,
     this.message,
   });
+
+  final List<Term> terms;
+  final bool isSaving;
+  final bool isLoading;
+  final Term? savedTerm;
+  final Term? detailTerm;
+  final String? message;
 }
 
 final class VocabularyInitial extends VocabularyState {
-  const VocabularyInitial();
+  const new();
 }
 
 final class VocabularyLoading extends VocabularyState {
-  const VocabularyLoading({super.terms = const []}) : super(isLoading: true);
+  const new({super.terms = const []}) : super(isLoading: true);
 }
 
 final class VocabularySaving extends VocabularyState {
-  const VocabularySaving({super.terms = const []}) : super(isSaving: true);
+  const new({super.terms = const []}) : super(isSaving: true);
 }
 
 final class VocabularyLoaded extends VocabularyState {
-  const VocabularyLoaded({
+  const new({
     required super.terms,
     super.isSaving,
     super.isLoading,
@@ -43,18 +43,18 @@ final class VocabularyLoaded extends VocabularyState {
 }
 
 final class TermDetailLoaded extends VocabularyState {
-  final Term term;
-  const TermDetailLoaded({super.terms = const [], required this.term})
+  const new({super.terms = const [], required this.term})
     : super(detailTerm: term);
+  final Term term;
 }
 
 final class TermSavedSuccess extends VocabularyState {
-  final Term term;
-  const TermSavedSuccess({super.terms = const [], required this.term})
+  const new({super.terms = const [], required this.term})
     : super(savedTerm: term);
+  final Term term;
 }
 
 final class VocabularyFailure extends VocabularyState {
-  const VocabularyFailure({super.terms = const [], required String message})
+  const new({super.terms = const [], required String message})
     : super(message: message);
 }

@@ -62,9 +62,9 @@ class TermFolders extends Table {
 
 @DriftDatabase(tables: [Folders, Terms, TermFolders])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase({QueryExecutor? executor}) : super(executor ?? _openConnection());
+  new({QueryExecutor? executor}) : super(executor ?? _openConnection());
 
-  AppDatabase._() : super(_openConnection());
+  new _() : super(_openConnection());
 
   /// Singleton instance
   static final AppDatabase instance = AppDatabase._();
@@ -214,7 +214,7 @@ class AppDatabase extends _$AppDatabase {
   }) {
     final source = _normalizeLang(sourceLanguage);
     final target = _normalizeLang(targetLanguage);
-    Expression<bool> where = t.termWord.equals(cleanWord);
+    var where = t.termWord.equals(cleanWord);
     where = source != null
         ? where & t.sourceLanguage.equals(source)
         : where & (t.sourceLanguage.isNull() | t.sourceLanguage.equals(''));
@@ -361,7 +361,7 @@ class AppDatabase extends _$AppDatabase {
         .join([innerJoin(terms, terms.id.equalsExp(termFolders.termId))]);
 
     final cleanWord = termWord.trim().toLowerCase();
-    Expression<bool> where = terms.termWord.equals(cleanWord);
+    var where = terms.termWord.equals(cleanWord);
 
     if (sourceLanguage != null && sourceLanguage.isNotEmpty) {
       where = where & terms.sourceLanguage.equals(sourceLanguage);
@@ -440,7 +440,7 @@ class AppDatabase extends _$AppDatabase {
       innerJoin(terms, terms.id.equalsExp(termFolders.termId)),
     ]);
 
-    Expression<bool> where = terms.termWord.equals(termWord.toLowerCase());
+    var where = terms.termWord.equals(termWord.toLowerCase());
 
     if (sourceLanguage != null && sourceLanguage.isNotEmpty) {
       where = where & terms.sourceLanguage.equals(sourceLanguage);
@@ -470,7 +470,7 @@ class AppDatabase extends _$AppDatabase {
     final cleanWord = term.termWord.trim().toLowerCase();
     final normSource = _normalizeLang(term.sourceLanguage);
     final normTarget = _normalizeLang(term.targetLanguage);
-    await (update(terms)..where(
+    final updatedCount = await (update(terms)..where(
           (t) => _termPairWhere(
             t,
             cleanWord,
@@ -485,32 +485,25 @@ class AppDatabase extends _$AppDatabase {
             targetLanguage: Value(normTarget),
           ),
         );
+
+    if (updatedCount == 0) {
+      await into(terms).insert(
+        TermsCompanion.insert(
+          termWord: cleanWord,
+          sourceLanguage: Value(normSource),
+          targetLanguage: Value(normTarget),
+          termData: jsonEncode(term.toJson()),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+    }
   }
 
   /// Updates multiple [models.Term] data items in a single transaction.
   Future<void> updateTerms(List<models.Term> termList) async {
     await transaction(() async {
       for (final term in termList) {
-        if (term.id > 0) {
-          final cleanWord = term.termWord.trim().toLowerCase();
-          final normSource = _normalizeLang(term.sourceLanguage);
-          final normTarget = _normalizeLang(term.targetLanguage);
-          await (update(terms)..where(
-                (t) => _termPairWhere(
-                  t,
-                  cleanWord,
-                  sourceLanguage: normSource,
-                  targetLanguage: normTarget,
-                ),
-              ))
-              .write(
-                TermsCompanion(
-                  termData: Value(jsonEncode(term.toJson())),
-                  sourceLanguage: Value(normSource),
-                  targetLanguage: Value(normTarget),
-                ),
-              );
-        }
+        await updateTerm(term);
       }
     });
   }
@@ -527,15 +520,17 @@ class AppDatabase extends _$AppDatabase {
     await transaction(() async {
       int? effectiveTermId;
 
-      if (termWord != null && termWord.isNotEmpty) {
+      if (termWord != null && termWord.trim().isNotEmpty) {
+        final normSource = _normalizeLang(sourceLanguage);
+        final normTarget = _normalizeLang(targetLanguage);
         final query = select(terms)
           ..where((t) => t.termWord.equals(termWord.trim().toLowerCase()));
 
-        if (sourceLanguage != null && sourceLanguage.isNotEmpty) {
-          query.where((t) => t.sourceLanguage.equals(sourceLanguage));
+        if (normSource != null && normSource.isNotEmpty) {
+          query.where((t) => t.sourceLanguage.equals(normSource));
         }
-        if (targetLanguage != null && targetLanguage.isNotEmpty) {
-          query.where((t) => t.targetLanguage.equals(targetLanguage));
+        if (normTarget != null && normTarget.isNotEmpty) {
+          query.where((t) => t.targetLanguage.equals(normTarget));
         }
 
         final rows = await query.get();
@@ -554,11 +549,11 @@ class AppDatabase extends _$AppDatabase {
               break;
             }
           }
-          effectiveTermId ??= rows.first.id;
         }
+        if (effectiveTermId == null) return;
+      } else {
+        effectiveTermId = termId > 0 ? termId : null;
       }
-
-      effectiveTermId ??= (termId > 0 ? termId : null);
       if (effectiveTermId == null) return;
 
       // Remove the link
@@ -595,6 +590,26 @@ class AppDatabase extends _$AppDatabase {
       await (delete(termFolders)..where((t) => t.termId.equals(termId))).go();
       await (delete(terms)..where((t) => t.id.equals(termId))).go();
     });
+  }
+
+  /// Deletes a term by word and languages.
+  Future<void> deleteTermByWordAndLang(String word, String? sourceLanguage, String? targetLanguage) async {
+    final cleanWord = word.trim().toLowerCase();
+    final normSource = _normalizeLang(sourceLanguage);
+    final normTarget = _normalizeLang(targetLanguage);
+
+    final query = select(terms)..where(
+      (t) => _termPairWhere(
+        t,
+        cleanWord,
+        sourceLanguage: normSource,
+        targetLanguage: normTarget,
+      ),
+    );
+    final row = await query.getSingleOrNull();
+    if (row != null) {
+      await deleteTermCompletely(row.id);
+    }
   }
 
   /// Resets a term's cloud sync ID to 0 when deleted from synced vocabulary,
@@ -663,7 +678,8 @@ class AppDatabase extends _$AppDatabase {
     final countExp = terms.id.count();
     final query = selectOnly(terms)..addColumns([countExp]);
     final result = await query.getSingle();
-    return result.read(countExp) ?? 0;
+    final count = result.read(countExp) ?? 0;
+    return count;
   }
 
   /// Returns the word of the day using a stable index based on day of month.

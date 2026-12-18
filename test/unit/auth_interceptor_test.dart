@@ -5,15 +5,15 @@ import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/network/auth_interceptor.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
-class MockDio extends Mock implements Dio {}
+class MockDio extends Mock implements Dio;
 
-class MockSecureStorageService extends Mock implements SecureStorageService {}
+class MockSecureStorageService extends Mock implements SecureStorageService;
 
 class MockRequestInterceptorHandler extends Mock
-    implements RequestInterceptorHandler {}
+    implements RequestInterceptorHandler;
 
 class MockErrorInterceptorHandler extends Mock
-    implements ErrorInterceptorHandler {}
+    implements ErrorInterceptorHandler;
 
 void main() {
   late MockDio mockDio;
@@ -67,6 +67,22 @@ void main() {
   });
 
   group('onError 401 refresh handling', () {
+    test('does not expire the session for a rejected login', () async {
+      final requestOptions = RequestOptions(path: ApiEndpoint.login);
+      final dioException = DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      );
+      final handler = MockErrorInterceptorHandler();
+
+      interceptor.onError(dioException, handler);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(unauthenticatedCalled, isFalse);
+      verifyNever(() => mockStorage.clearToken());
+      verify(() => handler.next(dioException)).called(1);
+    });
+
     test('triggers onUnauthenticated and clears token when 401 on /refresh endpoint', () async {
       final requestOptions = RequestOptions(path: ApiEndpoint.refresh);
       final dioException = DioException(

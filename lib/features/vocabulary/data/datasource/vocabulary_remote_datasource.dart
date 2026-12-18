@@ -8,9 +8,18 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
 
 part 'vocabulary_remote_datasource.g.dart';
 
+List<Term> parseVocabularyTerms(Object? json) {
+  final termsJson = json is Map ? json['content'] : json;
+  if (termsJson is! List) return const [];
+
+  return termsJson
+      .map((termJson) => Term.fromJson(termJson as Map<String, dynamic>))
+      .toList();
+}
+
 @RestApi()
 abstract class VocabularyRemoteDatasource {
-  factory VocabularyRemoteDatasource(Dio dio, {String baseUrl}) =
+  factory(Dio dio, {String baseUrl}) =
       _VocabularyRemoteDatasource;
 
   @POST(ApiEndpoint.confirmTermSave)
@@ -19,11 +28,11 @@ abstract class VocabularyRemoteDatasource {
   );
 
   @GET(ApiEndpoint.getTermById)
-  Future<ApiResponse<Term>> getTermById(@Path("id") int id);
+  Future<ApiResponse<Term>> getTermById(@Path('id') int id);
 
   @GET(ApiEndpoint.getAllTerms)
   Future<ApiResponse<List<Term>>> getAllTerms();
 
   @DELETE(ApiEndpoint.deleteTermById)
-  Future<ApiResponse<void>> deleteTermById(@Path("id") int id);
+  Future<ApiResponse<void>> deleteTermById(@Path('id') int id);
 }

@@ -1,17 +1,18 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/language_bar.dart';
+import 'localized_test_app.dart';
 
 void main() {
   group('LanguageBar Tests', () {
     testWidgets('LanguageBar renders with source and target languages', (
-      WidgetTester tester,
+      tester,
     ) async {
-      int swapCount = 0;
+      var swapCount = 0;
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: LanguageBar(
               source: TranslationLanguage.english,
@@ -40,11 +41,11 @@ void main() {
 
     testWidgets(
       'LanguageBar calls onSourceChanged when source dropdown changes',
-      (WidgetTester tester) async {
+      (tester) async {
         TranslationLanguage? selectedSource;
 
         await tester.pumpWidget(
-          MaterialApp(
+          LocalizedTestApp(
             home: Scaffold(
               body: LanguageBar(
                 source: TranslationLanguage.english,
@@ -73,11 +74,11 @@ void main() {
 
     testWidgets(
       'LanguageBar calls onTargetChanged when target dropdown changes',
-      (WidgetTester tester) async {
+      (tester) async {
         TranslationLanguage? selectedTarget;
 
         await tester.pumpWidget(
-          MaterialApp(
+          LocalizedTestApp(
             home: Scaffold(
               body: LanguageBar(
                 source: TranslationLanguage.english,
@@ -103,12 +104,12 @@ void main() {
     );
 
     testWidgets('LanguageBar calls onSwap when swap button tapped', (
-      WidgetTester tester,
+      tester,
     ) async {
-      int swapCount = 0;
+      var swapCount = 0;
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: LanguageBar(
               source: TranslationLanguage.english,
@@ -129,10 +130,10 @@ void main() {
     });
 
     testWidgets('LanguageBar displays all available languages in dropdown', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: LanguageBar(
               source: TranslationLanguage.english,
@@ -162,10 +163,10 @@ void main() {
     });
 
     testWidgets('LanguageBar shows selected language with primary color', (
-      WidgetTester tester,
+      tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: LanguageBar(
               source: TranslationLanguage.english,

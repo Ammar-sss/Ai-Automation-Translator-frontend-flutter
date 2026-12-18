@@ -1,15 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/pill.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/speak_button.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class PracticeCardFront extends StatelessWidget {
-  final Term term;
-  final bool isPlayingAudio;
-  final VoidCallback onSpeakPressed;
-  final VoidCallback? onTap;
-
-  const PracticeCardFront({
+  const new({
     super.key,
     required this.term,
     required this.isPlayingAudio,
@@ -17,15 +13,21 @@ class PracticeCardFront extends StatelessWidget {
     this.onTap,
   });
 
+  final Term term;
+  final bool isPlayingAudio;
+  final VoidCallback onSpeakPressed;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     final languageLabel =
         (term.targetLanguage != null && term.targetLanguage!.isNotEmpty)
         ? term.targetLanguage!.toUpperCase()
-        : 'VOCABULARY';
+        : l10n.vocabulary;
     final sourceLabel =
         (term.sourceLanguage != null && term.sourceLanguage!.isNotEmpty)
         ? term.sourceLanguage!.toUpperCase()
@@ -36,7 +38,6 @@ class PracticeCardFront extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight < 430;
-          final avatarSize = compact ? 64.0 : 88.0;
 
           return Container(
             width: double.infinity,
@@ -68,10 +69,6 @@ class PracticeCardFront extends StatelessWidget {
                         children: [
                           Pill(
                             color: scheme.surfaceContainerHigh,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
                             child: Text(
                               languageLabel,
                               style: TextStyle(
@@ -111,43 +108,6 @@ class PracticeCardFront extends StatelessWidget {
                 ),
 
                 const Spacer(),
-
-                Center(
-                  child: Container(
-                    width: avatarSize,
-                    height: avatarSize,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.35),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.primary.withValues(alpha: 0.12),
-                          blurRadius: 18,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: scheme.primaryContainer.withValues(alpha: 0.4),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.translate_rounded,
-                          size: avatarSize * 0.45,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                SizedBox(height: compact ? 14 : 22),
 
                 Text(
                   term.termWord,
@@ -194,57 +154,7 @@ class PracticeCardFront extends StatelessWidget {
                   ),
                 ),
 
-                if (sourceLabel != null && !compact) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'Translate from $sourceLabel to $languageLabel',
-                      textAlign: TextAlign.center,
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-
                 const Spacer(),
-
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(100),
-                      border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.touch_app_rounded,
-                          size: 15,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Tap anywhere to flip definition',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           );

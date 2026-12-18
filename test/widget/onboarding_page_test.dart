@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'localized_test_app.dart';
 
 void main() {
   testWidgets('OnboardingPage renders and navigates pages correctly', (
-    WidgetTester tester,
+    tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -13,7 +14,9 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    await tester.pumpWidget(const MaterialApp(home: OnboardingPage()));
+    await tester.pumpWidget(
+      const LocalizedTestApp(home: OnboardingPage()),
+    );
 
     // Verify first onboarding page content
     expect(find.text('Instant Translation'), findsOneWidget);

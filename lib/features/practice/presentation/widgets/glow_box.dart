@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 class GlowBox extends StatelessWidget {
-  final Color color;
-  final double radius;
-  final Widget child;
-
-  const GlowBox({
+  const new({
     super.key,
     required this.color,
     required this.radius,
     required this.child,
   });
+
+  final Color color;
+  final double radius;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {

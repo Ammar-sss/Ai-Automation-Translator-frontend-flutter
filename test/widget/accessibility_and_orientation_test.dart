@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
@@ -8,9 +8,9 @@ import 'package:smart_translator_test/features/setting/presentation/controller/t
 import 'package:smart_translator_test/features/setting/presentation/pages/setting_page.dart';
 import 'package:smart_translator_test/l10n/app_localizations.dart';
 
-class MockSecureStorageService extends Mock implements SecureStorageService {}
+class MockSecureStorageService extends Mock implements SecureStorageService;
 
-class MockThemeCubit extends Mock implements ThemeCubit {}
+class MockThemeCubit extends Mock implements ThemeCubit;
 
 void main() {
   late MockSecureStorageService mockStorage;
@@ -20,13 +20,14 @@ void main() {
   setUp(() {
     mockStorage = MockSecureStorageService();
     mockThemeCubit = MockThemeCubit();
-    localeCubit = LocaleCubit(storageService: mockStorage);
 
     when(() => mockThemeCubit.stream).thenAnswer((_) => const Stream.empty());
     when(() => mockThemeCubit.state)
         .thenReturn(const ThemeLoaded(themeMode: ThemeMode.light));
     when(() => mockStorage.getLocale()).thenAnswer((_) async => 'en');
     when(() => mockStorage.saveLocale(any())).thenAnswer((_) async {});
+
+    localeCubit = LocaleCubit(storageService: mockStorage);
   });
 
   testWidgets(
@@ -45,9 +46,9 @@ void main() {
               BlocProvider<ThemeCubit>.value(value: mockThemeCubit),
               BlocProvider<LocaleCubit>.value(value: localeCubit),
             ],
-            child: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
-              child: const SettingPage(),
+            child: const MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(1.5)),
+              child: SettingPage(),
             ),
           ),
         ),
@@ -69,12 +70,12 @@ void main() {
               BlocProvider<ThemeCubit>.value(value: mockThemeCubit),
               BlocProvider<LocaleCubit>.value(value: localeCubit),
             ],
-            child: MediaQuery(
-              data: const MediaQueryData(
+            child: const MediaQuery(
+              data: MediaQueryData(
                 size: Size(960, 540),
-                textScaler: TextScaler.linear(2.0),
+                textScaler: TextScaler.linear(2),
               ),
-              child: const SettingPage(),
+              child: SettingPage(),
             ),
           ),
         ),

@@ -8,14 +8,14 @@ import 'package:smart_translator_test/core/error/app_observability.dart';
 part 'network_state.dart';
 
 class NetworkCubit extends Cubit<NetworkState> {
-  final Connectivity _connectivity;
-  StreamSubscription<List<ConnectivityResult>>? _subscription;
-
-  NetworkCubit({Connectivity? connectivity})
+  new({Connectivity? connectivity})
     : _connectivity = connectivity ?? Connectivity(),
       super(const NetworkInitial()) {
     _initConnectivity();
   }
+
+  final Connectivity _connectivity;
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
 
   bool get isConnected => state.isConnected;
 

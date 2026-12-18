@@ -6,9 +6,9 @@ import 'package:smart_translator_test/features/translate/data/models/translate_r
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 
 class TranslateRepositoryImpl implements TranslateRepository {
-  final TranslateRemoteDataSource _translateRemoteDataSource;
+  new({required this._translateRemoteDataSource});
 
-  TranslateRepositoryImpl({required this._translateRemoteDataSource});
+  final TranslateRemoteDataSource _translateRemoteDataSource;
 
   @override
   Future<ApiResponse<AiResponse>> translate(

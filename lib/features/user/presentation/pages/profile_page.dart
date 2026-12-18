@@ -1,22 +1,23 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
+import 'package:smart_translator_test/core/widgets/setting_group.dart';
+import 'package:smart_translator_test/core/widgets/setting_switch.dart';
+import 'package:smart_translator_test/core/widgets/setting_tile.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/profile_header.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_group.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_switch.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_title.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 import '../../../setting/presentation/controller/theme_cubit.dart';
 import '../controller/user_cubit.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const new({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -46,9 +47,9 @@ class _ProfilePageState extends State<ProfilePage> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('Profile updated'),
+            content: Text(context.l10n.profileUpdated),
           ),
         );
     }
@@ -57,51 +58,50 @@ class _ProfilePageState extends State<ProfilePage> {
   void _showHelp() {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.help_outline_rounded),
-        title: const Text('Help & support'),
-        content: const Text(
-          'For assistance, contact support@smarttranslator.com or check the FAQ.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        return AlertDialog(
+          icon: const Icon(Icons.help_outline_rounded),
+          title: Text(l10n.helpAndSupport),
+          content: Text(l10n.helpSupportMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.ok),
+            ),
+          ],
+        );
+      },
     );
   }
 
   void _showPrivacy() {
+    final l10n = context.l10n;
     showAboutDialog(
       context: context,
-      applicationName: 'Smart Translator',
+      applicationName: l10n.appTitle,
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.translate_rounded, size: 48),
-      children: const [
-        Text(
-          'Your privacy is important to us. All translations are securely processed.',
-        ),
+      children: [
+        Text(l10n.privacyPolicyMessage),
       ],
     );
   }
 
   void _confirmLogout() {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           icon: Icon(Icons.logout_rounded, color: scheme.error),
-          title: const Text('Log out?'),
-          content: const Text(
-            'You’ll need to sign in again to use Smart Translator.',
-          ),
+          title: Text(l10n.logOutTitle),
+          content: Text(l10n.logOutMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -112,7 +112,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Navigator.pop(dialogContext);
                 context.read<AuthBloc>().add(AuthLogoutRequested());
               },
-              child: const Text('Log out'),
+              child: Text(l10n.logOut),
             ),
           ],
         );
@@ -121,20 +121,19 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _confirmDeleteAccount() {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
-          title: const Text('Delete Account?'),
-          content: const Text(
-            'This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.',
-          ),
+          title: Text(l10n.deleteAccountTitle),
+          content: Text(l10n.deleteAccountMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -148,7 +147,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   context.read<AuthBloc>().add(AuthSessionExpired());
                 }
               },
-              child: const Text('Delete Account'),
+              child: Text(l10n.deleteAccount),
             ),
           ],
         );
@@ -161,25 +160,26 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Profile',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        title: Text(
+          l10n.profile,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         scrolledUnderElevation: 0,
         actions: [
           IconButton(
-            tooltip: 'Notifications',
+            tooltip: l10n.notifications,
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () {
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     behavior: SnackBarBehavior.floating,
-                    content: Text('No new notifications'),
+                    content: Text(l10n.noNewNotifications),
                   ),
                 );
             },
@@ -193,7 +193,8 @@ class _ProfilePageState extends State<ProfilePage> {
               userState is UserLoading || userState is UserInitial;
           final user = userState is UserLoaded ? userState.user : null;
           final username =
-              user?.username ?? (isUserLoading ? 'Loading Username' : 'User');
+              user?.username ??
+              (isUserLoading ? l10n.loadingUsername : l10n.userFallback);
           final email =
               user?.email ?? (isUserLoading ? 'user@placeholder.com' : '');
           final isEnabled = user?.enabled ?? true;
@@ -206,8 +207,8 @@ class _ProfilePageState extends State<ProfilePage> {
               final isLoading = isUserLoading || isVocabLoading;
 
               final termsCount = vocabState is VocabularyLoaded
-                  ? '${vocabState.terms.length} terms'
-                  : (isVocabLoading ? '--- terms' : '0 terms');
+                  ? l10n.termCount(vocabState.terms.length)
+                  : (isVocabLoading ? '---' : l10n.termCount(0));
 
               return RefreshIndicator(
                 onRefresh: () {
@@ -244,11 +245,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 28),
 
                           SettingsGroup(
-                            title: 'Preferences',
+                            title: l10n.preferences,
                             children: [
                               SettingTile(
                                 icon: Icons.bookmark_outline_rounded,
-                                title: 'Number of terms',
+                                title: l10n.numberOfTerms,
                                 subtitle: termsCount,
                                 onTap: () {
                                   context.go(AppRoutes.vocabulary);
@@ -260,8 +261,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                 builder: (context, isDark) {
                                   return SettingSwitch(
                                     icon: Icons.dark_mode_outlined,
-                                    title: 'Dark theme',
-                                    subtitle: 'Switch between light and dark',
+                                    title: l10n.darkTheme,
+                                    subtitle: l10n.darkThemeSubtitle,
                                     value: isDark,
                                     onChanged: (v) => context
                                         .read<ThemeCubit>()
@@ -274,18 +275,18 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 20),
 
                           SettingsGroup(
-                            title: 'Support',
+                            title: l10n.support,
                             children: [
                               SettingTile(
                                 icon: Icons.help_outline_rounded,
-                                title: 'Help & support',
-                                subtitle: 'FAQ and contact',
+                                title: l10n.helpAndSupport,
+                                subtitle: l10n.faqAndContact,
                                 onTap: _showHelp,
                               ),
                               SettingTile(
                                 icon: Icons.privacy_tip_outlined,
-                                title: 'Privacy policy',
-                                subtitle: 'Terms and privacy',
+                                title: l10n.privacyPolicy,
+                                subtitle: l10n.termsAndPrivacy,
                                 onTap: _showPrivacy,
                               ),
                             ],
@@ -307,7 +308,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 color: scheme.error,
                               ),
                               title: Text(
-                                'Log out',
+                                l10n.logOut,
                                 style: TextStyle(
                                   color: scheme.error,
                                   fontWeight: FontWeight.w700,
@@ -332,15 +333,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                 color: scheme.error,
                               ),
                               title: Text(
-                                'Delete Account',
+                                l10n.deleteAccount,
                                 style: TextStyle(
                                   color: scheme.error,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              subtitle: const Text(
-                                'Permanently delete account and all data',
-                                style: TextStyle(fontSize: 12),
+                              subtitle: Text(
+                                l10n.deleteAccountSubtitle,
+                                style: const TextStyle(fontSize: 12),
                               ),
                               onTap: _confirmDeleteAccount,
                             ),

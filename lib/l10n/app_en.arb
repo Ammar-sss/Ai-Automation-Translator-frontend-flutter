@@ -10,5 +10,467 @@
   "spanish": "Spanish",
   "french": "French",
   "german": "German",
-  "chinese": "Chinese"
+  "chinese": "Chinese",
+  "arabic": "Arabic",
+  "translateWithAi": "Translate with AI",
+  "translateWithAiSubtitle": "Get instant definitions and organize into folders.",
+  "start": "Start",
+  "wordOfTheDay": "WORD OF THE DAY",
+  "translate": "Translate",
+  "folders": "Folders",
+  "organize": "Organize",
+  "synced": "Synced",
+  "cloud": "Cloud",
+  "recentWords": "Recent Words",
+  "cloudSynced": "Cloud Synced",
+  "viewAll": "View all",
+  "noFoldersYet": "No folders yet.",
+  "termCount": "{count, plural, =1{1 term} other{{count} terms}}",
+  "@termCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "latestCount": "{count} latest",
+  "@latestCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noSavedWordsYet": "No saved words yet.",
+  "onboardingTitle1": "Instant Translation",
+  "onboardingDesc1": "Translate text, voice, and documents across multiple languages instantly and accurately.",
+  "onboardingTitle2": "Smart Vocabulary",
+  "onboardingDesc2": "Save words, create flashcards, and expand your vocabulary effectively with smart tools.",
+  "onboardingTitle3": "Learn & Connect",
+  "onboardingDesc3": "Communicate seamlessly anywhere in the world and master new languages with ease.",
+  "skip": "Skip",
+  "next": "Next",
+  "getStarted": "Get Started",
+  "audioSynthesisUnavailable": "Audio synthesis unavailable",
+  "failedToPlayAudio": "Failed to play audio",
+  "quitSessionTitle": "Quit this session?",
+  "quitSessionContent": "Your progress in this session won’t be saved.",
+  "keepPracticing": "Keep practicing",
+  "quitSessionAction": "Quit session",
+  "practice": "Practice",
+  "loadingCards": "Loading cards",
+  "couldNotLoadCardsTitle": "Couldn’t load your cards",
+  "couldNotLoadCardsMessage": "Check your connection and try again.",
+  "tryAgain": "Try again",
+  "noCardsToPracticeTitle": "No cards to practice yet",
+  "noCardsToPracticeMessage": "Save words to a folder and they’ll show up here as flashcards.",
+  "openVocabulary": "Open vocabulary",
+  "sessionSummary": "Session summary",
+  "exitSession": "Exit session",
+  "revealed": "REVEALED",
+  "definition": "DEFINITION",
+  "meaning": "MEANING",
+  "noDefinitionRecorded": "No definition recorded",
+  "other": "OTHER",
+  "example": "EXAMPLE",
+  "vocabulary": "VOCABULARY",
+  "again": "Again",
+  "gotIt": "Got it",
+  "againUpper": "AGAIN",
+  "gotItUpper": "GOT IT",
+  "levelLabel": "Level {level}",
+  "@levelLabel": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
+  "close": "Close",
+  "cardProgress": "Card {current} of {total}",
+  "@cardProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "strongSession": "Strong session",
+  "cardsInTime": "{cardsCount, plural, =1{1 card} other{{cardsCount} cards}} in {time}",
+  "@cardsInTime": {
+    "placeholders": {
+      "cardsCount": { "type": "int" },
+      "time": { "type": "String" }
+    }
+  },
+  "mastered": "Mastered",
+  "toReview": "To review",
+  "trickyTerms": "Tricky terms",
+  "accuracySemantics": "Accuracy {accuracy} percent",
+  "@accuracySemantics": {
+    "placeholders": {
+      "accuracy": { "type": "int" }
+    }
+  },
+  "accuracyLabel": "accuracy",
+  "done": "Done",
+  "reviewTrickyTerms": "Review {count} tricky {count, plural, =1{term} other{terms}}",
+  "@reviewTrickyTerms": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pronounceWord": "Pronounce word",
+  "aiTranslator": "AI Translator",
+  "emptyHintSubtitle": "Enter a word or phrase to translate with AI.",
+  "suggestions": "SUGGESTIONS",
+  "inputHint": "Enter word or phrase…",
+  "clearInput": "Clear input",
+  "swapLanguages": "Swap languages",
+  "translationCopied": "Translation copied to clipboard",
+  "synthesizingSpeech": "Synthesizing speech for \"{word}\"...",
+  "@synthesizingSpeech": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "failedToGenerateSpeech": "Failed to generate speech.",
+  "errorPlayingAudio": "Error playing audio: {error}",
+  "@errorPlayingAudio": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "pronounceTranslation": "Pronounce translation",
+  "copyTranslation": "Copy translation",
+  "meanings": "MEANINGS",
+  "exampleSentence": "EXAMPLE SENTENCE",
+  "savingToVocabulary": "Saving to vocabulary…",
+  "saveToVocabulary": "Save to vocabulary",
+  "savedLocallyToFolder": "Saved locally to \"{folderName}\"",
+  "@savedLocallyToFolder": {
+    "placeholders": {
+      "folderName": { "type": "String" }
+    }
+  },
+  "failedToSave": "Failed to save: {error}",
+  "@failedToSave": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "translating": "Translating…",
+  "editProfile": "Edit profile",
+  "fullName": "Full name",
+  "enterYourName": "Enter your name",
+  "saveChanges": "Save changes",
+  "activeAccount": "Active account",
+  "deactivatedAccount": "Deactivated account",
+  "profile": "Profile",
+  "profileUpdated": "Profile updated",
+  "helpAndSupport": "Help & support",
+  "helpSupportMessage": "For assistance, contact support@smarttranslator.com or check the FAQ.",
+  "ok": "OK",
+  "privacyPolicy": "Privacy policy",
+  "privacyPolicyMessage": "Your privacy is important to us. All translations are securely processed.",
+  "faqAndContact": "FAQ and contact",
+  "termsAndPrivacy": "Terms and privacy",
+  "support": "Support",
+  "notifications": "Notifications",
+  "noNewNotifications": "No new notifications",
+  "numberOfTerms": "Number of terms",
+  "logOut": "Log out",
+  "logOutTitle": "Log out?",
+  "logOutMessage": "You’ll need to sign in again to use Smart Translator.",
+  "cancel": "Cancel",
+  "deleteAccount": "Delete Account",
+  "deleteAccountTitle": "Delete Account?",
+  "deleteAccountMessage": "This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.",
+  "deleteAccountSubtitle": "Permanently delete account and all data",
+  "noTermsYet": "No terms yet",
+  "noTermsYetSubtitle": "Add a term here or save one from a translation.",
+  "addTerm": "Add term",
+  "practiceFolderTitle": "Practice {folderName}",
+  "@practiceFolderTitle": {
+    "placeholders": {
+      "folderName": { "type": "String" }
+    }
+  },
+  "termsReadyForReview": "{count, plural, =1{1 term ready for review} other{{count} terms ready for review}}",
+  "@termsReadyForReview": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "savedWordToFolder": "Saved \"{word}\" to \"{folderName}\"",
+  "@savedWordToFolder": {
+    "placeholders": {
+      "word": { "type": "String" },
+      "folderName": { "type": "String" }
+    }
+  },
+  "couldNotSaveToFolder": "Could not save to \"{folderName}\": {error}",
+  "@couldNotSaveToFolder": {
+    "placeholders": {
+      "folderName": { "type": "String" },
+      "error": { "type": "String" }
+    }
+  },
+  "deleteSyncedTermTitle": "Delete synced term?",
+  "deleteSyncedTermMessage": "\"{word}\" will be removed from the cloud. Its local copy will stay in your folders and can be synced again.",
+  "@deleteSyncedTermMessage": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "delete": "Delete",
+  "syncedVocabulary": "Synced vocabulary",
+  "syncWithCloud": "Sync with cloud",
+  "search": "Search",
+  "clear": "Clear",
+  "noSyncedTerms": "No synced terms",
+  "noSyncedTermsSubtitle": "Translate words or phrases to save them to the cloud.",
+  "refresh": "Refresh",
+  "noResults": "No results",
+  "noResultsSubtitle": "Nothing matches \"{query}\".",
+  "@noResultsSubtitle": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "saveToFolder": "Save to folder",
+  "wordCopied": "\"{word}\" copied to clipboard",
+  "@wordCopied": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "synthesizingSpeechGeneric": "Synthesizing speech...",
+  "copyWord": "Copy word",
+  "definitionCount": "{count, plural, =1{1 definition} other{{count} definitions}}",
+  "@definitionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "exampleCount": "{count, plural, =1{1 example} other{{count} examples}}",
+  "@exampleCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "definitions": "Definitions",
+  "noDefinitionsAvailable": "No definitions available for this word.",
+  "examples": "Examples",
+  "noExamplesAvailable": "No examples available for this word.",
+  "pronounce": "Pronounce",
+  "pronounceExample": "Pronounce example",
+  "newFolder": "New folder",
+  "create": "Create",
+  "renameFolder": "Rename folder",
+  "rename": "Rename",
+  "deleteFolderTitle": "Delete folder?",
+  "deleteFolderMessage": "\"{folderName}\" will be deleted. Terms that also belong to other folders are kept.",
+  "@deleteFolderMessage": {
+    "placeholders": {
+      "folderName": { "type": "String" }
+    }
+  },
+  "noFoldersYetSubtitle": "Create a folder to organize your vocabulary.",
+  "createFolder": "Create folder",
+  "somethingWentWrong": "Something went wrong",
+  "error": "Error",
+  "yourVocabularyFolders": "Your vocabulary folders",
+  "yourVocabularyFoldersSubtitle": "Create folders to organize your words.",
+  "loadFolders": "Load folders",
+  "addToFolderTitle": "Add to {folderName}",
+  "@addToFolderTitle": {
+    "placeholders": {
+      "folderName": { "type": "String" }
+    }
+  },
+  "wordRequired": "Word *",
+  "wordHint": "e.g. sister",
+  "definitionLabel": "Definition",
+  "definitionHint": "e.g. A female sibling",
+  "exampleSentenceField": "Example sentence",
+  "exampleTranslation": "Example translation",
+  "add": "Add",
+  "folderNameHint": "Folder name",
+  "createFolderToStoreWord": "Create a folder to store this word.",
+  "alreadySavedHere": "Already saved here",
+  "more": "More",
+  "practiceDeck": "Practice Deck",
+  "remove": "Remove",
+  "syncedOnlineSuccess": "Synced \"{word}\" online successfully",
+  "@syncedOnlineSuccess": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "syncFailedRetry": "Sync failed: {error} (Server might be waking up, please retry)",
+  "@syncFailedRetry": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "syncing": "Syncing…",
+  "failed": "Failed",
+  "tapToSync": "Tap to sync",
+  "syncStatusLabel": "Sync status: {status}",
+  "@syncStatusLabel": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "deleteLocally": "Delete locally",
+  "folderCount": "{count, plural, =1{1 folder} other{{count} folders}}",
+  "@folderCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordCount": "{count, plural, =1{1 word} other{{count} words}}",
+  "@wordCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "home": "Home",
+  "account": "Account",
+  "userFallback": "User",
+  "offlineMessage": "You’re offline. Showing saved data.",
+  "offline": "Offline",
+  "online": "Online",
+  "wakingUp": "Waking up…",
+  "wakeServer": "Wake server",
+  "serverStatusLabel": "Server status: {status}",
+  "@serverStatusLabel": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "italian": "Italian",
+  "russian": "Russian",
+  "kurdishSorani": "Kurdish Sorani",
+  "kurdishKurmanji": "Kurdish Kurmanji",
+  "kurdishBadini": "Kurdish Badini",
+  "dutch": "Dutch",
+  "errorUnexpected": "An unexpected error occurred. Please try again.",
+  "errorServerUnreachable": "Server is waking up or unreachable. Please try again in a moment.",
+  "errorBadRequest": "Bad request. Please check your input.",
+  "errorUnauthorized": "Session expired or unauthorized. Please log in again.",
+  "errorForbidden": "Access forbidden.",
+  "errorNotFound": "Resource not found.",
+  "errorConflict": "Conflict occurred. Resource already exists.",
+  "errorServer": "Server error. Please try again later.",
+  "welcomeBack": "Welcome back!",
+  "signInSubtitle": "Sign in to continue exploring languages",
+  "email": "Email",
+  "enterYourEmail": "Enter your email",
+  "pleaseEnterYourEmail": "Please enter your email",
+  "validEmailAddress": "Please enter a valid email address",
+  "password": "Password",
+  "enterYourPassword": "Enter your password",
+  "pleaseEnterYourPassword": "Please enter your password",
+  "login": "Log in",
+  "dontHaveAccount": "Don't have an account?",
+  "alreadyHaveAccount": "Already have an account?",
+  "createAccount": "Create account",
+  "signUpSubtitle": "Sign up to get started with Smart Translator",
+  "pleaseEnterFullName": "Please enter your full name",
+  "createPassword": "Create a password",
+  "passwordMinLength": "Password must be at least 8 characters",
+  "passwordLowercase": "Password must contain at least one lowercase letter",
+  "passwordUppercase": "Password must contain at least one uppercase letter",
+  "passwordNumber": "Password must contain at least one number",
+  "confirmPassword": "Confirm password",
+  "enterConfirmPassword": "Confirm your password",
+  "pleaseConfirmPassword": "Please confirm your password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "accountCreatedSignIn": "Account created successfully! Please sign in.",
+  "verifyEmail": "Verify email",
+  "verificationCodeSent": "We sent a {count}-digit verification code to\n{email}",
+  "@verificationCodeSent": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "email": { "type": "String" }
+    }
+  },
+  "pleaseEnterAllCodeDigits": "Please enter all 6 digits",
+  "accountVerifiedSignIn": "Account created and verified successfully! Please sign in.",
+  "verificationCodeResent": "Verification code resent to your email!",
+  "verifyCode": "Verify code",
+  "didntReceiveCode": "Didn't receive the code?",
+  "resendCode": "Resend code",
+  "resendInSeconds": "Resend in {seconds}s",
+  "@resendInSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "loadingUsername": "Loading username",
+  "mistake": "Mistake",
+  "timeMinutesSeconds": "{minutes}m {seconds}s",
+  "@timeMinutesSeconds": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "seconds": { "type": "int" }
+    }
+  },
+  "timeSeconds": "{seconds}s",
+  "@timeSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "clipboardMeanings": "Meanings: {meanings}",
+  "@clipboardMeanings": {
+    "placeholders": {
+      "meanings": { "type": "String" }
+    }
+  },
+  "clipboardExample": "Example: {example}",
+  "@clipboardExample": {
+    "placeholders": {
+      "example": { "type": "String" }
+    }
+  },
+  "clipboardTranslation": "Translation: {translation}",
+  "@clipboardTranslation": {
+    "placeholders": {
+      "translation": { "type": "String" }
+    }
+  },
+  "failedToCreateFolder": "Failed to create folder: {error}",
+  "@failedToCreateFolder": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "failedToRenameFolder": "Failed to rename folder: {error}",
+  "@failedToRenameFolder": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "failedToDeleteFolder": "Failed to delete folder: {error}",
+  "@failedToDeleteFolder": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "failedToSaveTermToFolder": "Failed to save term to folder: {error}",
+  "@failedToSaveTermToFolder": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "failedToRemoveTerm": "Failed to remove term: {error}",
+  "@failedToRemoveTerm": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "failedToUpdateProfile": "Failed to update profile.",
+  "cloudDeletedLocalStatusUpdateFailed": "Deleted the cloud copy, but could not update the local sync status: {error}",
+  "@cloudDeletedLocalStatusUpdateFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  }
+
 }

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
@@ -9,14 +10,14 @@ import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class VocabularyDetail extends StatelessWidget {
-  final Term term;
-  final ElevenLabsService? elevenLabsService;
-
-  const VocabularyDetail({
+  const new({
     super.key,
     required this.term,
     this.elevenLabsService,
   });
+
+  final Term term;
+  final ElevenLabsService? elevenLabsService;
 
   ElevenLabsService _resolveTtsService(BuildContext context) {
     if (elevenLabsService != null) return elevenLabsService!;
@@ -53,12 +54,12 @@ class VocabularyDetail extends StatelessWidget {
 
   void _copyWord(BuildContext context) {
     Clipboard.setData(ClipboardData(text: term.termWord));
-    showAppSnackBar(context, '"${term.termWord}" copied to clipboard');
+    showAppSnackBar(context, context.l10n.wordCopied(term.termWord));
   }
 
   Future<void> _speak(BuildContext context, String text) async {
     final ttsService = _resolveTtsService(context);
-    showAppSnackBar(context, 'Synthesizing speech...');
+    showAppSnackBar(context, context.l10n.synthesizingSpeechGeneric);
     try {
       final audioBytes = await ttsService.textToSpeech(
         text,
@@ -68,11 +69,11 @@ class VocabularyDetail extends StatelessWidget {
       if (audioBytes != null) {
         await AudioPlayerService().playBytes(audioBytes);
       } else {
-        showAppSnackBar(context, 'Failed to generate speech.');
+        showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
       }
     } catch (e) {
       if (!context.mounted) return;
-      showAppSnackBar(context, 'Error playing audio: $e');
+      showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));
     }
   }
 
@@ -80,14 +81,14 @@ class VocabularyDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     final definitions = term.termDefinitions.toList(growable: false);
     final examples = term.termExamples.toList(growable: false);
     final translations = term.exampleDefinitions.toList(growable: false);
     final paired = translations.length == examples.length;
 
-    final mediaQuery = MediaQuery.of(context);
-    final maxHeight = mediaQuery.size.height * 0.85;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
     final isRtl = isRtlText(term.sourceLanguage, term.termWord);
 
     return ConstrainedBox(
@@ -124,13 +125,13 @@ class VocabularyDetail extends StatelessWidget {
                       children: [
                         IconButton.filledTonal(
                           onPressed: () => _speak(context, term.termWord),
-                          tooltip: 'Pronounce word',
+                          tooltip: l10n.pronounceWord,
                           icon: const Icon(Icons.volume_up_rounded, size: 20),
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
                           onPressed: () => _copyWord(context),
-                          tooltip: 'Copy word',
+                          tooltip: l10n.copyWord,
                           icon: const Icon(Icons.copy_rounded, size: 20),
                         ),
                       ],
@@ -146,14 +147,12 @@ class VocabularyDetail extends StatelessWidget {
                   children: [
                     _StatBadge(
                       icon: Icons.book_outlined,
-                      label:
-                          '${definitions.length} ${definitions.length == 1 ? 'definition' : 'definitions'}',
+                      label: l10n.definitionCount(definitions.length),
                     ),
                     if (examples.isNotEmpty)
                       _StatBadge(
                         icon: Icons.format_quote_rounded,
-                        label:
-                            '${examples.length} ${examples.length == 1 ? 'example' : 'examples'}',
+                        label: l10n.exampleCount(examples.length),
                       ),
                   ],
                 ),
@@ -162,13 +161,13 @@ class VocabularyDetail extends StatelessWidget {
                 // Definitions Section
                 _SectionHeader(
                   icon: Icons.menu_book_rounded,
-                  title: 'Definitions',
+                  title: l10n.definitions,
                 ),
                 const SizedBox(height: 12),
                 if (definitions.isEmpty)
                   _EmptyCard(
                     icon: Icons.book_outlined,
-                    message: 'No definitions available for this word.',
+                    message: l10n.noDefinitionsAvailable,
                   )
                 else
                   for (final (i, def) in definitions.indexed)
@@ -184,13 +183,13 @@ class VocabularyDetail extends StatelessWidget {
                 // Examples Section
                 _SectionHeader(
                   icon: Icons.subtitles_outlined,
-                  title: 'Examples',
+                  title: l10n.examples,
                 ),
                 const SizedBox(height: 12),
                 if (examples.isEmpty)
                   _EmptyCard(
                     icon: Icons.subtitles_outlined,
-                    message: 'No examples available for this word.',
+                    message: l10n.noExamplesAvailable,
                   )
                 else
                   for (final (i, ex) in examples.indexed)
@@ -214,10 +213,10 @@ class VocabularyDetail extends StatelessWidget {
 }
 
 class _StatBadge extends StatelessWidget {
+  const new({required this.icon, required this.label});
+
   final IconData icon;
   final String label;
-
-  const _StatBadge({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -249,10 +248,10 @@ class _StatBadge extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
+  const new({required this.icon, required this.title});
+
   final IconData icon;
   final String title;
-
-  const _SectionHeader({required this.icon, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -276,22 +275,23 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _DefinitionCard extends StatelessWidget {
-  final int index;
-  final String definition;
-  final VoidCallback onPronounce;
-  final bool isRtl;
-
-  const _DefinitionCard({
+  const new({
     required this.index,
     required this.definition,
     required this.onPronounce,
     required this.isRtl,
   });
 
+  final int index;
+  final String definition;
+  final VoidCallback onPronounce;
+  final bool isRtl;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -333,7 +333,7 @@ class _DefinitionCard extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: onPronounce,
-            tooltip: 'Pronounce',
+            tooltip: l10n.pronounce,
             icon: Icon(
               Icons.volume_up_rounded,
               size: 18,
@@ -347,24 +347,23 @@ class _DefinitionCard extends StatelessWidget {
 }
 
 class _ExampleCard extends StatelessWidget {
+  const new({
+    required this.index,
+    required this.example,
+    required this.onPronounce, required this.isRtl, this.translation,
+  });
+
   final int index;
   final String example;
   final String? translation;
   final VoidCallback onPronounce;
   final bool isRtl;
 
-  const _ExampleCard({
-    required this.index,
-    required this.example,
-    this.translation,
-    required this.onPronounce,
-    required this.isRtl,
-  });
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -394,7 +393,7 @@ class _ExampleCard extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: onPronounce,
-                tooltip: 'Pronounce example',
+                tooltip: l10n.pronounceExample,
                 icon: Icon(
                   Icons.volume_up_rounded,
                   size: 18,
@@ -418,10 +417,10 @@ class _ExampleCard extends StatelessWidget {
 }
 
 class _EmptyCard extends StatelessWidget {
+  const new({required this.icon, required this.message});
+
   final IconData icon;
   final String message;
-
-  const _EmptyCard({required this.icon, required this.message});
 
   @override
   Widget build(BuildContext context) {

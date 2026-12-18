@@ -3,18 +3,18 @@ import 'package:smart_translator_test/features/practice/presentation/widgets/pil
 
 /// Rounded tile with a small tag pill on top (Primary meaning, etc.).
 class InfoTile extends StatelessWidget {
-  final String tag;
-  final Color tagColor;
-  final Color tagTextColor;
-  final Widget child;
-
-  const InfoTile({
+  const new({
     super.key,
     required this.tag,
     required this.tagColor,
     required this.tagTextColor,
     required this.child,
   });
+
+  final String tag;
+  final Color tagColor;
+  final Color tagTextColor;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {

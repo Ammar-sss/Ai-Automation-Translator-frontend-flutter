@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
@@ -19,7 +20,7 @@ import 'package:smart_translator_test/features/vocabulary/presentation/controlle
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_picker_sheet.dart';
 
 class TranslatePage extends StatefulWidget {
-  const TranslatePage({super.key});
+  const new({super.key});
 
   @override
   State<TranslatePage> createState() => _TranslatePageState();
@@ -55,6 +56,8 @@ class _TranslatePageState extends State<TranslatePage> {
         return 'ckb';
       case TranslationLanguage.kurdishKurmanji:
         return 'kmr';
+      case TranslationLanguage.kurdishBadini:
+        return 'ku';
       case TranslationLanguage.dutch:
         return 'nl';
     }
@@ -136,14 +139,19 @@ class _TranslatePageState extends State<TranslatePage> {
 
       if (mounted) {
         _isSaving.value = false;
-        _showSnack(context, 'Saved locally to "${selectedFolder.name}"');
+        _showSnack(
+          context,
+          context.l10n.savedLocallyToFolder(selectedFolder.name),
+        );
       }
     } catch (e) {
       if (mounted) {
         _isSaving.value = false;
         _showSnack(
           context,
-          'Failed to save: ${e.toString().replaceAll("Exception: ", "")}',
+          context.l10n.failedToSave(
+            e.toString().replaceAll('Exception: ', ''),
+          ),
           isError: true,
         );
       }
@@ -174,7 +182,11 @@ class _TranslatePageState extends State<TranslatePage> {
       child: BlocListener<TranslateCubit, TranslateState>(
         listener: (context, state) {
           if (state is TranslateFailure) {
-            _showSnack(context, state.message, isError: true);
+            _showSnack(
+              context,
+              context.localizeErrorMessage(state.message),
+              isError: true,
+            );
           }
         },
         child: Padding(
@@ -228,7 +240,9 @@ class _TranslatePageState extends State<TranslatePage> {
                                 )
                               : const Icon(Icons.auto_awesome_rounded),
                           label: Text(
-                            isLoading ? 'Translating…' : 'Translate',
+                            isLoading
+                                ? context.l10n.translating
+                                : context.l10n.translate,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,

@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 class FolderInputDialog extends StatefulWidget {
-  final String title;
-  final String? initialValue;
-  final String actionLabel;
-
-  const FolderInputDialog({
+  const new({
     super.key,
     required this.title,
     this.initialValue,
     required this.actionLabel,
   });
+
+  final String title;
+  final String? initialValue;
+  final String actionLabel;
 
   @override
   State<FolderInputDialog> createState() => FolderInputDialogState();
@@ -46,8 +47,8 @@ class FolderInputDialogState extends State<FolderInputDialog> {
         maxLength: 40,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
-          hintText: 'Folder name',
+        decoration: InputDecoration(
+          hintText: context.l10n.folderNameHint,
           counterText: '',
         ),
         onSubmitted: (_) => _submit(),
@@ -55,7 +56,7 @@ class FolderInputDialogState extends State<FolderInputDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         // Disabled until there is something to save.
         ValueListenableBuilder<TextEditingValue>(

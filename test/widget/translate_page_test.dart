@@ -1,12 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
 import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
+import 'localized_test_app.dart';
 
 class FakeTranslateRepository implements TranslateRepository {
   @override
@@ -27,7 +28,7 @@ class FakeTranslateRepository implements TranslateRepository {
 }
 
 void main() {
-  testWidgets('TranslatePage renders correctly', (WidgetTester tester) async {
+  testWidgets('TranslatePage renders correctly', (tester) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -40,12 +41,10 @@ void main() {
       translateRepository: translateRepository,
     );
 
-    addTearDown(() {
-      translateCubit.close();
-    });
+    addTearDown(translateCubit.close);
 
     await tester.pumpWidget(
-      MaterialApp(
+      LocalizedTestApp(
         home: Scaffold(
           body: BlocProvider<TranslateCubit>.value(
             value: translateCubit,

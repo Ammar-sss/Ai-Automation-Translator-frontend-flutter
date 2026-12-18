@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
@@ -10,13 +11,7 @@ import '../../../../core/util/responsive.dart';
 import '../controller/translate_cubit.dart';
 
 class ResultCard extends StatelessWidget {
-  final TranslateLoaded state;
-  final ValueNotifier<bool> isSaving;
-  final VoidCallback onSave;
-  final String targetLanguageCode;
-  final ElevenLabsService? elevenLabsService;
-
-  const ResultCard({
+  const new({
     super.key,
     required this.state,
     required this.isSaving,
@@ -24,6 +19,12 @@ class ResultCard extends StatelessWidget {
     required this.targetLanguageCode,
     this.elevenLabsService,
   });
+
+  final TranslateLoaded state;
+  final ValueNotifier<bool> isSaving;
+  final VoidCallback onSave;
+  final String targetLanguageCode;
+  final ElevenLabsService? elevenLabsService;
 
   ElevenLabsService _resolveTtsService(BuildContext context) {
     if (elevenLabsService != null) return elevenLabsService!;
@@ -39,22 +40,26 @@ class ResultCard extends StatelessWidget {
     final buffer = StringBuffer();
     buffer.writeln(res.termWord);
     if (res.termDefinitions.isNotEmpty) {
-      buffer.writeln('Meanings: ${res.termDefinitions.join(', ')}');
+      buffer.writeln(
+        context.l10n.clipboardMeanings(res.termDefinitions.join(', ')),
+      );
     }
     if (res.exampleSentence.isNotEmpty) {
-      buffer.writeln('Example: ${res.exampleSentence}');
+      buffer.writeln(context.l10n.clipboardExample(res.exampleSentence));
       if (res.exampleDefinition.isNotEmpty) {
-        buffer.writeln('Translation: ${res.exampleDefinition}');
+        buffer.writeln(
+          context.l10n.clipboardTranslation(res.exampleDefinition),
+        );
       }
     }
     Clipboard.setData(ClipboardData(text: buffer.toString()));
-    showAppSnackBar(context, 'Translation copied to clipboard');
+    showAppSnackBar(context, context.l10n.translationCopied);
   }
 
   Future<void> _pronounceResult(BuildContext context) async {
     final res = state.aiResponse;
     final ttsService = _resolveTtsService(context);
-    showAppSnackBar(context, 'Synthesizing speech for "${res.termWord}"...');
+    showAppSnackBar(context, context.l10n.synthesizingSpeech(res.termWord));
     try {
       final audioBytes = await ttsService.textToSpeech(
         res.termWord,
@@ -64,11 +69,11 @@ class ResultCard extends StatelessWidget {
       if (audioBytes != null) {
         await AudioPlayerService().playBytes(audioBytes);
       } else {
-        showAppSnackBar(context, 'Failed to generate speech.');
+        showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
       }
     } catch (e) {
       if (!context.mounted) return;
-      showAppSnackBar(context, 'Error playing audio: $e');
+      showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));
     }
   }
 
@@ -76,6 +81,7 @@ class ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final res = state.aiResponse;
     final isRtl = isRtlText(targetLanguageCode, res.termWord);
 
@@ -118,13 +124,13 @@ class ResultCard extends StatelessWidget {
                     children: [
                       IconButton.filledTonal(
                         onPressed: () => _pronounceResult(context),
-                        tooltip: 'Pronounce translation',
+                        tooltip: l10n.pronounceTranslation,
                         icon: const Icon(Icons.volume_up_rounded, size: 20),
                       ),
                       const SizedBox(width: 8),
                       IconButton.filledTonal(
                         onPressed: () => _copyResult(context),
-                        tooltip: 'Copy translation',
+                        tooltip: l10n.copyTranslation,
                         icon: const Icon(Icons.copy_rounded, size: 20),
                       ),
                     ],
@@ -143,7 +149,7 @@ class ResultCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'MEANINGS',
+                    l10n.meanings,
                     style: text.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -185,7 +191,7 @@ class ResultCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'EXAMPLE SENTENCE',
+                      l10n.exampleSentence,
                       style: text.labelSmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                         fontWeight: FontWeight.w700,
@@ -233,7 +239,7 @@ class ResultCard extends StatelessWidget {
                             )
                           : const Icon(Icons.bookmark_add_outlined, size: 20),
                       label: Text(
-                        saving ? 'Saving to vocabulary…' : 'Save to vocabulary',
+                        saving ? l10n.savingToVocabulary : l10n.saveToVocabulary,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: FilledButton.styleFrom(

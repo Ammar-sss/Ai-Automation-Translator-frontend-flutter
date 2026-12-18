@@ -4,11 +4,11 @@ part 'resend_code_request.g.dart';
 
 @JsonSerializable()
 class ResendCodeRequest {
-  final String email;
-
   new({required this.email});
 
-  factory ResendCodeRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$ResendCodeRequestFromJson(json);
+
+  final String email;
   Map<String, dynamic> toJson() => _$ResendCodeRequestToJson(this);
 }

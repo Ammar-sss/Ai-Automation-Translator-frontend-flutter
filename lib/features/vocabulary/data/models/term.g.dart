@@ -9,8 +9,6 @@ part of 'term.dart';
 Term _$TermFromJson(Map<String, dynamic> json) => Term(
   id: (json['id'] as num).toInt(),
   termWord: json['termWord'] as String,
-  sourceLanguage: json['sourceLanguage'] as String?,
-  targetLanguage: json['targetLanguage'] as String?,
   termDefinitions: (json['termDefinitions'] as List<dynamic>)
       .map((e) => TermDefinition.fromJson(e as Map<String, dynamic>))
       .toSet(),
@@ -20,6 +18,8 @@ Term _$TermFromJson(Map<String, dynamic> json) => Term(
   exampleDefinitions: (json['exampleDefinitions'] as List<dynamic>)
       .map((e) => ExampleDefinition.fromJson(e as Map<String, dynamic>))
       .toSet(),
+  sourceLanguage: json['sourceLanguage'] as String?,
+  targetLanguage: json['targetLanguage'] as String?,
 );
 
 Map<String, dynamic> _$TermToJson(Term instance) => <String, dynamic>{

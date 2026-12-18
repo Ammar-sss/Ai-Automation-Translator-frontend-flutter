@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 /// Small summary line under the large "Vocabulary" title.
 /// (The title itself is now a SliverAppBar.large in the page.)
 class VocabularyHeader extends StatelessWidget {
-  final int? folderCount;
-  final int? totalTermsCount;
-
-  const VocabularyHeader({
+  const new({
     super.key,
     required this.folderCount,
     required this.totalTermsCount,
   });
+
+  final int? folderCount;
+  final int? totalTermsCount;
 
   @override
   Widget build(BuildContext context) {
@@ -18,8 +19,8 @@ class VocabularyHeader extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final scheme = Theme.of(context).colorScheme;
-    final folders = '$folderCount ${folderCount == 1 ? 'folder' : 'folders'}';
-    final words = '$totalTermsCount ${totalTermsCount == 1 ? 'word' : 'words'}';
+    final folders = context.l10n.folderCount(folderCount!);
+    final words = context.l10n.wordCount(totalTermsCount!);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),

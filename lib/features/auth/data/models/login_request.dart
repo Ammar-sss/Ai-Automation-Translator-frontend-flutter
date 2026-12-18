@@ -4,12 +4,12 @@ part 'login_request.g.dart';
 
 @JsonSerializable()
 class LoginRequest {
-  final String email;
-  final String password;
-
   new({required this.email, required this.password});
 
-  factory LoginRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$LoginRequestFromJson(json);
+
+  final String email;
+  final String password;
   Map<String, dynamic> toJson() => _$LoginRequestToJson(this);
 }

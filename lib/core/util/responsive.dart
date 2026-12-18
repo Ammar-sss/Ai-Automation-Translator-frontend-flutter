@@ -2,11 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Extension on BuildContext for clean, unified responsive layout throughout the app.
 extension ResponsiveContext on BuildContext {
-  MediaQueryData get mediaQuery => MediaQuery.of(this);
-
-  double get screenWidth => mediaQuery.size.width;
-  double get screenHeight => mediaQuery.size.height;
-  Orientation get orientation => mediaQuery.orientation;
+  double get screenWidth => MediaQuery.sizeOf(this).width;
+  double get screenHeight => MediaQuery.sizeOf(this).height;
+  Orientation get orientation => MediaQuery.orientationOf(this);
 
   bool get isLandscape => orientation == Orientation.landscape;
   bool get isTablet => screenWidth >= 600;

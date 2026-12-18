@@ -4,18 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 /// Gradient arc with a soft glow and round end caps.
 class AccuracyRingPainter extends CustomPainter {
+  const new({
+    required this.progress,
+    required this.track,
+    required this.start,
+    required this.end,
+    required this.strokeWidth
+  });
+
   final double progress;
   final Color track;
   final Color start;
   final Color end;
   final double strokeWidth;
-
-  const AccuracyRingPainter({
-    required this.progress,
-    required this.track,
-    required this.start,
-    required this.end,
-  }) : strokeWidth = 14;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -23,7 +24,7 @@ class AccuracyRingPainter extends CustomPainter {
     final arcRect = (Offset.zero & size).deflate(strokeWidth / 2 + 6);
     final center = arcRect.center;
     final radius = arcRect.width / 2;
-    final value = math.max(0.0, math.min(1.0, progress));
+    final value = math.max(0, math.min(1, progress));
     final sweep = 2 * math.pi * value;
 
     canvas.drawArc(

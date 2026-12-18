@@ -1,12 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const new({super.key});
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -47,6 +48,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
@@ -73,7 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: Text(state.message),
+                  content: Text(context.localizeErrorMessage(state.message)),
                   backgroundColor: scheme.error,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -88,9 +90,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
-                  content: const Text(
-                    'Account created successfully! Please sign in.',
-                  ),
+                  content: Text(l10n.accountCreatedSignIn),
                   backgroundColor: Colors.green,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -105,7 +105,7 @@ class _RegisterPageState extends State<RegisterPage> {
             }
           },
           builder: (context, state) {
-            final bool isLoading = state is AuthLoading;
+            final isLoading = state is AuthLoading;
 
             return Center(
               child: SingleChildScrollView(
@@ -138,7 +138,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         SizedBox(height: context.hp(2)),
                         Text(
-                          "Create Account",
+                          l10n.createAccount,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: context.sp(28, min: 22, max: 32),
@@ -148,7 +148,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         SizedBox(height: context.hp(1)),
                         Text(
-                          "Sign up to get started with Smart Translator",
+                          l10n.signUpSubtitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: context.sp(15, min: 13, max: 17),
@@ -162,13 +162,13 @@ class _RegisterPageState extends State<RegisterPage> {
                           textCapitalization: TextCapitalization.words,
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your full name';
+                              return l10n.pleaseEnterFullName;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Full Name",
-                            hintText: "Enter your full name",
+                            labelText: l10n.fullName,
+                            hintText: l10n.enterYourName,
                             prefixIcon: const Icon(Icons.person_outline),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -182,16 +182,16 @@ class _RegisterPageState extends State<RegisterPage> {
                           textInputAction: TextInputAction.next,
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your email';
+                              return l10n.pleaseEnterYourEmail;
                             }
                             if (!val.contains('@')) {
-                              return 'Please enter a valid email address';
+                              return l10n.validEmailAddress;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Email",
-                            hintText: "Enter your email",
+                            labelText: l10n.email,
+                            hintText: l10n.enterYourEmail,
                             prefixIcon: const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -205,25 +205,25 @@ class _RegisterPageState extends State<RegisterPage> {
                           textInputAction: TextInputAction.next,
                           validator: (val) {
                             if (val == null || val.isEmpty) {
-                              return 'Please create a password';
+                              return l10n.createPassword;
                             }
                             if (val.length < 8) {
-                              return 'Password must be at least 8 characters';
+                              return l10n.passwordMinLength;
                             }
-                            if (!RegExp(r'(?=.*[a-z])').hasMatch(val)) {
-                              return 'Password must contain at least one lowercase letter';
+                            if (!RegExp('(?=.*[a-z])').hasMatch(val)) {
+                              return l10n.passwordLowercase;
                             }
-                            if (!RegExp(r'(?=.*[A-Z])').hasMatch(val)) {
-                              return 'Password must contain at least one uppercase letter';
+                            if (!RegExp('(?=.*[A-Z])').hasMatch(val)) {
+                              return l10n.passwordUppercase;
                             }
                             if (!RegExp(r'(?=.*\d)').hasMatch(val)) {
-                              return 'Password must contain at least one number';
+                              return l10n.passwordNumber;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Password",
-                            hintText: "Create a password",
+                            labelText: l10n.password,
+                            hintText: l10n.createPassword,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -250,16 +250,16 @@ class _RegisterPageState extends State<RegisterPage> {
                           onFieldSubmitted: (_) => _submit(),
                           validator: (val) {
                             if (val == null || val.isEmpty) {
-                              return 'Please confirm your password';
+                              return l10n.pleaseConfirmPassword;
                             }
                             if (val != _passwordController.text) {
-                              return 'Passwords do not match';
+                              return l10n.passwordsDoNotMatch;
                             }
                             return null;
                           },
                           decoration: InputDecoration(
-                            labelText: "Confirm Password",
-                            hintText: "Confirm your password",
+                            labelText: l10n.confirmPassword,
+                            hintText: l10n.enterConfirmPassword,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -300,7 +300,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ),
                                 )
                               : Text(
-                                  "Register",
+                                  l10n.createAccount,
                                   style: TextStyle(
                                     fontSize: context.sp(16, min: 14, max: 18),
                                     fontWeight: FontWeight.w700,
@@ -313,7 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              "Already have an account?",
+                              l10n.alreadyHaveAccount,
                               style: TextStyle(
                                 fontSize: context.sp(14, min: 12, max: 16),
                                 color: scheme.onSurfaceVariant,
@@ -324,7 +324,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 context.go(AppRoutes.login);
                               },
                               child: Text(
-                                "Login",
+                                l10n.login,
                                 style: TextStyle(
                                   fontSize: context.sp(14, min: 12, max: 16),
                                   fontWeight: FontWeight.w700,

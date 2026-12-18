@@ -6,7 +6,7 @@ import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
 
-class MockAuthBloc extends Mock implements AuthBloc {}
+class MockAuthBloc extends Mock implements AuthBloc;
 
 void main() {
   late MockAuthBloc mockAuthBloc;
@@ -112,8 +112,8 @@ void main() {
 }
 
 class GoRouterStateFake extends Fake implements GoRouterState {
+  new(this.matchedLocation);
+
   @override
   final String matchedLocation;
-
-  GoRouterStateFake(this.matchedLocation);
 }

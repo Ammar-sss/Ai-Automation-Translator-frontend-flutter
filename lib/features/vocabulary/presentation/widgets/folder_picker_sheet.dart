@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
@@ -8,16 +9,16 @@ import 'package:smart_translator_test/features/vocabulary/presentation/widgets/f
 
 /// Bottom sheet to choose which folder a term is saved into.
 class FolderPickerSheet extends StatefulWidget {
-  final String termWord;
-  final String? sourceLanguage;
-  final String? targetLanguage;
-
-  const FolderPickerSheet({
+  const new({
     super.key,
     required this.termWord,
     this.sourceLanguage,
     this.targetLanguage,
   });
+
+  final String termWord;
+  final String? sourceLanguage;
+  final String? targetLanguage;
 
   /// Returns the selected [Folder], or null if dismissed.
   static Future<Folder?> show(
@@ -70,7 +71,10 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) =>
-          const FolderInputDialog(title: 'New folder', actionLabel: 'Create'),
+          FolderInputDialog(
+            title: context.l10n.newFolder,
+            actionLabel: context.l10n.create,
+          ),
     );
     if (name == null || !mounted) return;
 
@@ -86,6 +90,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return SafeArea(
       child: Padding(
@@ -101,7 +106,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Save to folder',
+                        l10n.saveToFolder,
                         style: text.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -118,7 +123,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'New folder',
+                  tooltip: l10n.newFolder,
                   onPressed: _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
                 ),
@@ -143,9 +148,9 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                       height: 260,
                       child: EmptyMessage(
                         icon: Icons.folder_open_rounded,
-                        title: 'No folders yet',
-                        subtitle: 'Create a folder to store this word.',
-                        actionLabel: 'Create folder',
+                        title: l10n.noFoldersYet,
+                        subtitle: l10n.createFolderToStoreWord,
+                        actionLabel: l10n.createFolder,
                         onAction: _createFolder,
                       ),
                     );
@@ -173,10 +178,8 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                         title: Text(item.folder.name),
                         subtitle: Text(
                           saved
-                              ? 'Already saved here'
-                              : (item.termCount == 1
-                                    ? '1 term'
-                                    : '${item.termCount} terms'),
+                              ? l10n.alreadySavedHere
+                              : l10n.termCount(item.termCount),
                         ),
                         trailing: saved
                             ? Icon(

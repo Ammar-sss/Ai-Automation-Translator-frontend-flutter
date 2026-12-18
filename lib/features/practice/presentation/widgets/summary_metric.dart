@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 class SummaryMetric extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  const SummaryMetric({
+  const new({
     super.key,
     required this.label,
     required this.value,
     this.valueColor,
   });
+
+  final String label;
+  final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {

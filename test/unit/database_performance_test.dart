@@ -27,7 +27,7 @@ void main() {
         term: models.Term(
           id: 1,
           termWord: 'apple',
-          termDefinitions: {TermDefinition(id: 1, definition: 'A fruit')},
+          termDefinitions: {const TermDefinition(id: 1, definition: 'A fruit')},
           termExamples: {},
           exampleDefinitions: {},
         ),
@@ -37,7 +37,7 @@ void main() {
         term: models.Term(
           id: 2,
           termWord: 'banana',
-          termDefinitions: {TermDefinition(id: 2, definition: 'Another fruit')},
+          termDefinitions: {const TermDefinition(id: 2, definition: 'Another fruit')},
           termExamples: {},
           exampleDefinitions: {},
         ),
@@ -49,7 +49,7 @@ void main() {
         term: models.Term(
           id: 3,
           termWord: 'cat',
-          termDefinitions: {TermDefinition(id: 3, definition: 'An animal')},
+          termDefinitions: {const TermDefinition(id: 3, definition: 'An animal')},
           termExamples: {},
           exampleDefinitions: {},
         ),
@@ -75,7 +75,7 @@ void main() {
     test('getRecentTerms limits query results directly in SQLite', () async {
       final folderId = await db.createFolder('Test');
 
-      for (int i = 1; i <= 10; i++) {
+      for (var i = 1; i <= 10; i++) {
         await db.saveTermToFolder(
           term: models.Term(
             id: i,
@@ -88,7 +88,7 @@ void main() {
         );
       }
 
-      final recent = await db.getRecentTerms(limit: 5);
+      final recent = await db.getRecentTerms();
       expect(recent.length, 5);
       // Most recent should be word_10 down to word_6
       expect(recent.first.termWord, 'word_10');
@@ -99,7 +99,7 @@ void main() {
       final folderId = await db.createFolder('Test');
       expect(await db.getTermsCount(), 0);
 
-      for (int i = 1; i <= 7; i++) {
+      for (var i = 1; i <= 7; i++) {
         await db.saveTermToFolder(
           term: models.Term(
             id: i,
@@ -126,7 +126,7 @@ void main() {
             id: 1,
             termWord: 'serendipity',
             termDefinitions: {
-              TermDefinition(id: 1, definition: 'Pleasant surprise'),
+              const TermDefinition(id: 1, definition: 'Pleasant surprise'),
             },
             termExamples: {},
             exampleDefinitions: {},
@@ -147,10 +147,8 @@ void main() {
       final localTerm = models.Term(
         id: 0,
         termWord: 'ephemeral',
-        sourceLanguage: null,
-        targetLanguage: null,
         termDefinitions: {
-          TermDefinition(id: 0, definition: 'Lasting for a very short time'),
+          const TermDefinition(id: 0, definition: 'Lasting for a very short time'),
         },
         termExamples: {},
         exampleDefinitions: {},

@@ -1,16 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'term_definitions.g.dart';
 
+@immutable
 @JsonSerializable()
 class TermDefinition {
+  const new({required this.id, required this.definition});
+
+  factory fromJson(Map<String, dynamic> json) =>
+      _$TermDefinitionFromJson(json);
+
   final int id;
   final String definition;
-
-  new({required this.id, required this.definition});
-
-  factory TermDefinition.fromJson(Map<String, dynamic> json) =>
-      _$TermDefinitionFromJson(json);
   Map<String, dynamic> toJson() => _$TermDefinitionToJson(this);
 
   @override
