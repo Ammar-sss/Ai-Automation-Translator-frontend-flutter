@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
-import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
@@ -13,7 +13,7 @@ import 'package:smart_translator_test/features/vocabulary/presentation/pages/fol
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_detail.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key});
+  const new({super.key});
 
   @override
   State<Home> createState() => _HomeState();
@@ -34,14 +34,14 @@ class _HomeState extends State<Home> {
   Future<void> _loadDashboardData() async {
     try {
       final vocabCubit = context.read<VocabularyCubit>();
-      final recentTermsFuture = vocabCubit.getLocalRecentTerms(limit: 5);
+      final recentTermsFuture = vocabCubit.getLocalRecentTerms();
       final wordOfDayFuture = vocabCubit.getLocalWordOfTheDay();
 
       final results = await Future.wait([recentTermsFuture, wordOfDayFuture]);
       if (!mounted) return;
 
       setState(() {
-        _recentTerms = results[0] as List<Term>;
+        _recentTerms = results[0]! as List<Term>;
         _wordOfTheDay = results[1] as Term?;
         _isLoadingRecent = false;
       });
@@ -55,9 +55,9 @@ class _HomeState extends State<Home> {
 
   void _openFolder(Folder folder) {
     context.read<FolderCubit>().loadTermsInFolder(folder.id);
-    Navigator.push(
+    Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => FolderTermsPage(folder: folder)),
+      MaterialPageRoute<void>(builder: (_) => FolderTermsPage(folder: folder)),
     ).then((_) {
       if (mounted) {
         context.read<FolderCubit>().loadFolders();
@@ -87,10 +87,6 @@ class _HomeState extends State<Home> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Personalized Greeting
-            _GreetingHeader(),
-            SizedBox(height: context.hp(2)),
-
             // 2. Word of the Day (or Get Started banner)
             _WordOfTheDayCard(
               term: _wordOfTheDay,
@@ -126,72 +122,19 @@ class _HomeState extends State<Home> {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Greeting Header
-// ---------------------------------------------------------------------------
-
-class _GreetingHeader extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    final hour = DateTime.now().hour;
-    final timeGreeting = hour < 12
-        ? 'Good morning'
-        : (hour < 17 ? 'Good afternoon' : 'Good evening');
-
-    return BlocBuilder<UserCubit, UserState>(
-      builder: (context, state) {
-        final name = state is UserLoaded && state.user.username.isNotEmpty
-            ? state.user.username
-            : null;
-
-        return Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name != null
-                        ? '$timeGreeting, $name 👋'
-                        : '$timeGreeting 👋',
-                    style: TextStyle(
-                      fontSize: context.sp(22, min: 20, max: 26),
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Ready to expand your vocabulary today?',
-                    style: TextStyle(
-                      fontSize: context.sp(14, min: 12, max: 15),
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // 2. Word of the Day Card
 // ---------------------------------------------------------------------------
 
 class _WordOfTheDayCard extends StatelessWidget {
+  const new({required this.term, required this.onTap});
+
   final Term? term;
   final VoidCallback? onTap;
-
-  const _WordOfTheDayCard({required this.term, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     if (term == null) {
       return Container(
@@ -211,28 +154,8 @@ class _WordOfTheDayCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  color: scheme.onPrimaryContainer,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'WELCOME TO SMART TRANSLATOR',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: scheme.onPrimaryContainer.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
             Text(
-              'Translate & organize your words',
+              l10n.translateWithAi,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -241,7 +164,7 @@ class _WordOfTheDayCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Translate any word with AI to see definitions, examples, and organize into folders.',
+              l10n.translateWithAiSubtitle,
               style: TextStyle(
                 fontSize: 13,
                 color: scheme.onPrimaryContainer.withValues(alpha: 0.9),
@@ -255,7 +178,7 @@ class _WordOfTheDayCard extends StatelessWidget {
                 backgroundColor: scheme.surface,
                 foregroundColor: scheme.primary,
               ),
-              child: const Text('Start translating'),
+              child: Text(l10n.start),
             ),
           ],
         ),
@@ -301,11 +224,11 @@ class _WordOfTheDayCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'WORD OF THE DAY',
+                    l10n.wordOfTheDay,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.0,
+                      letterSpacing: 1,
                       color: scheme.primary,
                     ),
                   ),
@@ -378,14 +301,15 @@ class _QuickActionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Row(
       children: [
         Expanded(
           child: _ActionCard(
             icon: Icons.translate_rounded,
-            title: 'Translate',
-            subtitle: 'AI translation',
+            title: l10n.translate,
+            subtitle: l10n.translate,
             color: scheme.primary,
             containerColor: scheme.primaryContainer.withValues(alpha: 0.5),
             onTap: () => context.go(AppRoutes.translate),
@@ -395,8 +319,8 @@ class _QuickActionsSection extends StatelessWidget {
         Expanded(
           child: _ActionCard(
             icon: Icons.folder_special_rounded,
-            title: 'Folders',
-            subtitle: 'Organize words',
+            title: l10n.folders,
+            subtitle: l10n.organize,
             color: scheme.secondary,
             containerColor: scheme.secondaryContainer.withValues(alpha: 0.5),
             onTap: () => context.go(AppRoutes.vocabulary),
@@ -406,8 +330,8 @@ class _QuickActionsSection extends StatelessWidget {
         Expanded(
           child: _ActionCard(
             icon: Icons.cloud_done_rounded,
-            title: 'Synced',
-            subtitle: 'Cloud terms',
+            title: l10n.synced,
+            subtitle: l10n.cloud,
             color: scheme.tertiary,
             containerColor: scheme.tertiaryContainer.withValues(alpha: 0.5),
             onTap: () => context.push(AppRoutes.vocabularySynced),
@@ -419,14 +343,7 @@ class _QuickActionsSection extends StatelessWidget {
 }
 
 class _ActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final Color containerColor;
-  final VoidCallback onTap;
-
-  const _ActionCard({
+  const new({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -434,6 +351,13 @@ class _ActionCard extends StatelessWidget {
     required this.containerColor,
     required this.onTap,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Color containerColor;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -491,13 +415,14 @@ class _ActionCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _StatsOverview extends StatelessWidget {
-  final int recentTermsCount;
+  const new({required this.recentTermsCount});
 
-  const _StatsOverview({required this.recentTermsCount});
+  final int recentTermsCount;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return BlocBuilder<FolderCubit, FolderState>(
       builder: (context, folderState) {
@@ -527,19 +452,19 @@ class _StatsOverview extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _StatItem(
-                    label: 'Folders',
+                    label: l10n.folders,
                     value: '$folderCount',
                     icon: Icons.folder_outlined,
                   ),
                   Container(width: 1, height: 32, color: scheme.outlineVariant),
                   _StatItem(
-                    label: 'Recent Words',
+                    label: l10n.recentWords,
                     value: '$recentTermsCount',
                     icon: Icons.bookmark_border_rounded,
                   ),
                   Container(width: 1, height: 32, color: scheme.outlineVariant),
                   _StatItem(
-                    label: 'Cloud Synced',
+                    label: l10n.cloudSynced,
                     value: (isLoading && syncedCount == 0)
                         ? '…'
                         : '$syncedCount',
@@ -556,15 +481,11 @@ class _StatsOverview extends StatelessWidget {
 }
 
 class _StatItem extends StatelessWidget {
+  const new({required this.label, required this.value, required this.icon});
+
   final String label;
   final String value;
   final IconData icon;
-
-  const _StatItem({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -598,13 +519,14 @@ class _StatItem extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _RecentFoldersSection extends StatelessWidget {
-  final ValueChanged<Folder> onFolderTap;
+  const new({required this.onFolderTap});
 
-  const _RecentFoldersSection({required this.onFolderTap});
+  final ValueChanged<Folder> onFolderTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return BlocBuilder<FolderCubit, FolderState>(
       builder: (context, state) {
@@ -615,14 +537,17 @@ class _RecentFoldersSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Text(
-                  'Your Folders',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                Text(
+                  l10n.folders,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => context.go(AppRoutes.vocabulary),
-                  child: const Text('View all'),
+                  child: Text(l10n.viewAll),
                 ),
               ],
             ),
@@ -641,7 +566,7 @@ class _RecentFoldersSection extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    'No folders created yet. Organize your words with folders!',
+                    l10n.noFoldersYet,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
@@ -675,14 +600,15 @@ class _RecentFoldersSection extends StatelessWidget {
 }
 
 class _FolderQuickCard extends StatelessWidget {
+  const new({required this.info, required this.onTap});
+
   final FolderInfo info;
   final VoidCallback onTap;
-
-  const _FolderQuickCard({required this.info, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Material(
       color: scheme.surfaceContainerLow,
@@ -714,7 +640,7 @@ class _FolderQuickCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    info.termCount == 1 ? '1 term' : '${info.termCount} terms',
+                    l10n.termCount(info.termCount),
                     style: TextStyle(
                       fontSize: 11,
                       color: scheme.onSurfaceVariant,
@@ -735,33 +661,34 @@ class _FolderQuickCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _RecentWordsSection extends StatelessWidget {
-  final bool isLoading;
-  final List<Term> terms;
-  final ValueChanged<Term> onTermTap;
-
-  const _RecentWordsSection({
+  const new({
     required this.isLoading,
     required this.terms,
     required this.onTermTap,
   });
 
+  final bool isLoading;
+  final List<Term> terms;
+  final ValueChanged<Term> onTermTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Text(
-              'Recently Saved Words',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            Text(
+              l10n.recentWords,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
             if (terms.isNotEmpty)
               Text(
-                '${terms.length} latest',
+                l10n.latestCount(terms.length),
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),
           ],
@@ -785,7 +712,7 @@ class _RecentWordsSection extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                'No saved words yet. Start translating and save words here!',
+                l10n.noSavedWordsYet,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
               ),

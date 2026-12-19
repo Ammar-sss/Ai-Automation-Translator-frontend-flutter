@@ -13,14 +13,14 @@ import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class ElevenLabsService {
+  new([Dio? dio, SecureStorageService? storageService])
+    : _dio = dio ?? _createDefaultDio(),
+      _storageService = storageService ?? SecureStorageService();
+
   final Dio _dio;
   final SecureStorageService _storageService;
   final String _defaultVoiceId = 'JBFqnCBsd6RMkjVDRZzb';
   static const int _maxCacheFiles = 50;
-
-  ElevenLabsService([Dio? dio, SecureStorageService? storageService])
-    : _dio = dio ?? _createDefaultDio(),
-      _storageService = storageService ?? SecureStorageService();
 
   static Dio _createDefaultDio() {
     final dio = Dio(
@@ -36,7 +36,7 @@ class ElevenLabsService {
 
   Future<void> _evictCacheIfNeeded(Directory dir) async {
     try {
-      if (!await dir.exists()) return;
+      if (!dir.existsSync()) return;
       final files = await dir
           .list()
           .where((e) => e is File)
@@ -50,10 +50,10 @@ class ElevenLabsService {
         for (final f in toDelete) {
           try {
             await f.delete();
-          } catch (_) {}
+          } on Object catch (_) {}
         }
       }
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.warning('ElevenLabsService._evictCacheIfNeeded failed', e, st);
     }
   }
@@ -61,7 +61,7 @@ class ElevenLabsService {
   Future<File> _cacheFile(String text, String voiceId) async {
     final base = await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, 'tts_cache'));
-    if (!await dir.exists()) {
+    if (!dir.existsSync()) {
       await dir.create(recursive: true);
     } else {
       await _evictCacheIfNeeded(dir);
@@ -123,7 +123,7 @@ class ElevenLabsService {
       final language = _apiLanguage(languageCode);
       final file = await _cacheFile(text, '$vId|$language');
 
-      if (await file.exists()) return await file.readAsBytes();
+      if (file.existsSync()) return await file.readAsBytes();
 
       final baseUrl = _dio.options.baseUrl.isNotEmpty
           ? _dio.options.baseUrl
@@ -136,7 +136,7 @@ class ElevenLabsService {
 
       final data = {'text': text, 'language': language, 'voiceId': vId};
 
-      final response = await _dio.post(
+      final response = await _dio.post<List<int>>(
         url,
         data: data,
         options: Options(
@@ -152,12 +152,12 @@ class ElevenLabsService {
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           response.data != null) {
-        final bytes = Uint8List.fromList(response.data);
+        final bytes = Uint8List.fromList(response.data!);
         await file.writeAsBytes(bytes, flush: true);
         return bytes;
       }
       return null;
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.error('ElevenLabsService.textToSpeech', e, st);
       return null;
     }

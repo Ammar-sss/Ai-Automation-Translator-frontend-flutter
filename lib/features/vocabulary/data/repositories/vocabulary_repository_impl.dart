@@ -3,23 +3,23 @@ import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_local_datasource.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_remote_datasource.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 class VocabularyRepositoryImpl implements VocabularyRepository {
-  final VocabularyRemoteDatasource _vocabularyRemoteDatasource;
-  final VocabularyLocalDataSource _vocabularyLocalDataSource;
-
-  VocabularyRepositoryImpl({
+  new({
     required this._vocabularyRemoteDatasource,
     VocabularyLocalDataSource? vocabularyLocalDataSource,
   }) : _vocabularyLocalDataSource =
            vocabularyLocalDataSource ?? VocabularyLocalDataSourceImpl();
+
+  final VocabularyRemoteDatasource _vocabularyRemoteDatasource;
+  final VocabularyLocalDataSource _vocabularyLocalDataSource;
 
   TermEntity _mapTermToEntity(Term t) => TermEntity(
     id: t.id,
@@ -166,5 +166,10 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   Future<List<TermEntity>> getLocalTerms() async {
     final terms = await _vocabularyLocalDataSource.getAllTerms();
     return terms.map(_mapTermToEntity).toList();
+  }
+
+  @override
+  Future<void> deleteLocalTerm(TermEntity term) async {
+    await _vocabularyLocalDataSource.deleteTerm(_mapEntityToTerm(term));
   }
 }

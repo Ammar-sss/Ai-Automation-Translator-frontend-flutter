@@ -3,9 +3,9 @@ import 'package:dio/dio.dart';
 import 'network_cubit.dart';
 
 class NetworkInterceptor extends Interceptor {
-  final NetworkCubit networkCubit;
+  new({required this.networkCubit});
 
-  NetworkInterceptor({required this.networkCubit});
+  final NetworkCubit networkCubit;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {

@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart'
     show Folder;
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
@@ -12,13 +12,13 @@ import 'package:smart_translator_test/features/vocabulary/domain/repositories/vo
 import 'practice_state.dart';
 
 class PracticeCubit extends Cubit<PracticeState> {
+  new({this.folderRepository, this.vocabularyRepository})
+    : super(const PracticeInitial());
+
   final FolderRepository? folderRepository;
   final VocabularyRepository? vocabularyRepository;
 
   late DateTime _sessionStartTime;
-
-  PracticeCubit({this.folderRepository, this.vocabularyRepository})
-    : super(const PracticeInitial());
 
   Term _mapEntityToTerm(TermEntity e) => Term(
     id: e.id,
@@ -39,7 +39,7 @@ class PracticeCubit extends Cubit<PracticeState> {
   Future<void> loadDeck({Folder? folder, List<Term>? initialTerms}) async {
     emit(const PracticeLoading());
     try {
-      List<Term> terms = [];
+      var terms = <Term>[];
       if (initialTerms != null && initialTerms.isNotEmpty) {
         terms = List.from(initialTerms);
       } else if (folder != null && folderRepository != null) {
@@ -57,8 +57,8 @@ class PracticeCubit extends Cubit<PracticeState> {
           deck: terms,
           currentIndex: 0,
           isFlipped: false,
-          masteredIndices: {},
-          trickyTerms: [],
+          masteredIndices: const {},
+          trickyTerms: const [],
           isSessionFinished: false,
           sessionDuration: Duration.zero,
         ),
@@ -129,8 +129,8 @@ class PracticeCubit extends Cubit<PracticeState> {
           deck: currentState.deck,
           currentIndex: 0,
           isFlipped: false,
-          masteredIndices: {},
-          trickyTerms: [],
+          masteredIndices: const {},
+          trickyTerms: const [],
           isSessionFinished: false,
           sessionDuration: Duration.zero,
         ),

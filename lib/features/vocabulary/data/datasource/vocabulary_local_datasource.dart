@@ -8,13 +8,13 @@ abstract class VocabularyLocalDataSource {
   Future<List<Term>> getRecentTerms({int limit = 5});
   Future<Term?> getWordOfTheDay();
   Future<List<Term>> getAllTerms();
+  Future<void> deleteTerm(Term term);
 }
 
 class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
-  final AppDatabase _db;
+  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
-  VocabularyLocalDataSourceImpl({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance;
+  final AppDatabase _db;
 
   @override
   Future<void> updateTerm(Term term) async {
@@ -44,5 +44,15 @@ class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
   @override
   Future<List<Term>> getAllTerms() async {
     return await _db.getAllTerms();
+  }
+
+  @override
+  Future<void> deleteTerm(Term term) async {
+    // Term.id is the cloud ID in the serialized model, not Drift's local row ID.
+    await _db.deleteTermByWordAndLang(
+      term.termWord,
+      term.sourceLanguage,
+      term.targetLanguage,
+    );
   }
 }

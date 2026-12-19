@@ -1,14 +1,14 @@
 class AppRoutes {
-  static final String home = "/";
-  static final String splash = "/splash";
-  static final String onBoarding = "/onboarding";
-  static final String login = "/login";
-  static final String register = "/register";
-  static final String verifyCode = "/verify-code";
-  static final String vocabulary = "/vocabulary";
-  static final String vocabularySynced = "/vocabulary_synced";
-  static final String translate = "/translate";
-  static final String profile = "/profile";
-  static final String setting = "/setting";
-  static final String practice = "/practice";
+  static const String home = '/';
+  static const String splash = '/splash';
+  static const String onBoarding = '/onboarding';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String verifyCode = '/verify-code';
+  static const String vocabulary = '/vocabulary';
+  static const String vocabularySynced = '/vocabulary_synced';
+  static const String translate = '/translate';
+  static const String profile = '/profile';
+  static const String setting = '/setting';
+  static const String practice = '/practice';
 }

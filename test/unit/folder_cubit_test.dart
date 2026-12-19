@@ -1,12 +1,12 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 
-class MockFolderRepository extends Mock implements FolderRepository {}
+class MockFolderRepository extends Mock implements FolderRepository;
 
 void main() {
   late MockFolderRepository mockRepo;
@@ -70,7 +70,7 @@ void main() {
   });
 
   group('loadTermsInFolder', () {
-    final List<TermEntity> termEntities = [
+    final termEntities = <TermEntity>[
       const TermEntity(
         id: 1,
         termWord: 'fever',

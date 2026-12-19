@@ -16,10 +16,10 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  new({this.db});
+
   final AppDatabase? db;
   bool logoutCalled = false;
-
-  FakeAuthRepository({this.db});
 
   @override
   Future<void> clearLocalData() async {
@@ -27,6 +27,9 @@ class FakeAuthRepository implements AuthRepository {
       await db!.clearAllData();
     }
   }
+
+  @override
+  Future<void> deleteMyAccount() async {}
 
   @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
@@ -59,13 +62,13 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> resendCode(ResendCodeRequest request) {
-    // TODO: implement resendCode
+    // TODO(developer): implement resendCode
     throw UnimplementedError();
   }
 
   @override
   Future<void> verifyCode(VerifyCodeRequest request) {
-    // TODO: implement verifyCode
+    // TODO(developer): implement verifyCode
     throw UnimplementedError();
   }
 }
@@ -140,7 +143,9 @@ void main() {
           term: models.Term(
             id: 1,
             termWord: 'apple',
-            termDefinitions: {TermDefinition(id: 1, definition: 'A fruit')},
+            termDefinitions: {
+              const TermDefinition(id: 1, definition: 'A fruit'),
+            },
             termExamples: {},
             exampleDefinitions: {},
           ),
@@ -178,7 +183,7 @@ void main() {
           id: 1,
           termWord: 'local_word',
           termDefinitions: {
-            TermDefinition(id: 1, definition: 'Local definition'),
+            const TermDefinition(id: 1, definition: 'Local definition'),
           },
           termExamples: {},
           exampleDefinitions: {},

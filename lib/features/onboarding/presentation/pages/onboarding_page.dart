@@ -1,11 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key});
+  const new({super.key});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -14,24 +15,6 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-
-  final List<OnboardingItem> _items = [
-    OnboardingItem(
-      title: "Instant Translation",
-      description: "Translate text, voice, and documents across multiple languages instantly and accurately.",
-      icon: Icons.translate_rounded,
-    ),
-    OnboardingItem(
-      title: "Smart Vocabulary",
-      description: "Save words, create flashcards, and expand your vocabulary effectively with smart tools.",
-      icon: Icons.menu_book_rounded,
-    ),
-    OnboardingItem(
-      title: "Learn & Connect",
-      description: "Communicate seamlessly anywhere in the world and master new languages with ease.",
-      icon: Icons.public_rounded,
-    ),
-  ];
 
   @override
   void dispose() {
@@ -52,6 +35,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final items = [
+      OnboardingItem(
+        title: l10n.onboardingTitle1,
+        description: l10n.onboardingDesc1,
+        icon: Icons.translate_rounded,
+      ),
+      OnboardingItem(
+        title: l10n.onboardingTitle2,
+        description: l10n.onboardingDesc2,
+        icon: Icons.menu_book_rounded,
+      ),
+      OnboardingItem(
+        title: l10n.onboardingTitle3,
+        description: l10n.onboardingDesc3,
+        icon: Icons.public_rounded,
+      ),
+    ];
     final iconBoxSize = context.sp(130, min: 100, max: 180);
     final iconSize = context.sp(65, min: 50, max: 90);
 
@@ -70,7 +71,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   TextButton(
                     onPressed: () => _completeOnboarding(context),
                     child: Text(
-                      "Skip",
+                      l10n.skip,
                       style: TextStyle(
                         fontSize: context.sp(15, min: 13, max: 17),
                         fontWeight: FontWeight.w600,
@@ -83,14 +84,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: _items.length,
+                itemCount: items.length,
                 onPageChanged: (index) {
                   setState(() {
                     _currentPage = index;
                   });
                 },
                 itemBuilder: (context, index) {
-                  final item = _items[index];
+                  final item = items[index];
                   return Padding(
                     padding: EdgeInsets.symmetric(horizontal: context.wp(8)),
                     child: Column(
@@ -145,7 +146,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 children: [
                   Row(
                     children: List.generate(
-                      _items.length,
+                      items.length,
                       (index) => Container(
                         margin: const EdgeInsets.only(right: 6),
                         height: 8,
@@ -161,7 +162,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ),
                   ElevatedButton(
                     onPressed: () {
-                      if (_currentPage < _items.length - 1) {
+                      if (_currentPage < items.length - 1) {
                         _pageController.nextPage(
                           duration: const Duration(milliseconds: 500),
                           curve: Curves.easeInOut,
@@ -182,9 +183,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                     ),
                     child: Text(
-                      _currentPage == _items.length - 1
-                          ? "Get Started"
-                          : "Next",
+                      _currentPage == items.length - 1
+                          ? l10n.getStarted
+                          : l10n.next,
                       style: TextStyle(
                         fontSize: context.sp(15, min: 14, max: 17),
                       ),
@@ -201,13 +202,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class OnboardingItem {
+  new({required this.title, required this.description, required this.icon});
+
   final String title;
   final String description;
   final IconData icon;
-
-  OnboardingItem({
-    required this.title,
-    required this.description,
-    required this.icon,
-  });
 }

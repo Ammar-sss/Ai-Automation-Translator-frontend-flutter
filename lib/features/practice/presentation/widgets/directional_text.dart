@@ -3,10 +3,10 @@ import 'package:smart_translator_test/features/practice/presentation/utils/pract
 
 /// Text that follows its own script direction (Arabic reads right to left).
 class DirectionalText extends StatelessWidget {
+  const new(this.data, {super.key, this.style});
+
   final String data;
   final TextStyle? style;
-
-  const DirectionalText(this.data, {super.key, this.style});
 
   @override
   Widget build(BuildContext context) {

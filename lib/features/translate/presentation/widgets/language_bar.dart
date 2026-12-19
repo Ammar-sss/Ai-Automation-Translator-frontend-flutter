@@ -1,17 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../../../../core/util/translation_language.dart';
 import 'language_dropdown.dart';
 
 class LanguageBar extends StatelessWidget {
-  final TranslationLanguage source;
-  final TranslationLanguage target;
-  final ValueChanged<TranslationLanguage?> onSourceChanged;
-  final ValueChanged<TranslationLanguage?> onTargetChanged;
-  final VoidCallback onSwap;
-
-  const LanguageBar({
+  const new({
     super.key,
     required this.source,
     required this.target,
@@ -19,6 +14,12 @@ class LanguageBar extends StatelessWidget {
     required this.onTargetChanged,
     required this.onSwap,
   });
+
+  final TranslationLanguage source;
+  final TranslationLanguage target;
+  final ValueChanged<TranslationLanguage?> onSourceChanged;
+  final ValueChanged<TranslationLanguage?> onTargetChanged;
+  final VoidCallback onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,7 @@ class LanguageBar extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: context.wp(2)),
           child: IconButton.filledTonal(
             onPressed: onSwap,
-            tooltip: 'Swap languages',
+            tooltip: context.l10n.swapLanguages,
             iconSize: context.sp(22, min: 20, max: 26),
             style: IconButton.styleFrom(
               backgroundColor: scheme.primaryContainer,

@@ -3,27 +3,19 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
 
 @immutable
 sealed class PracticeState {
-  const PracticeState();
+  const new();
 }
 
 class PracticeInitial extends PracticeState {
-  const PracticeInitial();
+  const new();
 }
 
 class PracticeLoading extends PracticeState {
-  const PracticeLoading();
+  const new();
 }
 
 class PracticeLoaded extends PracticeState {
-  final List<Term> deck;
-  final int currentIndex;
-  final bool isFlipped;
-  final Set<int> masteredIndices;
-  final List<Term> trickyTerms;
-  final bool isSessionFinished;
-  final Duration sessionDuration;
-
-  const PracticeLoaded({
+  const new({
     required this.deck,
     required this.currentIndex,
     required this.isFlipped,
@@ -32,6 +24,14 @@ class PracticeLoaded extends PracticeState {
     required this.isSessionFinished,
     required this.sessionDuration,
   });
+
+  final List<Term> deck;
+  final int currentIndex;
+  final bool isFlipped;
+  final Set<int> masteredIndices;
+  final List<Term> trickyTerms;
+  final bool isSessionFinished;
+  final Duration sessionDuration;
 
   PracticeLoaded copyWith({
     List<Term>? deck,
@@ -55,6 +55,6 @@ class PracticeLoaded extends PracticeState {
 }
 
 class PracticeFailure extends PracticeState {
+  const new({required this.message});
   final String message;
-  const PracticeFailure({required this.message});
 }

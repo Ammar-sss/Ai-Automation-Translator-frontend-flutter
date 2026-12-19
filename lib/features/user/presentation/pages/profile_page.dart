@@ -1,28 +1,33 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
+import 'package:smart_translator_test/core/widgets/setting_group.dart';
+import 'package:smart_translator_test/core/widgets/setting_switch.dart';
+import 'package:smart_translator_test/core/widgets/setting_tile.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/profile_header.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_group.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_switch.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_title.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 import '../../../setting/presentation/controller/theme_cubit.dart';
 import '../controller/user_cubit.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const new({super.key});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  Timer? _deleteAccountTimer;
+
   @override
   void initState() {
     super.initState();
@@ -46,9 +51,9 @@ class _ProfilePageState extends State<ProfilePage> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('Profile updated'),
+            content: Text(context.l10n.profileUpdated),
           ),
         );
     }
@@ -57,51 +62,48 @@ class _ProfilePageState extends State<ProfilePage> {
   void _showHelp() {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.help_outline_rounded),
-        title: const Text('Help & support'),
-        content: const Text(
-          'For assistance, contact support@smarttranslator.com or check the FAQ.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = dialogContext.l10n;
+        return AlertDialog(
+          icon: const Icon(Icons.help_outline_rounded),
+          title: Text(l10n.helpAndSupport),
+          content: Text(l10n.helpSupportMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.ok),
+            ),
+          ],
+        );
+      },
     );
   }
 
   void _showPrivacy() {
+    final l10n = context.l10n;
     showAboutDialog(
       context: context,
-      applicationName: 'Smart Translator',
+      applicationName: l10n.appTitle,
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.translate_rounded, size: 48),
-      children: const [
-        Text(
-          'Your privacy is important to us. All translations are securely processed.',
-        ),
-      ],
+      children: [Text(l10n.privacyPolicyMessage)],
     );
   }
 
   void _confirmLogout() {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           icon: Icon(Icons.logout_rounded, color: scheme.error),
-          title: const Text('Log out?'),
-          content: const Text(
-            'You’ll need to sign in again to use Smart Translator.',
-          ),
+          title: Text(l10n.logOutTitle),
+          content: Text(l10n.logOutMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -112,7 +114,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Navigator.pop(dialogContext);
                 context.read<AuthBloc>().add(AuthLogoutRequested());
               },
-              child: const Text('Log out'),
+              child: Text(l10n.logOut),
             ),
           ],
         );
@@ -121,39 +123,162 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _confirmDeleteAccount() {
-    showDialog<void>(
+    final l10n = context.l10n;
+    showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
-          title: const Text('Delete Account?'),
-          content: const Text(
-            'This action is permanent and cannot be undone. All your vocabulary, terms, and account data will be permanently deleted.',
-          ),
+          title: Text(l10n.deleteAccountTitle),
+          content: Text(l10n.deleteAccountMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: scheme.error,
                 foregroundColor: scheme.onError,
               ),
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                final success = await context.read<UserCubit>().deleteAccount();
-                if (success && mounted) {
-                  context.read<AuthBloc>().add(AuthSessionExpired());
-                }
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
               },
-              child: const Text('Delete Account'),
+              child: Text(l10n.deleteAccount),
             ),
           ],
         );
       },
-    );
+    ).then((confirmed) {
+      if (confirmed == true && mounted) {
+        _scheduleAccountDeletion();
+      }
+    });
+  }
+
+  void _scheduleAccountDeletion() {
+    const duration = Duration(seconds: 5);
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    _deleteAccountTimer?.cancel();
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: duration,
+          backgroundColor: scheme.inverseSurface,
+          elevation: 6,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          content: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: scheme.error.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: scheme.errorContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.deleteAccountUndoMessage,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onInverseSurface,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _undoAccountDeletion,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.inversePrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.undo.toUpperCase(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 1, end: 0),
+                  duration: duration,
+                  builder: (context, remaining, _) => LinearProgressIndicator(
+                    value: remaining,
+                    minHeight: 3.5,
+                    backgroundColor: scheme.onInverseSurface.withValues(
+                      alpha: 0.12,
+                    ),
+                    valueColor: AlwaysStoppedAnimation<Color>(scheme.error),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+    _deleteAccountTimer = Timer(duration, () {
+      _deleteAccountTimer = null;
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      context.read<AuthBloc>().add(AuthDeleteMyAccountRequested());
+    });
+  }
+
+  void _undoAccountDeletion() {
+    _deleteAccountTimer?.cancel();
+    _deleteAccountTimer = null;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(context.l10n.accountDeletionCancelled),
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _deleteAccountTimer?.cancel();
+    super.dispose();
   }
 
   // ----- build -------------------------------------------------------------
@@ -161,199 +286,219 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Profile',
-          style: TextStyle(fontWeight: FontWeight.w700),
+    return BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAccountDeletionFailure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(state.message),
+              ),
+            );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            l10n.profile,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          scrolledUnderElevation: 0,
+          actions: [
+            IconButton(
+              tooltip: l10n.notifications,
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(l10n.noNewNotifications),
+                    ),
+                  );
+              },
+            ),
+            const SizedBox(width: 4),
+          ],
         ),
-        scrolledUnderElevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text('No new notifications'),
+        body: BlocBuilder<UserCubit, UserState>(
+          builder: (context, userState) {
+            final isUserLoading =
+                userState is UserLoading || userState is UserInitial;
+            final user = userState is UserLoaded ? userState.user : null;
+            final username =
+                user?.username ??
+                (isUserLoading ? l10n.loadingUsername : l10n.userFallback);
+            final email =
+                user?.email ?? (isUserLoading ? 'user@placeholder.com' : '');
+            final isEnabled = user?.enabled ?? true;
+
+            return BlocBuilder<VocabularyCubit, VocabularyState>(
+              builder: (context, vocabState) {
+                final isVocabLoading =
+                    vocabState is VocabularyLoading ||
+                    vocabState is VocabularyInitial;
+                final isLoading = isUserLoading || isVocabLoading;
+
+                final termsCount = vocabState is VocabularyLoaded
+                    ? l10n.termCount(vocabState.terms.length)
+                    : (isVocabLoading ? '---' : l10n.termCount(0));
+
+                return RefreshIndicator(
+                  onRefresh: () {
+                    final userCubit = context.read<UserCubit>();
+                    final vocabularyCubit = context.read<VocabularyCubit>();
+                    return Future.wait([
+                      userCubit.getProfile(forceRefresh: true),
+                      vocabularyCubit.getAllTerms(),
+                    ]);
+                  },
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: context.isTablet ? 750 : double.infinity,
+                      ),
+                      child: Skeletonizer(
+                        enabled: isLoading,
+                        effect: ShimmerEffect(
+                          baseColor: Colors.white.withValues(alpha: 0.15),
+                          highlightColor: Colors.white.withValues(alpha: 0.35),
+                        ),
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                          children: [
+                            ProfileHeader(
+                              username: username,
+                              email: email,
+                              isEnabled: isEnabled,
+                              onEdit: () => _editProfile(username, email),
+                            ),
+                            const SizedBox(height: 28),
+
+                            SettingsGroup(
+                              title: l10n.preferences,
+                              children: [
+                                SettingTile(
+                                  icon: Icons.bookmark_outline_rounded,
+                                  title: l10n.numberOfTerms,
+                                  subtitle: termsCount,
+                                  onTap: () {
+                                    context.go(AppRoutes.vocabulary);
+                                  },
+                                ),
+                                BlocSelector<ThemeCubit, ThemeState, bool>(
+                                  selector: (state) =>
+                                      state.themeMode == ThemeMode.dark,
+                                  builder: (context, isDark) {
+                                    return SettingSwitch(
+                                      icon: Icons.dark_mode_outlined,
+                                      title: l10n.darkTheme,
+                                      subtitle: l10n.darkThemeSubtitle,
+                                      value: isDark,
+                                      onChanged: (v) => context
+                                          .read<ThemeCubit>()
+                                          .toggleTheme(v),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+
+                            SettingsGroup(
+                              title: l10n.support,
+                              children: [
+                                SettingTile(
+                                  icon: Icons.help_outline_rounded,
+                                  title: l10n.helpAndSupport,
+                                  subtitle: l10n.faqAndContact,
+                                  onTap: _showHelp,
+                                ),
+                                SettingTile(
+                                  icon: Icons.privacy_tip_outlined,
+                                  title: l10n.privacyPolicy,
+                                  subtitle: l10n.termsAndPrivacy,
+                                  onTap: _showPrivacy,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Log out
+                            Material(
+                              color: scheme.errorContainer.withValues(
+                                alpha: 0.5,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                leading: Icon(
+                                  Icons.logout_rounded,
+                                  color: scheme.error,
+                                ),
+                                title: Text(
+                                  l10n.logOut,
+                                  style: TextStyle(
+                                    color: scheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onTap: _confirmLogout,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Delete Account (Store Compliance)
+                            Material(
+                              color: scheme.errorContainer.withValues(
+                                alpha: 0.2,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                leading: Icon(
+                                  Icons.delete_forever_rounded,
+                                  color: scheme.error,
+                                ),
+                                title: Text(
+                                  l10n.deleteAccount,
+                                  style: TextStyle(
+                                    color: scheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  l10n.deleteAccountSubtitle,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                onTap: _confirmDeleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: BlocBuilder<UserCubit, UserState>(
-        builder: (context, userState) {
-          final isUserLoading =
-              userState is UserLoading || userState is UserInitial;
-          final user = userState is UserLoaded ? userState.user : null;
-          final username =
-              user?.username ?? (isUserLoading ? 'Loading Username' : 'User');
-          final email =
-              user?.email ?? (isUserLoading ? 'user@placeholder.com' : '');
-          final isEnabled = user?.enabled ?? true;
-
-          return BlocBuilder<VocabularyCubit, VocabularyState>(
-            builder: (context, vocabState) {
-              final isVocabLoading =
-                  vocabState is VocabularyLoading ||
-                  vocabState is VocabularyInitial;
-              final isLoading = isUserLoading || isVocabLoading;
-
-              final termsCount = vocabState is VocabularyLoaded
-                  ? '${vocabState.terms.length} terms'
-                  : (isVocabLoading ? '--- terms' : '0 terms');
-
-              return RefreshIndicator(
-                onRefresh: () {
-                  final userCubit = context.read<UserCubit>();
-                  final vocabularyCubit = context.read<VocabularyCubit>();
-                  return Future.wait([
-                    userCubit.getProfile(forceRefresh: true),
-                    vocabularyCubit.getAllTerms(),
-                  ]);
-                },
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: context.isTablet ? 750 : double.infinity,
-                    ),
-                    child: Skeletonizer(
-                      enabled: isLoading,
-                      effect: ShimmerEffect(
-                        baseColor: Colors.white.withValues(alpha: 0.15),
-                        highlightColor: Colors.white.withValues(alpha: 0.35),
-                      ),
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                        children: [
-                          ProfileHeader(
-                            username: username,
-                            email: email,
-                            isEnabled: isEnabled,
-                            onEdit: () => _editProfile(username, email),
-                          ),
-                          const SizedBox(height: 28),
-
-                          SettingsGroup(
-                            title: 'Preferences',
-                            children: [
-                              SettingTile(
-                                icon: Icons.bookmark_outline_rounded,
-                                title: 'Number of terms',
-                                subtitle: termsCount,
-                                onTap: () {
-                                  context.go(AppRoutes.vocabulary);
-                                },
-                              ),
-                              BlocSelector<ThemeCubit, ThemeState, bool>(
-                                selector: (state) =>
-                                    state.themeMode == ThemeMode.dark,
-                                builder: (context, isDark) {
-                                  return SettingSwitch(
-                                    icon: Icons.dark_mode_outlined,
-                                    title: 'Dark theme',
-                                    subtitle: 'Switch between light and dark',
-                                    value: isDark,
-                                    onChanged: (v) => context
-                                        .read<ThemeCubit>()
-                                        .toggleTheme(v),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-
-                          SettingsGroup(
-                            title: 'Support',
-                            children: [
-                              SettingTile(
-                                icon: Icons.help_outline_rounded,
-                                title: 'Help & support',
-                                subtitle: 'FAQ and contact',
-                                onTap: _showHelp,
-                              ),
-                              SettingTile(
-                                icon: Icons.privacy_tip_outlined,
-                                title: 'Privacy policy',
-                                subtitle: 'Terms and privacy',
-                                onTap: _showPrivacy,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Log out
-                          Material(
-                            color: scheme.errorContainer.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(20),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 4,
-                              ),
-                              leading: Icon(
-                                Icons.logout_rounded,
-                                color: scheme.error,
-                              ),
-                              title: Text(
-                                'Log out',
-                                style: TextStyle(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onTap: _confirmLogout,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Delete Account (Store Compliance)
-                          Material(
-                            color: scheme.errorContainer.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 4,
-                              ),
-                              leading: Icon(
-                                Icons.delete_forever_rounded,
-                                color: scheme.error,
-                              ),
-                              title: Text(
-                                'Delete Account',
-                                style: TextStyle(
-                                  color: scheme.error,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              subtitle: const Text(
-                                'Permanently delete account and all data',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              onTap: _confirmDeleteAccount,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
+              },
+            );
+          },
+        ),
       ),
     );
   }

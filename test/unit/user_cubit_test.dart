@@ -1,13 +1,13 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
+import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
-class MockUserRepository extends Mock implements UserRepository {}
+class MockUserRepository extends Mock implements UserRepository;
 
 void main() {
   setUpAll(() {

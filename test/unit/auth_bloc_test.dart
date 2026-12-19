@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
@@ -12,9 +12,9 @@ import 'package:smart_translator_test/features/auth/domain/repositories/auth_rep
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
 
-class MockAuthRepository extends Mock implements AuthRepository {}
+class MockAuthRepository extends Mock implements AuthRepository;
 
-class MockSecureStorageService extends Mock implements SecureStorageService {}
+class MockSecureStorageService extends Mock implements SecureStorageService;
 
 void main() {
   setUpAll(() {
@@ -199,6 +199,41 @@ void main() {
       },
       act: (bloc) => bloc.add(AuthLogoutRequested()),
       expect: () => [isA<AuthLogoutLoading>(), isA<AuthUnAuthenticated>()],
+    );
+  });
+
+  group('AuthDeleteMyAccountRequested', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits unauthenticated after the account deletion succeeds',
+      build: () {
+        when(() => mockAuthRepository.deleteMyAccount())
+            .thenAnswer((_) async {});
+        return authBloc;
+      },
+      seed: () => AuthAuthenticated(user: null),
+      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      expect: () => [isA<AuthUnAuthenticated>()],
+      verify: (_) {
+        verify(() => mockAuthRepository.deleteMyAccount()).called(1);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'preserves authentication and emits an error if deletion fails',
+      build: () {
+        when(() => mockAuthRepository.deleteMyAccount())
+            .thenThrow(Exception('Deletion failed'));
+        return authBloc;
+      },
+      seed: () => AuthAuthenticated(user: null),
+      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      expect: () => [
+        isA<AuthAccountDeletionFailure>().having(
+          (state) => state.message,
+          'message',
+          'Deletion failed',
+        ),
+      ],
     );
   });
 

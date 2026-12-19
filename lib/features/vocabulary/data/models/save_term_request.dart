@@ -5,14 +5,7 @@ part 'save_term_request.g.dart';
 
 @JsonSerializable()
 class SaveTermRequest {
-  final String termWord;
-  final TranslationLanguage sourceLanguage;
-  final TranslationLanguage targetLanguage;
-  final String exampleSentence;
-  final Set<String> termDefinitions;
-  final String exampleDefinition;
-
-  SaveTermRequest({
+  new({
     required this.termWord,
     required this.sourceLanguage,
     required this.targetLanguage,
@@ -21,7 +14,14 @@ class SaveTermRequest {
     required this.exampleDefinition,
   });
 
-  factory SaveTermRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SaveTermRequestFromJson(json);
+
+  final String termWord;
+  final TranslationLanguage sourceLanguage;
+  final TranslationLanguage targetLanguage;
+  final String exampleSentence;
+  final Set<String> termDefinitions;
+  final String exampleDefinition;
   Map<String, dynamic> toJson() => _$SaveTermRequestToJson(this);
 }

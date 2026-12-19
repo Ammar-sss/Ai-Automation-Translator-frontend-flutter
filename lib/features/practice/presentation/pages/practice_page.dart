@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -8,33 +7,35 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart'
     show Folder;
 import 'package:smart_translator_test/core/util/language_detect.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/empty_deck_illustration.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/pill.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/flip_card.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_card_back.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_card_front.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_rating_controls.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/practice_revealed_controls.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/summary_stat_tile.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/tricky_term_row.dart';
-import 'package:smart_translator_test/features/practice/presentation/widgets/user_avatar.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/practice_scaffold.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/practice_status_view.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/session_progress_bar.dart';
+import 'package:smart_translator_test/features/practice/presentation/widgets/session_summary_view.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 class PracticePage extends StatefulWidget {
+  const new({super.key, this.folder, this.initialTerms});
+
   final Folder? folder;
   final List<Term>? initialTerms;
-
-  const PracticePage({super.key, this.folder, this.initialTerms});
 
   @override
   State<PracticePage> createState() => _PracticePageState();
@@ -42,10 +43,12 @@ class PracticePage extends StatefulWidget {
 
 class _PracticePageState extends State<PracticePage>
     with SingleTickerProviderStateMixin {
+  static const Duration _flipDuration = Duration(milliseconds: 340);
+
   List<Term> _deck = [];
   int _currentIndex = 0;
   bool _isLoading = true;
-  bool _isFlipped = false;
+  bool _loadFailed = false;
 
   // Session stats (keyed by deck index so unsynced id: 0 terms never collide)
   final Set<int> _masteredIndices = {};
@@ -54,14 +57,16 @@ class _PracticePageState extends State<PracticePage>
   late DateTime _sessionStartTime;
   Duration _sessionDuration = Duration.zero;
 
-  // Card Flip Animation
+  // Card flip. The flipped flag and audio state live in notifiers so that
+  // only the widgets that read them rebuild, not the whole page.
   late final AnimationController _flipController;
-  late final Animation<double> _flipAnimation;
+  late final CurvedAnimation _flipAnimation;
+  final ValueNotifier<bool> _isFlipped = ValueNotifier<bool>(false);
 
   // Audio TTS
   late final ElevenLabsService _elevenLabsService;
   final AudioPlayer _audioPlayer = AudioPlayer();
-  bool _isPlayingAudio = false;
+  final ValueNotifier<bool> _isPlayingAudio = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -73,31 +78,36 @@ class _PracticePageState extends State<PracticePage>
     }
     _sessionStartTime = DateTime.now();
 
-    _flipController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 340),
+    _flipController = AnimationController(vsync: this, duration: _flipDuration)
+      ..addListener(_syncFlipped);
+    _flipAnimation = CurvedAnimation(
+      parent: _flipController,
+      curve: Curves.easeInOutCubic,
     );
-
-    _flipAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _flipController, curve: Curves.easeInOutCubic),
-    );
-
-    _flipController.addListener(() {
-      if (_flipController.value >= 0.5 && !_isFlipped) {
-        setState(() => _isFlipped = true);
-      } else if (_flipController.value < 0.5 && _isFlipped) {
-        setState(() => _isFlipped = false);
-      }
-    });
 
     _loadDeck();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _flipController.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _flipDuration;
+  }
+
+  @override
   void dispose() {
+    _flipAnimation.dispose();
     _flipController.dispose();
+    _isFlipped.dispose();
+    _isPlayingAudio.dispose();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  void _syncFlipped() {
+    _isFlipped.value = _flipController.value >= 0.5;
   }
 
   Term _mapEntityToTerm(TermEntity e) => Term(
@@ -117,9 +127,9 @@ class _PracticePageState extends State<PracticePage>
   );
 
   Future<void> _loadDeck() async {
-    setState(() => _isLoading = true);
+    var terms = <Term>[];
+    var failed = false;
 
-    List<Term> terms = [];
     if (widget.initialTerms != null && widget.initialTerms!.isNotEmpty) {
       terms = List.from(widget.initialTerms!);
     } else if (widget.folder != null) {
@@ -130,6 +140,7 @@ class _PracticePageState extends State<PracticePage>
         );
         terms = entities.map(_mapEntityToTerm).toList();
       } catch (e, st) {
+        failed = true;
         AppLogger.error('PracticePage._loadDeck folder terms failed', e, st);
       }
     } else {
@@ -138,6 +149,7 @@ class _PracticePageState extends State<PracticePage>
         await vocabCubit.getAllTerms();
         terms = List.from(vocabCubit.cachedTerms);
       } catch (e, st) {
+        failed = true;
         AppLogger.error('PracticePage._loadDeck all terms failed', e, st);
       }
     }
@@ -146,9 +158,18 @@ class _PracticePageState extends State<PracticePage>
       setState(() {
         _deck = terms;
         _isLoading = false;
+        _loadFailed = failed && terms.isEmpty;
         _sessionStartTime = DateTime.now();
       });
     }
+  }
+
+  void _retryLoad() {
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    _loadDeck();
   }
 
   void _toggleFlip() {
@@ -161,8 +182,8 @@ class _PracticePageState extends State<PracticePage>
   }
 
   Future<void> _speakCurrentTerm(String text) async {
-    if (_isPlayingAudio) return;
-    setState(() => _isPlayingAudio = true);
+    if (_isPlayingAudio.value) return;
+    _isPlayingAudio.value = true;
 
     try {
       final currentTerm = _deck.isNotEmpty && _currentIndex < _deck.length
@@ -185,16 +206,16 @@ class _PracticePageState extends State<PracticePage>
         await _audioPlayer.stop();
         await _audioPlayer.play(BytesSource(bytes));
       } else {
-        showAppSnackBar(context, 'Audio synthesis unavailable');
+        showAppSnackBar(context, context.l10n.audioSynthesisUnavailable);
       }
     } catch (e, st) {
       AppLogger.error('PracticePage._speakCurrentTerm', e, st);
       if (mounted) {
-        showAppSnackBar(context, 'Failed to play audio');
+        showAppSnackBar(context, context.l10n.failedToPlayAudio);
       }
     } finally {
       if (mounted) {
-        setState(() => _isPlayingAudio = false);
+        _isPlayingAudio.value = false;
       }
     }
   }
@@ -229,10 +250,7 @@ class _PracticePageState extends State<PracticePage>
     }
 
     if (_currentIndex + 1 < _deck.length) {
-      setState(() {
-        _currentIndex++;
-        _isFlipped = false;
-      });
+      setState(() => _currentIndex++);
       _flipController.reset();
     } else {
       setState(() {
@@ -247,7 +265,6 @@ class _PracticePageState extends State<PracticePage>
     setState(() {
       _deck = List.from(_trickyTerms);
       _currentIndex = 0;
-      _isFlipped = false;
       _masteredIndices.clear();
       _trickyTerms.clear();
       _isSessionFinished = false;
@@ -264,81 +281,19 @@ class _PracticePageState extends State<PracticePage>
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.close_rounded),
-            onPressed: _onClose,
-          ),
-          title: const Text('Loading Practice...'),
-        ),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (_deck.isEmpty) {
-      return _buildEmptyState(context);
-    }
-
-    if (_isSessionFinished) {
-      return _buildSessionSummary(context);
-    }
-
-    return Focus(
-      autofocus: true,
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.space) {
-          _toggleFlip();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: _buildActiveSession(context),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar({
-    required String title,
-    required VoidCallback onClose,
-    String? closeTooltip,
-  }) {
-    return AppBar(
-      centerTitle: true,
-      scrolledUnderElevation: 0,
-      backgroundColor: Colors.transparent,
-      leading: IconButton(
-        icon: const Icon(Icons.close_rounded),
-        tooltip: closeTooltip,
-        onPressed: onClose,
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-      ),
-      actions: const [
-        Padding(padding: EdgeInsets.only(right: 16), child: UserAvatar()),
-      ],
-    );
-  }
-
   void _confirmQuit() {
     showDialog<bool>(
       context: context,
       builder: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
+        final l10n = ctx.l10n;
         return AlertDialog(
-          title: const Text('Quit practice session?'),
-          content: const Text(
-            'Your current session progress will not be saved.',
-          ),
+          title: Text(l10n.quitSessionTitle),
+          content: Text(l10n.quitSessionContent),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.keepPracticing),
             ),
             FilledButton(
               onPressed: () {
@@ -349,7 +304,7 @@ class _PracticePageState extends State<PracticePage>
                 backgroundColor: scheme.error,
                 foregroundColor: scheme.onError,
               ),
-              child: const Text('Quit'),
+              child: Text(l10n.quitSessionAction),
             ),
           ],
         );
@@ -357,348 +312,146 @@ class _PracticePageState extends State<PracticePage>
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    return Scaffold(
-      appBar: _buildAppBar(title: 'Practice', onClose: _onClose),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const EmptyDeckIllustration(saved: 0, needed: 5),
-            const SizedBox(height: 24),
-            Text(
-              'No terms to practice yet',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add at least 5 terms to your vocabulary to start practicing.',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => context.go(AppRoutes.vocabulary),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add terms'),
-            ),
-          ],
-        ),
-      ),
-    );
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.space) {
+      _toggleFlip();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
-  Widget _buildActiveSession(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (_isLoading) {
+      return PracticeScaffold(
+        title: l10n.practice,
+        closeTooltip: l10n.close,
+        onClose: _onClose,
+        child: Center(
+          child: CircularProgressIndicator(semanticsLabel: l10n.loadingCards),
+        ),
+      );
+    }
+
+    if (_loadFailed) {
+      return PracticeScaffold(
+        title: l10n.practice,
+        closeTooltip: l10n.close,
+        onClose: _onClose,
+        child: PracticeStatusView(
+          leading: Icon(
+            Icons.error_outline_rounded,
+            size: 56,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          title: l10n.couldNotLoadCardsTitle,
+          message: l10n.couldNotLoadCardsMessage,
+          actionLabel: l10n.tryAgain,
+          actionIcon: Icons.refresh_rounded,
+          onAction: _retryLoad,
+        ),
+      );
+    }
+
+    if (_deck.isEmpty) {
+      return PracticeScaffold(
+        title: l10n.practice,
+        closeTooltip: l10n.close,
+        onClose: _onClose,
+        child: PracticeStatusView(
+          leading: const EmptyDeckIllustration(saved: 0, needed: 5),
+          title: l10n.noCardsToPracticeTitle,
+          message: l10n.noCardsToPracticeMessage,
+          actionLabel: l10n.openVocabulary,
+          actionIcon: Icons.folder_open_rounded,
+          onAction: () => context.go(AppRoutes.vocabulary),
+        ),
+      );
+    }
+
+    if (_isSessionFinished) {
+      return PracticeScaffold(
+        title: l10n.sessionSummary,
+        closeTooltip: l10n.close,
+        onClose: _onClose,
+        child: SessionSummaryView(
+          totalCards: _deck.length,
+          masteredCount: _masteredIndices.length,
+          trickyTerms: _trickyTerms,
+          duration: _sessionDuration,
+          onReviewTricky: _restartWithTrickyTerms,
+          onDone: _onClose,
+        ),
+      );
+    }
+
     final term = _deck[_currentIndex];
-    final progress = (_currentIndex + 1) / _deck.length;
-    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Scaffold(
-      appBar: _buildAppBar(title: 'Practice Session', onClose: _confirmQuit),
-      body: SafeArea(
+    void speak() => _speakCurrentTerm(term.termWord);
+    void again() => _handleAnswer(isMastered: false);
+    void hard() => _handleAnswer(isMastered: false, isHard: true);
+    void gotIt() => _handleAnswer(isMastered: true);
+
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKeyEvent,
+      child: PracticeScaffold(
+        title: widget.folder?.name ?? l10n.practice,
+        closeTooltip: l10n.exitSession,
+        onClose: _confirmQuit,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Progress Bar & Counter
-              Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        backgroundColor: scheme.surfaceContainerHigh,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          scheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    '${_currentIndex + 1}/${_deck.length}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Sub-header (Folder / Category badge & Hint)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Pill(
-                    color: scheme.secondaryContainer,
-                    child: Text(
-                      widget.folder != null
-                          ? widget.folder!.name.toUpperCase()
-                          : 'VOCABULARY DRILL',
-                      style: TextStyle(
-                        color: scheme.onSecondaryContainer,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.space_bar_rounded,
-                        size: 14,
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Space to flip',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              SessionProgressBar(
+                current: _currentIndex + 1,
+                total: _deck.length,
               ),
               const SizedBox(height: 20),
-
-              // Interactive Flashcard (Front / Back Flip View)
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 500),
-                    child: AnimatedBuilder(
-                      animation: _flipAnimation,
-                      builder: (context, child) {
-                        final angle = _flipAnimation.value * math.pi;
-                        final isShowingBack = angle >= math.pi / 2;
-
-                        return Transform(
-                          transform: Matrix4.identity()
-                            ..setEntry(3, 2, 0.001)
-                            ..rotateY(angle),
-                          alignment: Alignment.center,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _toggleFlip,
-                            child: isShowingBack
-                                ? Transform(
-                                    transform: Matrix4.identity()
-                                      ..rotateY(math.pi),
-                                    alignment: Alignment.center,
-                                    child: PracticeCardBack(
-                                      term: term,
-                                      isPlayingAudio: _isPlayingAudio,
-                                      onSpeakPressed: () =>
-                                          _speakCurrentTerm(term.termWord),
-                                      onTap: _toggleFlip,
-                                    ),
-                                  )
-                                : PracticeCardFront(
-                                    term: term,
-                                    isPlayingAudio: _isPlayingAudio,
-                                    onSpeakPressed: () =>
-                                        _speakCurrentTerm(term.termWord),
-                                    onTap: _toggleFlip,
-                                  ),
-                          ),
-                        );
-                      },
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _isPlayingAudio,
+                  builder: (context, isPlaying, _) => FlipCard(
+                    animation: _flipAnimation,
+                    front: PracticeCardFront(
+                      term: term,
+                      isPlayingAudio: isPlaying,
+                      onSpeakPressed: speak,
+                      onTap: _toggleFlip,
+                    ),
+                    back: PracticeCardBack(
+                      term: term,
+                      isPlayingAudio: isPlaying,
+                      onSpeakPressed: speak,
+                      onTap: _toggleFlip,
                     ),
                   ),
                 ),
               ),
-
-              const SizedBox(height: 18),
-
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: KeyedSubtree(
-                    key: ValueKey<bool>(_isFlipped),
-                    child: _isFlipped
-                        ? PracticeRevealedControls(
-                            onAgain: () => _handleAnswer(isMastered: false),
-                            onGotIt: () => _handleAnswer(isMastered: true),
-                          )
-                        : PracticeRatingControls(
-                            onAgain: () => _handleAnswer(isMastered: false),
-                            onHard: () =>
-                                _handleAnswer(isMastered: false, isHard: true),
-                            onGotIt: () => _handleAnswer(isMastered: true),
-                          ),
-                  ),
+              const SizedBox(height: 20),
+              ValueListenableBuilder<bool>(
+                valueListenable: _isFlipped,
+                builder: (context, flipped, _) => AnimatedSwitcher(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  child: flipped
+                      ? PracticeRevealedControls(
+                          key: const ValueKey<String>('revealed'),
+                          onAgain: again,
+                          onGotIt: gotIt,
+                        )
+                      : PracticeRatingControls(
+                          key: const ValueKey<String>('rating'),
+                          onAgain: again,
+                          onHard: hard,
+                          onGotIt: gotIt,
+                        ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSessionSummary(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final totalCards = _deck.length;
-    final masteredCount = _masteredIndices.length;
-    final accuracy = totalCards > 0
-        ? (masteredCount / totalCards * 100).round()
-        : 0;
-    final minutes = _sessionDuration.inMinutes;
-    final seconds = _sessionDuration.inSeconds % 60;
-    final timeStr = minutes > 0 ? '${minutes}m ${seconds}s' : '${seconds}s';
-
-    return Scaffold(
-      appBar: _buildAppBar(title: 'Session Summary', onClose: _onClose),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: scheme.primaryContainer.withValues(alpha: 0.4),
-                ),
-                child: Center(
-                  child: Text(
-                    '$accuracy%',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                accuracy >= 80 ? 'Fantastic Job!' : 'Keep Practicing!',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'You reviewed $totalCards terms in $timeStr',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '$masteredCount of $totalCards terms mastered',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '$accuracy% score',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: SummaryStatTile(
-                      icon: Icons.check_circle_rounded,
-                      color: Colors.green,
-                      value: '$masteredCount',
-                      label: 'Mastered',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SummaryStatTile(
-                      icon: Icons.refresh_rounded,
-                      color: Colors.amber,
-                      value: '${_trickyTerms.length}',
-                      label: 'To Review',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              if (_trickyTerms.isNotEmpty) ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Tricky Terms (${_trickyTerms.length})',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _trickyTerms.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final term = _trickyTerms[i];
-                    return TrickyTermRow(term: term);
-                  },
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _restartWithTrickyTerms,
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const Text('Review Tricky Terms'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                ),
-              ] else ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _onClose,
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('Done'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

@@ -1,18 +1,18 @@
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/folder_local_datasource.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 
 class FolderRepositoryImpl implements FolderRepository {
-  final FolderLocalDataSource _localDataSource;
-
-  FolderRepositoryImpl({FolderLocalDataSource? localDataSource})
+  new({FolderLocalDataSource? localDataSource})
     : _localDataSource = localDataSource ?? FolderLocalDataSourceImpl();
+
+  final FolderLocalDataSource _localDataSource;
 
   FolderEntity _mapFolderToEntity(Folder f) =>
       FolderEntity(id: f.id, name: f.name, createdAt: f.createdAt);

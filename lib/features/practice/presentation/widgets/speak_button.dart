@@ -1,14 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 class SpeakButton extends StatelessWidget {
+  const new({super.key, required this.isLoading, required this.onPressed});
+
   final bool isLoading;
   final VoidCallback onPressed;
-
-  const SpeakButton({
-    super.key,
-    required this.isLoading,
-    required this.onPressed,
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +23,7 @@ class SpeakButton extends StatelessWidget {
               ),
             )
           : Icon(Icons.volume_up_rounded, size: 20, color: scheme.primary),
-      tooltip: 'Pronounce word',
+      tooltip: context.l10n.pronounceWord,
     );
   }
 }

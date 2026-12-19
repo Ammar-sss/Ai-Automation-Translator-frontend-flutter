@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 class IconBadge extends StatelessWidget {
+  const new(this.icon, {super.key});
   final IconData icon;
-  const IconBadge(this.icon, {super.key});
 
   @override
   Widget build(BuildContext context) {

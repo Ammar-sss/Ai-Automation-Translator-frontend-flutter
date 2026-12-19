@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
+import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/folder_terms_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
@@ -9,15 +11,13 @@ import 'package:smart_translator_test/features/vocabulary/presentation/widgets/f
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_input_dialog.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/vocabulary_header.dart';
 
-import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
-
 class VocabularyPage extends StatelessWidget {
-  const VocabularyPage({super.key});
+  const new({super.key});
 
   void _practiceFolder(BuildContext context, Folder folder) {
-    Navigator.push(
+    Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => PracticePage(folder: folder)),
+      MaterialPageRoute<void>(builder: (_) => PracticePage(folder: folder)),
     ).then((_) {
       if (context.mounted) context.read<FolderCubit>().loadFolders();
     });
@@ -26,8 +26,10 @@ class VocabularyPage extends StatelessWidget {
   Future<void> _showCreateFolderDialog(BuildContext context) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) =>
-          const FolderInputDialog(title: 'New folder', actionLabel: 'Create'),
+      builder: (_) => FolderInputDialog(
+        title: context.l10n.newFolder,
+        actionLabel: context.l10n.create,
+      ),
     );
     if (name != null && context.mounted) {
       context.read<FolderCubit>().createFolder(name);
@@ -41,9 +43,9 @@ class VocabularyPage extends StatelessWidget {
     final newName = await showDialog<String>(
       context: context,
       builder: (_) => FolderInputDialog(
-        title: 'Rename folder',
+        title: context.l10n.renameFolder,
         initialValue: folder.name,
-        actionLabel: 'Rename',
+        actionLabel: context.l10n.rename,
       ),
     );
     if (newName != null && context.mounted) {
@@ -54,27 +56,27 @@ class VocabularyPage extends StatelessWidget {
   Future<void> _confirmDeleteFolder(BuildContext context, Folder folder) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete folder?'),
-        content: Text(
-          '"${folder.name}" will be deleted. Terms that also belong to '
-          'other folders are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        return AlertDialog(
+          title: Text(l10n.deleteFolderTitle),
+          content: Text(l10n.deleteFolderMessage(folder.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
             ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed == true && context.mounted) {
       context.read<FolderCubit>().deleteFolder(folder.id);
@@ -83,9 +85,9 @@ class VocabularyPage extends StatelessWidget {
 
   void _openFolder(BuildContext context, Folder folder) {
     // FolderTermsPage loads its own terms in initState.
-    Navigator.push(
+    Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => FolderTermsPage(folder: folder)),
+      MaterialPageRoute<void>(builder: (_) => FolderTermsPage(folder: folder)),
     ).then((_) {
       if (context.mounted) context.read<FolderCubit>().loadFolders();
     });
@@ -106,20 +108,21 @@ class VocabularyPage extends StatelessWidget {
   }
 
   List<Widget> _slivers(BuildContext context, FolderState state) {
+    final l10n = context.l10n;
     return switch (state) {
-      FoldersLoaded(folders: final folders) when folders.isEmpty => [
+      FoldersLoaded(:final folders) when folders.isEmpty => [
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyMessage(
             icon: Icons.folder_outlined,
-            title: 'No folders yet',
-            subtitle: 'Create a folder to organize your vocabulary.',
-            actionLabel: 'Create folder',
+            title: l10n.noFoldersYet,
+            subtitle: l10n.noFoldersYetSubtitle,
+            actionLabel: l10n.createFolder,
             onAction: () => _showCreateFolderDialog(context),
           ),
         ),
       ],
-      FoldersLoaded(folders: final folders) => [
+      FoldersLoaded(:final folders) => [
         SliverToBoxAdapter(
           child: VocabularyHeader(
             folderCount: folders.length,
@@ -140,14 +143,14 @@ class VocabularyPage extends StatelessWidget {
           child: Center(child: CircularProgressIndicator()),
         ),
       ],
-      FolderFailure(message: final message) => [
+      FolderFailure(:final message) => [
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyMessage(
             icon: Icons.error_outline_rounded,
-            title: 'Something went wrong',
-            subtitle: message ?? 'Error',
-            actionLabel: 'Try again',
+            title: l10n.somethingWentWrong,
+            subtitle: context.localizeErrorMessage(message ?? l10n.error),
+            actionLabel: l10n.tryAgain,
             onAction: () => context.read<FolderCubit>().loadFolders(),
           ),
         ),
@@ -157,9 +160,9 @@ class VocabularyPage extends StatelessWidget {
           hasScrollBody: false,
           child: EmptyMessage(
             icon: Icons.folder_outlined,
-            title: 'Your vocabulary folders',
-            subtitle: 'Create folders to organize your words.',
-            actionLabel: 'Load folders',
+            title: l10n.yourVocabularyFolders,
+            subtitle: l10n.yourVocabularyFoldersSubtitle,
+            actionLabel: l10n.loadFolders,
             onAction: () => context.read<FolderCubit>().loadFolders(),
           ),
         ),
@@ -200,9 +203,10 @@ class VocabularyPage extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () => _showCreateFolderDialog(context),
         icon: const Icon(Icons.create_new_folder_outlined),
-        label: const Text('New folder'),
+        label: Text(context.l10n.newFolder),
       ),
     );
   }

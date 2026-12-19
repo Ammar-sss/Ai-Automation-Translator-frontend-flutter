@@ -1,17 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 
 import 'folder_popup_menu.dart';
 
 /// A compact folder row: icon, name, term count, overflow menu.
 class FolderCard extends StatelessWidget {
-  final FolderInfo info;
-  final VoidCallback onTap;
-  final VoidCallback? onPractice;
-  final VoidCallback onRename;
-  final VoidCallback onDelete;
-
-  const FolderCard({
+  const new({
     super.key,
     required this.info,
     required this.onTap,
@@ -20,10 +15,17 @@ class FolderCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  final FolderInfo info;
+  final VoidCallback onTap;
+  final VoidCallback? onPractice;
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Material(
       color: scheme.surfaceContainerLow,
@@ -62,9 +64,7 @@ class FolderCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      info.termCount == 1
-                          ? '1 term'
-                          : '${info.termCount} terms',
+                      l10n.termCount(info.termCount),
                       style: text.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

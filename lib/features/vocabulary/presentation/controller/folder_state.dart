@@ -2,35 +2,35 @@ part of 'folder_cubit.dart';
 
 /// Lightweight info class pairing a folder with its term count.
 class FolderInfo {
+  const new({required this.folder, required this.termCount});
+
   final Folder folder;
   final int termCount;
-
-  const FolderInfo({required this.folder, required this.termCount});
 }
 
 @immutable
 sealed class FolderState {
-  final List<FolderInfo> folders;
-  final int? currentFolderId;
-  final List<Term> currentFolderTerms;
-  final bool isLoading;
-  final String? message;
-
-  const FolderState({
+  const new({
     this.folders = const [],
     this.currentFolderId,
     this.currentFolderTerms = const [],
     this.isLoading = false,
     this.message,
   });
+
+  final List<FolderInfo> folders;
+  final int? currentFolderId;
+  final List<Term> currentFolderTerms;
+  final bool isLoading;
+  final String? message;
 }
 
 final class FolderInitial extends FolderState {
-  const FolderInitial();
+  const new();
 }
 
 final class FolderLoading extends FolderState {
-  const FolderLoading({
+  const new({
     required super.folders,
     super.currentFolderId,
     super.currentFolderTerms,
@@ -38,7 +38,7 @@ final class FolderLoading extends FolderState {
 }
 
 final class FoldersLoaded extends FolderState {
-  const FoldersLoaded({
+  const new({
     required super.folders,
     super.currentFolderId,
     super.currentFolderTerms,
@@ -48,19 +48,16 @@ final class FoldersLoaded extends FolderState {
 }
 
 final class FolderTermsLoading extends FolderState {
-  final int folderId;
-  const FolderTermsLoading({
+  const new({
     required super.folders,
     required this.folderId,
     super.currentFolderTerms,
   }) : super(currentFolderId: folderId, isLoading: true);
+  final int folderId;
 }
 
 final class FolderTermsLoaded extends FolderState {
-  final int folderId;
-  final List<Term> terms;
-
-  const FolderTermsLoaded({
+  const new({
     required super.folders,
     required this.folderId,
     required this.terms,
@@ -69,10 +66,13 @@ final class FolderTermsLoaded extends FolderState {
          currentFolderTerms: terms,
          isLoading: false,
        );
+
+  final int folderId;
+  final List<Term> terms;
 }
 
 final class FolderFailure extends FolderState {
-  const FolderFailure({
+  const new({
     required super.folders,
     super.currentFolderId,
     super.currentFolderTerms,

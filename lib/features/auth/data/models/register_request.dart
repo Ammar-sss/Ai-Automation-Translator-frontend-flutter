@@ -4,13 +4,13 @@ part 'register_request.g.dart';
 
 @JsonSerializable()
 class RegisterRequest {
+  new({required this.username, required this.email, required this.password});
+
+  factory fromJson(Map<String, dynamic> json) =>
+      _$RegisterRequestFromJson(json);
+
   final String username;
   final String email;
   final String password;
-
-  new({required this.username, required this.email, required this.password});
-
-  factory RegisterRequest.fromJson(Map<String, dynamic> json) =>
-      _$RegisterRequestFromJson(json);
   Map<String, dynamic> toJson() => _$RegisterRequestToJson(this);
 }

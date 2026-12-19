@@ -4,19 +4,16 @@ import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/user/data/datasource/user_remote_data_source.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
+import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 
 class UserRepositoryImpl implements UserRepository {
+  new({required this.userRemoteDataSource, required this.secureStorageService});
+
   final UserRemoteDataSource userRemoteDataSource;
   final SecureStorageService secureStorageService;
-
-  UserRepositoryImpl({
-    required this.userRemoteDataSource,
-    required this.secureStorageService,
-  });
 
   UserEntity _mapUserToEntity(User u) => UserEntity(
     id: u.id,

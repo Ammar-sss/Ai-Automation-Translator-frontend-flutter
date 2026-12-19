@@ -1,19 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 
 part 'folder_terms_state.dart';
 
 class FolderTermsCubit extends Cubit<FolderTermsState> {
-  final FolderRepository folderRepository;
+  new({required this.folderRepository}) : super(const FolderTermsInitial());
 
-  FolderTermsCubit({required this.folderRepository})
-    : super(const FolderTermsInitial());
+  final FolderRepository folderRepository;
 
   TermEntity _mapTermToEntity(Term t) => TermEntity(
     id: t.id,
@@ -65,11 +64,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       );
       await loadTermsInFolder(folderId);
     } catch (e) {
-      emit(
-        FolderTermsFailure(
-          message: 'Failed to save term to folder: ${e.toString()}',
-        ),
-      );
+      emit(FolderTermsFailure(message: 'Failed to save term to folder: $e'));
       rethrow;
     }
   }
@@ -91,9 +86,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       );
       await loadTermsInFolder(folderId);
     } catch (e) {
-      emit(
-        FolderTermsFailure(message: 'Failed to remove term: ${e.toString()}'),
-      );
+      emit(FolderTermsFailure(message: 'Failed to remove term: $e'));
     }
   }
 

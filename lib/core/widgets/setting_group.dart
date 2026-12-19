@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 class SettingsGroup extends StatelessWidget {
+  const new({super.key, required this.title, required this.children});
+
   final String title;
   final List<Widget> children;
-
-  const SettingsGroup({super.key, required this.title, required this.children});
 
   @override
   Widget build(BuildContext context) {

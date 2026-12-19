@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../network/network_cubit.dart';
 import '../network/server_health_cubit.dart';
@@ -7,11 +8,12 @@ import 'pulsing_dot.dart';
 import 'radio_wave_dot.dart';
 
 class ServerStatusIndicator extends StatelessWidget {
-  const ServerStatusIndicator({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return BlocBuilder<NetworkCubit, NetworkState>(
       buildWhen: (previous, current) =>
@@ -20,7 +22,7 @@ class ServerStatusIndicator extends StatelessWidget {
         if (networkState is NetworkDisconnected) {
           return _StatusPill(
             dotColor: Colors.black,
-            text: 'Offline',
+            text: l10n.offline,
             isLoading: false,
             isAwake: false,
             onTap: null,
@@ -36,13 +38,13 @@ class ServerStatusIndicator extends StatelessWidget {
             final String text;
             if (isAwake) {
               dotColor = Colors.green;
-              text = 'Online';
+              text = l10n.online;
             } else if (isWakingUp) {
               dotColor = Colors.amber;
-              text = 'Waking up…';
+              text = l10n.wakingUp;
             } else {
               dotColor = scheme.error;
-              text = 'Wake server';
+              text = l10n.wakeServer;
             }
 
             return _StatusPill(
@@ -61,19 +63,19 @@ class ServerStatusIndicator extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  final Color dotColor;
-  final String text;
-  final bool isLoading;
-  final bool isAwake;
-  final VoidCallback? onTap;
-
-  const _StatusPill({
+  const new({
     required this.dotColor,
     required this.text,
     required this.isLoading,
     required this.isAwake,
     required this.onTap,
   });
+
+  final Color dotColor;
+  final String text;
+  final bool isLoading;
+  final bool isAwake;
+  final VoidCallback? onTap;
 
   Widget _buildDot() {
     if (isAwake) {
@@ -109,8 +111,6 @@ class _StatusPill extends StatelessWidget {
       key: ValueKey('dot-sleeping-$text'),
       color: dotColor,
       size: 7,
-      minSize: 0.8,
-      maxSize: 1.35,
       duration: const Duration(milliseconds: 1400),
     );
   }
@@ -121,7 +121,7 @@ class _StatusPill extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: 'Server status: $text',
+      label: context.l10n.serverStatusLabel(text),
       child: Material(
         color: scheme.surfaceContainerHigh,
         shape: const StadiumBorder(),

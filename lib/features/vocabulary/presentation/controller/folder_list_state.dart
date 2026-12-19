@@ -2,33 +2,33 @@ part of 'folder_list_cubit.dart';
 
 /// Lightweight info class pairing a folder with its term count.
 class FolderInfo {
+  const new({required this.folder, required this.termCount});
+
   final Folder folder;
   final int termCount;
-
-  const FolderInfo({required this.folder, required this.termCount});
 }
 
 @immutable
 sealed class FolderListState {
-  const FolderListState();
+  const new();
 }
 
 final class FolderListInitial extends FolderListState {
-  const FolderListInitial();
+  const new();
 }
 
 final class FolderListLoading extends FolderListState {
-  const FolderListLoading();
+  const new();
 }
 
 final class FolderListLoaded extends FolderListState {
-  final List<FolderInfo> folders;
+  const new({required this.folders});
 
-  const FolderListLoaded({required this.folders});
+  final List<FolderInfo> folders;
 }
 
 final class FolderListFailure extends FolderListState {
-  final String message;
+  const new({required this.message});
 
-  const FolderListFailure({required this.message});
+  final String message;
 }

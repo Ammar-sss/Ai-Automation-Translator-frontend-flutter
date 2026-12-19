@@ -2,28 +2,28 @@ part of 'folder_terms_cubit.dart';
 
 @immutable
 sealed class FolderTermsState {
-  const FolderTermsState();
+  const new();
 }
 
 final class FolderTermsInitial extends FolderTermsState {
-  const FolderTermsInitial();
+  const new();
 }
 
 final class FolderTermsLoading extends FolderTermsState {
-  final int folderId;
+  const new({required this.folderId});
 
-  const FolderTermsLoading({required this.folderId});
+  final int folderId;
 }
 
 final class FolderTermsLoaded extends FolderTermsState {
+  const new({required this.folderId, required this.terms});
+
   final int folderId;
   final List<Term> terms;
-
-  const FolderTermsLoaded({required this.folderId, required this.terms});
 }
 
 final class FolderTermsFailure extends FolderTermsState {
-  final String message;
+  const new({required this.message});
 
-  const FolderTermsFailure({required this.message});
+  final String message;
 }

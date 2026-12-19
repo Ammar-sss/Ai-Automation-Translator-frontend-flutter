@@ -1,23 +1,22 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:smart_translator_test/app.dart';
 import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
 import 'package:smart_translator_test/core/route/app_router.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
-import 'package:smart_translator_test/features/setting/presentation/controller/locale_state.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/theme_cubit.dart';
 
-class MockAuthBloc extends Mock implements AuthBloc {}
-class MockThemeCubit extends Mock implements ThemeCubit {}
-class MockLocaleCubit extends Mock implements LocaleCubit {}
-class MockNetworkCubit extends Mock implements NetworkCubit {}
-class MockServerHealthCubit extends Mock implements ServerHealthCubit {}
+class MockAuthBloc extends Mock implements AuthBloc;
+class MockThemeCubit extends Mock implements ThemeCubit;
+class MockLocaleCubit extends Mock implements LocaleCubit;
+class MockNetworkCubit extends Mock implements NetworkCubit;
+class MockServerHealthCubit extends Mock implements ServerHealthCubit;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

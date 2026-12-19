@@ -1,13 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 part 'theme_state.dart';
 
 class ThemeCubit extends Cubit<ThemeState> {
-  final SecureStorageService? _storageService;
-
-  ThemeCubit({
+  new({
     SecureStorageService? storageService,
     ThemeMode initialThemeMode = ThemeMode.light,
   }) : _storageService = storageService,
@@ -16,6 +14,8 @@ class ThemeCubit extends Cubit<ThemeState> {
       _loadSavedTheme();
     }
   }
+
+  final SecureStorageService? _storageService;
 
   Future<void> _loadSavedTheme() async {
     final savedMode = await _storageService?.getThemeMode();

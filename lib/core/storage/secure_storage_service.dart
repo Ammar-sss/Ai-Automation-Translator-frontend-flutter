@@ -1,27 +1,26 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecureStorageService {
-  final FlutterSecureStorage _storage;
-
-  SecureStorageService({FlutterSecureStorage? storage})
+  new({FlutterSecureStorage? storage})
     : _storage =
           storage ??
           const FlutterSecureStorage(
-            aOptions: AndroidOptions(resetOnError: true),
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock,
             ),
           );
 
-  static final String _keyAccessToken = "access_token";
-  static final String _keyRefreshToken = "refresh_token";
-  static final String _keyIsAdmin = "is_admin";
-  static final String _keyThemeMode = "theme_mode";
-  static final String _keyFontFamily = "font_family";
-  static final String _keyLocale = "app_locale";
-  static final String _keyUserJson = "user_json";
-  static final String _keyLastUserId = "last_user_id";
-  static final String _keyHasSeenOnboarding = "has_seen_onboarding";
+  final FlutterSecureStorage _storage;
+
+  static const String _keyAccessToken = 'access_token';
+  static const String _keyRefreshToken = 'refresh_token';
+  static const String _keyIsAdmin = 'is_admin';
+  static const String _keyThemeMode = 'theme_mode';
+  static const String _keyFontFamily = 'font_family';
+  static const String _keyLocale = 'app_locale';
+  static const String _keyUserJson = 'user_json';
+  static const String _keyLastUserId = 'last_user_id';
+  static const String _keyHasSeenOnboarding = 'has_seen_onboarding';
 
   // In-memory cache to avoid repeated asynchronous platform-channel/KeyStore reads
   String? _cachedAccessToken;
@@ -37,15 +36,11 @@ class SecureStorageService {
   }
 
   Future<String?> getAccessToken() async {
-    if (_cachedAccessToken != null) return _cachedAccessToken;
-    _cachedAccessToken = await _storage.read(key: _keyAccessToken);
-    return _cachedAccessToken;
+    return _cachedAccessToken ??= await _storage.read(key: _keyAccessToken);
   }
 
   Future<String?> getRefreshToken() async {
-    if (_cachedRefreshToken != null) return _cachedRefreshToken;
-    _cachedRefreshToken = await _storage.read(key: _keyRefreshToken);
-    return _cachedRefreshToken;
+    return _cachedRefreshToken ??= await _storage.read(key: _keyRefreshToken);
   }
 
   Future<bool> hasAccessToken() async {

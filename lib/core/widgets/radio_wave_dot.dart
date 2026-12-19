@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class RadioWaveDot extends StatefulWidget {
-  const RadioWaveDot({
+  const new({
     super.key,
     this.color = const Color(0xFF4AE183),
     this.size = 6.0,

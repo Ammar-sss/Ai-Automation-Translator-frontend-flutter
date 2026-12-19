@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 
 class AudioPlayerService {
+  factory() => _instance;
+  new _internal();
   static final AudioPlayerService _instance = AudioPlayerService._internal();
-  factory AudioPlayerService() => _instance;
-  AudioPlayerService._internal();
 
   final AudioPlayer _audioPlayer = AudioPlayer();
 

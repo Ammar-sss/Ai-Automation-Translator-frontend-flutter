@@ -1,21 +1,38 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../../../../core/util/translation_language.dart';
 
 /// Pill-shaped language picker for source and target language selection.
 class LanguageDropdown extends StatelessWidget {
+  const new({super.key, required this.selectedValue, required this.onChanged});
+
   final TranslationLanguage selectedValue;
   final ValueChanged<TranslationLanguage?> onChanged;
 
-  const LanguageDropdown({
-    super.key,
-    required this.selectedValue,
-    required this.onChanged,
-  });
-
-  static final List<TranslationLanguage> _languages =
+  static const List<TranslationLanguage> _languages =
       TranslationLanguage.values;
+
+  String _localizedLanguageName(
+    BuildContext context,
+    TranslationLanguage lang,
+  ) {
+    final l10n = context.l10n;
+    return switch (lang) {
+      TranslationLanguage.english => l10n.english,
+      TranslationLanguage.arabic => l10n.arabic,
+      TranslationLanguage.french => l10n.french,
+      TranslationLanguage.germany => l10n.german,
+      TranslationLanguage.italy => l10n.italian,
+      TranslationLanguage.spanish => l10n.spanish,
+      TranslationLanguage.russian => l10n.russian,
+      TranslationLanguage.kurdishSorani => l10n.kurdishSorani,
+      TranslationLanguage.kurdishKurmanji => l10n.kurdishKurmanji,
+      TranslationLanguage.kurdishBadini => l10n.kurdishBadini,
+      TranslationLanguage.dutch => l10n.dutch,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +70,7 @@ class LanguageDropdown extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        lang.displayName,
+                        _localizedLanguageName(context, lang),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontWeight: lang == selectedValue

@@ -1,8 +1,7 @@
-// ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'network_cubit.dart';
@@ -12,29 +11,32 @@ part 'server_health_state.dart';
 
 class ServerHealthCubit extends Cubit<ServerHealthState>
     with WidgetsBindingObserver {
-  final ServerHealthService _service;
-  final NetworkCubit? _networkCubit;
-  StreamSubscription? _networkSubscription;
-  CancelToken? _cancelToken;
-  Timer? _timer;
-
-  /// Automatically check server health every 3 minutes.
-  static const _checkInterval = Duration(minutes: 3);
-
-  ServerHealthCubit({
-    required ServerHealthService service,
-    NetworkCubit? networkCubit,
-  }) : _service = service,
-       _networkCubit = networkCubit,
-       super(ServerWakingUp()) {
+  new({
+    required this.service,
+    this.networkCubit,
+    this.wakeRetryInterval = const Duration(seconds: 10),
+    this.wakeTimeout = const Duration(seconds: 90),
+  }) : super(ServerWakingUp()) {
     WidgetsBinding.instance.addObserver(this);
     _listenToNetwork();
     _startHealthTimer();
     wakeServer(force: true);
   }
 
+  final ServerHealthService service;
+  final NetworkCubit? networkCubit;
+  final Duration wakeRetryInterval;
+  final Duration wakeTimeout;
+
+  StreamSubscription<NetworkState>? _networkSubscription;
+  CancelToken? _cancelToken;
+  Timer? _timer;
+
+  /// Automatically check server health every 3 minutes.
+  static const _checkInterval = Duration(minutes: 3);
+
   void _listenToNetwork() {
-    final cubit = _networkCubit;
+    final cubit = networkCubit;
     if (cubit == null) return;
     _networkSubscription = cubit.stream.listen((networkState) {
       if (networkState is NetworkConnected) {
@@ -70,21 +72,31 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
 
     // Cancel any previous hanging request
     _cancelToken?.cancel('New health check started');
-    _cancelToken = CancelToken();
+    final cancelToken = _cancelToken = CancelToken();
 
     if (state is! ServerWakingUp) {
       emit(ServerWakingUp());
     }
 
-    final isAlive = await _service.isServerAlive(cancelToken: _cancelToken);
+    final stopwatch = Stopwatch()..start();
+    while (!cancelToken.isCancelled && stopwatch.elapsed < wakeTimeout) {
+      final isAlive = await service.isServerAlive(cancelToken: cancelToken);
 
-    if (_cancelToken?.isCancelled ?? false) return;
+      if (cancelToken.isCancelled) return;
 
-    if (isAlive) {
-      emit(ServerAwake());
-    } else {
-      emit(ServerSleeping());
+      if (isAlive) {
+        emit(ServerAwake());
+        return;
+      }
+
+      final remaining = wakeTimeout - stopwatch.elapsed;
+      if (remaining <= Duration.zero) break;
+      await Future<void>.delayed(
+        remaining < wakeRetryInterval ? remaining : wakeRetryInterval,
+      );
     }
+
+    if (!cancelToken.isCancelled) emit(ServerSleeping());
   }
 
   @override

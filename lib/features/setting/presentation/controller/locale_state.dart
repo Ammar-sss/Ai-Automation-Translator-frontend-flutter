@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+part of 'locale_cubit.dart';
 
+@immutable
 class LocaleState {
+  const new({required this.locale});
+
   final Locale locale;
-  const LocaleState({required this.locale});
 }

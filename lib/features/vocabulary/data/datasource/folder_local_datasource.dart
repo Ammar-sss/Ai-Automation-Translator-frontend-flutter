@@ -24,10 +24,9 @@ abstract class FolderLocalDataSource {
 }
 
 class FolderLocalDataSourceImpl implements FolderLocalDataSource {
-  final AppDatabase _db;
+  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
-  FolderLocalDataSourceImpl({AppDatabase? db})
-    : _db = db ?? AppDatabase.instance;
+  final AppDatabase _db;
 
   @override
   Future<List<({Folder folder, int termCount})>>

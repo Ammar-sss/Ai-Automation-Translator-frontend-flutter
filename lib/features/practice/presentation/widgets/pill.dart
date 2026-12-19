@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 class Pill extends StatelessWidget {
-  final Widget child;
-  final Color color;
-  final EdgeInsetsGeometry padding;
-
-  const Pill({
+  const new({
     super.key,
     required this.child,
     required this.color,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
   });
+
+  final Widget child;
+  final Color color;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {

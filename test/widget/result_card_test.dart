@@ -1,11 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
+import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
+import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/result_card.dart';
-import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
-import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
+
+import 'localized_test_app.dart';
 
 class FakeTranslateRepository implements TranslateRepository {
   @override
@@ -38,7 +40,7 @@ void main() {
     });
 
     testWidgets('ResultCard renders correctly with translation data', (
-      WidgetTester tester,
+      tester,
     ) async {
       final aiResponse = AiResponse(
         termWord: 'Hello',
@@ -48,7 +50,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
               state: TranslateLoaded(aiResponse: aiResponse),
@@ -76,9 +78,7 @@ void main() {
       expect(find.text('Save to vocabulary'), findsOneWidget);
     });
 
-    testWidgets('ResultCard shows loading state when saving', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('ResultCard shows loading state when saving', (tester) async {
       final aiResponse = AiResponse(
         termWord: 'Test',
         exampleSentence: 'Test sentence.',
@@ -87,7 +87,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
               state: TranslateLoaded(aiResponse: aiResponse),
@@ -113,7 +113,7 @@ void main() {
     });
 
     testWidgets('ResultCard calls onSave when save button tapped', (
-      WidgetTester tester,
+      tester,
     ) async {
       final aiResponse = AiResponse(
         termWord: 'SaveTest',
@@ -122,10 +122,10 @@ void main() {
         exampleDefinition: 'Guardar.',
       );
 
-      bool saveCalled = false;
+      var saveCalled = false;
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
               state: TranslateLoaded(aiResponse: aiResponse),
@@ -145,7 +145,7 @@ void main() {
     });
 
     testWidgets('ResultCard does not call onSave when already saving', (
-      WidgetTester tester,
+      tester,
     ) async {
       final aiResponse = AiResponse(
         termWord: 'SaveTest',
@@ -154,11 +154,11 @@ void main() {
         exampleDefinition: 'Guardar.',
       );
 
-      bool saveCalled = false;
+      var saveCalled = false;
       isSaving.value = true;
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
               state: TranslateLoaded(aiResponse: aiResponse),

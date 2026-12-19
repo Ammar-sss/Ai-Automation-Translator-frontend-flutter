@@ -7,6 +7,18 @@ part 'term.g.dart';
 
 @JsonSerializable()
 class Term {
+  new({
+    required this.id,
+    required this.termWord,
+    required this.termDefinitions,
+    required this.termExamples,
+    required this.exampleDefinitions,
+    this.sourceLanguage,
+    this.targetLanguage,
+  });
+
+  factory fromJson(Map<String, dynamic> json) => _$TermFromJson(json);
+
   final int id;
   final String termWord;
   final String? sourceLanguage;
@@ -14,17 +26,5 @@ class Term {
   final Set<TermDefinition> termDefinitions;
   final Set<Example> termExamples;
   final Set<ExampleDefinition> exampleDefinitions;
-
-  Term({
-    required this.id,
-    required this.termWord,
-    this.sourceLanguage,
-    this.targetLanguage,
-    required this.termDefinitions,
-    required this.termExamples,
-    required this.exampleDefinitions,
-  });
-
-  factory Term.fromJson(Map<String, dynamic> json) => _$TermFromJson(json);
   Map<String, dynamic> toJson() => _$TermToJson(this);
 }

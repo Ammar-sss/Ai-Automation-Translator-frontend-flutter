@@ -7,7 +7,7 @@ import 'package:smart_translator_test/core/config/env.dart';
 /// Sanitizes logs, network payloads, and crash reports to prevent leaking
 /// credentials, tokens, or personally identifiable information (PII).
 class PiiRedactor {
-  PiiRedactor._();
+  new _();
 
   static const String redacted = '[REDACTED]';
 
@@ -101,7 +101,7 @@ class PiiRedactor {
 /// Centralized application logger that redacts PII and forwards errors to
 /// [ErrorReporter] instead of silently swallowing failures.
 class AppLogger {
-  AppLogger._();
+  new _();
 
   static void info(String message) {
     if (kDebugMode) {
@@ -141,7 +141,7 @@ class AppLogger {
 
 /// Configures global Flutter/platform error boundaries and Sentry reporting.
 class ErrorReporter {
-  ErrorReporter._();
+  new _();
 
   static bool get isSentryConfigured => Env.sentryDsn.trim().isNotEmpty;
 
@@ -165,7 +165,7 @@ class ErrorReporter {
   }
 
   static void _installGlobalErrorHandlers() {
-    FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.onError = (details) {
       if (kDebugMode) {
         FlutterError.presentError(details);
       }
@@ -178,7 +178,7 @@ class ErrorReporter {
       );
     };
 
-    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    PlatformDispatcher.instance.onError = (error, stack) {
       if (kDebugMode) {
         debugPrint(
           '[UNCAUGHT] ${PiiRedactor.sanitizeText(error.toString())}\n$stack',
@@ -233,7 +233,6 @@ class ErrorReporter {
         url: req.url,
         method: req.method,
         queryString: req.queryString,
-        cookies: null,
         fragment: req.fragment,
         apiTarget: req.apiTarget,
         data: PiiRedactor.sanitizeValue(req.data),

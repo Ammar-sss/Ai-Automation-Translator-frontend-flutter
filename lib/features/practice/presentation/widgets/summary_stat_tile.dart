@@ -2,18 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// Icon in a tinted circle, value and label beside it.
 class SummaryStatTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-
-  const SummaryStatTile({
+  const new({
     super.key,
     required this.icon,
     required this.color,
     required this.value,
     required this.label,
   });
+
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {

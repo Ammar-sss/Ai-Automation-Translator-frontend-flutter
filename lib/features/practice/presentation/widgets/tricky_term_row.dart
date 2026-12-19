@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/pill.dart';
+import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 class TrickyTermRow extends StatelessWidget {
-  final Term term;
+  const new({super.key, required this.term});
 
-  const TrickyTermRow({super.key, required this.term});
+  final Term term;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +63,7 @@ class TrickyTermRow extends StatelessWidget {
             color: scheme.errorContainer,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Text(
-              'Mistake',
+              context.l10n.mistake,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,

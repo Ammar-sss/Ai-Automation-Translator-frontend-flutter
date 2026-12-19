@@ -12,15 +12,15 @@ import 'package:smart_translator_test/features/auth/data/models/verify_code_requ
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  final AuthRemoteDataSource authRemoteDataSource;
-  final AuthLocalDataSource localDataSource;
-  final SecureStorageService storageService;
-
-  AuthRepositoryImpl({
+  new({
     required this.authRemoteDataSource,
     required this.storageService,
     AuthLocalDataSource? localDataSource,
   }) : localDataSource = localDataSource ?? AuthLocalDataSourceImpl();
+
+  final AuthRemoteDataSource authRemoteDataSource;
+  final AuthLocalDataSource localDataSource;
+  final SecureStorageService storageService;
 
   @override
   Future<LoginResponse> login(LoginRequest loginRequest) async {
@@ -100,5 +100,29 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> clearLocalData() async {
     await localDataSource.clearAllData();
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    try {
+      await authRemoteDataSource.deleteMyAccount();
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to delete account. Please try again.',
+      );
+    }
+
+    await storageService.clearToken();
+    await storageService.clearLastUserId();
+    try {
+      await localDataSource.clearAllData();
+    } catch (e, st) {
+      AppLogger.warning(
+        'AuthRepositoryImpl.deleteMyAccount local data cleanup failed',
+        e,
+        st,
+      );
+    }
   }
 }

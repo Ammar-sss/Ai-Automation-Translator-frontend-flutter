@@ -4,17 +4,17 @@ part 'translate_request.g.dart';
 
 @JsonSerializable()
 class TranslateRequest {
-  final String termWord;
-  final String sourceLanguage;
-  final String targetLanguage;
-
   new({
     required this.termWord,
     required this.sourceLanguage,
     required this.targetLanguage,
   });
 
-  factory TranslateRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TranslateRequestFromJson(json);
+
+  final String termWord;
+  final String sourceLanguage;
+  final String targetLanguage;
   Map<String, dynamic> toJson() => _$TranslateRequestToJson(this);
 }

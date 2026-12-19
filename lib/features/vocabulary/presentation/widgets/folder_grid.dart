@@ -8,13 +8,7 @@ import 'folder_card.dart';
 /// Lives inside the page's CustomScrollView so the large title collapses
 /// and pull-to-refresh works.
 class FolderGrid extends StatelessWidget {
-  final List<FolderInfo> folders;
-  final ValueChanged<Folder> onTap;
-  final ValueChanged<Folder>? onPractice;
-  final ValueChanged<Folder> onRename;
-  final ValueChanged<Folder> onDelete;
-
-  const FolderGrid({
+  const new({
     super.key,
     required this.folders,
     required this.onTap,
@@ -22,6 +16,12 @@ class FolderGrid extends StatelessWidget {
     required this.onRename,
     required this.onDelete,
   });
+
+  final List<FolderInfo> folders;
+  final ValueChanged<Folder> onTap;
+  final ValueChanged<Folder>? onPractice;
+  final ValueChanged<Folder> onRename;
+  final ValueChanged<Folder> onDelete;
 
   @override
   Widget build(BuildContext context) {

@@ -11,6 +11,7 @@ import '../models/register_request.dart';
 abstract class AuthRemoteDataSource {
   Future<LoginResponse> login(LoginRequest loginRequest);
   Future<void> logout(RefreshTokenRequest request);
+  Future<void> deleteMyAccount();
   Future<LoginResponse> refreshToken(RefreshTokenRequest request);
   Future<void> register(RegisterRequest registerRequest);
   Future<void> verifyCode(VerifyCodeRequest request);
@@ -18,9 +19,9 @@ abstract class AuthRemoteDataSource {
 }
 
 class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
-  final AuthApiService _apiService;
+  new({required this._apiService});
 
-  AuthRemoteDataSourceImpl({required this._apiService});
+  final AuthApiService _apiService;
 
   @override
   Future<LoginResponse> login(LoginRequest loginRequest) async {
@@ -38,6 +39,11 @@ class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
   @override
   Future<void> logout(RefreshTokenRequest request) async {
     await _apiService.logout(request);
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    await _apiService.deleteMyAccount();
   }
 
   @override

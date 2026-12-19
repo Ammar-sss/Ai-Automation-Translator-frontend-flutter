@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
@@ -17,9 +17,16 @@ import 'package:smart_translator_test/features/auth/domain/repositories/auth_rep
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/register_page.dart';
 
+import 'localized_test_app.dart';
+
 class FakeAuthRepository implements AuthRepository {
+  RegisterRequest? registerRequest;
+
   @override
   Future<void> clearLocalData() async {}
+
+  @override
+  Future<void> deleteMyAccount() async {}
 
   @override
   Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
@@ -46,7 +53,9 @@ class FakeAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<void> register(RegisterRequest request) async {}
+  Future<void> register(RegisterRequest request) async {
+    registerRequest = request;
+  }
 
   @override
   Future<void> resendCode(ResendCodeRequest request) {
@@ -95,12 +104,12 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
   }) async {}
 }
 
-class MockServerHealthService extends Mock implements ServerHealthService {}
+class MockServerHealthService extends Mock implements ServerHealthService;
 
 void main() {
   testWidgets(
     'RegisterPage renders and handles registration submission with mocked server health',
-    (WidgetTester tester) async {
+    (tester) async {
       tester.view.physicalSize = const Size(1200, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -133,7 +142,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: MultiBlocProvider(
             providers: [
               BlocProvider<AuthBloc>.value(value: authBloc),
@@ -149,7 +158,7 @@ void main() {
 
       // Verify initial UI elements
       expect(find.text('Create Account'), findsOneWidget);
-      expect(find.text('Register', skipOffstage: false), findsWidgets);
+      expect(find.text('Register'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(4));
 
       // Enter name, email, strong password, confirm password
@@ -162,11 +171,13 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(3), 'Password123!');
 
       // Tap Register button
-      await tester.tap(find.text('Register').last);
+      await tester.tap(find.text('Register'));
       await tester.pump(const Duration(milliseconds: 500));
 
       // Verify state transitioned to AuthCodeRequired upon successful registration submission
       expect(authBloc.state, isA<AuthCodeRequired>());
+      expect(authRepository.registerRequest?.email, 'newuser@example.com');
+      expect(authRepository.registerRequest?.username, 'Test User');
     },
   );
 }

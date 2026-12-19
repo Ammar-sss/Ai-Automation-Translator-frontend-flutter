@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile.dart';
+import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/data/models/user.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
@@ -8,9 +8,9 @@ import 'package:smart_translator_test/features/user/domain/repositories/user_rep
 part 'user_state.dart';
 
 class UserCubit extends Cubit<UserState> {
-  final UserRepository userRepository;
+  new({required this.userRepository}) : super(UserInitial());
 
-  UserCubit({required this.userRepository}) : super(UserInitial());
+  final UserRepository userRepository;
 
   User _mapEntityToUser(UserEntity e) =>
       User(id: e.id, username: e.username, email: e.email, enabled: e.enabled);
@@ -27,7 +27,7 @@ class UserCubit extends Cubit<UserState> {
         emit(UserFailure(message: response.message));
       }
     } catch (e) {
-      final error = e.toString().replaceAll("Exception: ", "");
+      final error = e.toString().replaceAll('Exception: ', '');
       emit(UserFailure(message: error));
     }
   }
@@ -51,7 +51,7 @@ class UserCubit extends Cubit<UserState> {
         return message;
       }
     } catch (e) {
-      final error = e.toString().replaceAll("Exception: ", "");
+      final error = e.toString().replaceAll('Exception: ', '');
       if (previousState is! UserLoaded) {
         emit(UserFailure(message: error));
       }
@@ -66,7 +66,7 @@ class UserCubit extends Cubit<UserState> {
       emit(UserInitial());
       return true;
     } catch (e) {
-      final error = e.toString().replaceAll("Exception: ", "");
+      final error = e.toString().replaceAll('Exception: ', '');
       emit(UserFailure(message: error));
       return false;
     }

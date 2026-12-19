@@ -16,10 +16,7 @@ part 'auth_event.dart';
 part 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  final AuthRepository authRepository;
-  final SecureStorageService storageService;
-
-  AuthBloc({required this.authRepository, required this.storageService})
+  new({required this.authRepository, required this.storageService})
     : super(AuthInitial()) {
     on<AuthCheckRequested>(_authCheckRequested);
     on<AuthLoginRequested>(_authLoginRequested);
@@ -27,9 +24,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthVerifyCodeRequested>(_authVerifyCodeRequested);
     on<AuthResendCodeRequested>(_authResendCodeRequested);
     on<AuthLogoutRequested>(_authLogoutRequested);
+    on<AuthDeleteMyAccountRequested>(_authDeleteMyAccountRequested);
     on<AuthSessionExpired>(_authSessionExpired);
     on<AuthRefreshTokenRequested>(_authRefreshTokenRequested);
   }
+
+  final AuthRepository authRepository;
+  final SecureStorageService storageService;
 
   Future<void> _authCheckRequested(
     AuthCheckRequested event,
@@ -152,6 +153,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         AppLogger.error('AuthBloc.clearLocalData on logout', e, st);
       }
       emit(AuthUnAuthenticated());
+    }
+  }
+
+  Future<void> _authDeleteMyAccountRequested(
+    AuthDeleteMyAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final previousState = state;
+    try {
+      await authRepository.deleteMyAccount();
+      emit(AuthUnAuthenticated());
+    } catch (e) {
+      final error = e.toString().replaceAll('Exception: ', '');
+      final user = switch (previousState) {
+        AuthAuthenticated(:final user) => user,
+        AuthAccountDeletionFailure(:final user) => user,
+        _ => null,
+      };
+      emit(AuthAccountDeletionFailure(message: error, user: user));
     }
   }
 

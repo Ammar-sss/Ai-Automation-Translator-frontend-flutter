@@ -1,18 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
 
 class InputField extends StatelessWidget {
-  final TextEditingController controller;
-  final FocusNode? focusNode;
-  final VoidCallback onSubmit;
-
-  const InputField({
+  const new({
     super.key,
     required this.controller,
     this.focusNode,
     required this.onSubmit,
   });
+
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,7 @@ class InputField extends StatelessWidget {
         height: 1.35,
       ),
       decoration: InputDecoration(
-        hintText: 'Enter text, word, or sentence…',
+        hintText: context.l10n.inputHint,
         hintStyle: text.bodyLarge?.copyWith(
           color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
           fontSize: context.sp(16, min: 15, max: 18),
@@ -47,7 +48,7 @@ class InputField extends StatelessWidget {
           padding: const EdgeInsets.only(left: 14, right: 10, top: 12),
           child: Align(
             alignment: Alignment.topCenter,
-            widthFactor: 1.0,
+            widthFactor: 1,
             child: Icon(
               Icons.edit_note_rounded,
               color: scheme.primary,
@@ -76,7 +77,7 @@ class InputField extends StatelessWidget {
           builder: (context, value, _) => value.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
-                  tooltip: 'Clear input',
+                  tooltip: context.l10n.clearInput,
                   icon: Icon(
                     Icons.cancel_rounded,
                     color: scheme.onSurfaceVariant,

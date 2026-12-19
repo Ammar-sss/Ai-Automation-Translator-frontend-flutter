@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
@@ -15,9 +16,9 @@ import '../../../../app_snackbar.dart';
 
 /// All terms inside one folder.
 class FolderTermsPage extends StatefulWidget {
-  final Folder folder;
+  const new({super.key, required this.folder});
 
-  const FolderTermsPage({super.key, required this.folder});
+  final Folder folder;
 
   @override
   State<FolderTermsPage> createState() => _FolderTermsPageState();
@@ -44,9 +45,9 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
   }
 
   void _startPractice(List<Term> terms) {
-    Navigator.push(
+    Navigator.push<void>(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) =>
             PracticePage(folder: widget.folder, initialTerms: terms),
       ),
@@ -63,12 +64,13 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
             buildWhen: (_, current) => current is FolderTermsLoaded,
             builder: (context, state) {
               final terms = state is FolderTermsLoaded ? state.terms : <Term>[];
+              final l10n = context.l10n;
               return Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: FilledButton.tonalIcon(
                   onPressed: () => _startPractice(terms),
                   icon: const Icon(Icons.style_rounded, size: 18),
-                  label: const Text('Practice'),
+                  label: Text(l10n.practice),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -93,7 +95,11 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
             listenWhen: (_, current) => current is FolderTermsFailure,
             listener: (context, state) {
               if (state is FolderTermsFailure) {
-                showAppSnackBar(context, state.message, isError: true);
+                showAppSnackBar(
+                  context,
+                  context.localizeErrorMessage(state.message),
+                  isError: true,
+                );
               }
             },
             buildWhen: (_, current) =>
@@ -107,15 +113,15 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
                   scrollable: false,
                 ),
               ),
-              FolderTermsLoaded(terms: final terms) when terms.isEmpty =>
+              FolderTermsLoaded(:final terms) when terms.isEmpty =>
                 EmptyMessage(
                   icon: Icons.folder_open_rounded,
-                  title: 'No terms yet',
-                  subtitle: 'Add a term here or save one from a translation.',
-                  actionLabel: 'Add term',
+                  title: context.l10n.noTermsYet,
+                  subtitle: context.l10n.noTermsYetSubtitle,
+                  actionLabel: context.l10n.addTerm,
                   onAction: _showAddTermDialog,
                 ),
-              FolderTermsLoaded(terms: final terms) => _TermList(
+              FolderTermsLoaded(:final terms) => _TermList(
                 folder: widget.folder,
                 terms: terms,
                 folderId: widget.folder.id,
@@ -127,8 +133,9 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         onPressed: _showAddTermDialog,
-        tooltip: 'Add term',
+        tooltip: context.l10n.addTerm,
         child: const Icon(Icons.add_rounded),
       ),
     );
@@ -136,20 +143,21 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
 }
 
 class _PracticeHeaderCard extends StatelessWidget {
-  final Folder folder;
-  final int termCount;
-  final VoidCallback onPractice;
-
-  const _PracticeHeaderCard({
+  const new({
     required this.folder,
     required this.termCount,
     required this.onPractice,
   });
 
+  final Folder folder;
+  final int termCount;
+  final VoidCallback onPractice;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -189,7 +197,7 @@ class _PracticeHeaderCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Practice ${folder.name}',
+                  l10n.practiceFolderTitle(folder.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleMedium?.copyWith(
@@ -199,7 +207,7 @@ class _PracticeHeaderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$termCount ${termCount == 1 ? 'term' : 'terms'} ready for review',
+                  l10n.termsReadyForReview(termCount),
                   style: text.bodySmall?.copyWith(
                     color: scheme.onPrimaryContainer.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
@@ -212,7 +220,7 @@ class _PracticeHeaderCard extends StatelessWidget {
           FilledButton.icon(
             onPressed: onPractice,
             icon: const Icon(Icons.play_arrow_rounded, size: 20),
-            label: const Text('Start'),
+            label: Text(l10n.start),
             style: FilledButton.styleFrom(
               backgroundColor: scheme.primary,
               foregroundColor: scheme.onPrimary,
@@ -230,19 +238,19 @@ class _PracticeHeaderCard extends StatelessWidget {
 }
 
 class _TermList extends StatelessWidget {
-  final Folder folder;
-  final List<Term> terms;
-  final int folderId;
-  final bool scrollable;
-  final VoidCallback? onPractice;
-
-  const _TermList({
+  const new({
     required this.folder,
     required this.terms,
     required this.folderId,
     this.scrollable = true,
     this.onPractice,
   });
+
+  final Folder folder;
+  final List<Term> terms;
+  final int folderId;
+  final bool scrollable;
+  final VoidCallback? onPractice;
 
   @override
   Widget build(BuildContext context) {

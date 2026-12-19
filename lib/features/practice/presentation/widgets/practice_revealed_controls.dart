@@ -1,15 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/features/practice/presentation/widgets/recall_button.dart';
 
 class PracticeRevealedControls extends StatelessWidget {
+  const new({super.key, required this.onAgain, required this.onGotIt});
+
   final VoidCallback onAgain;
   final VoidCallback onGotIt;
-
-  const PracticeRevealedControls({
-    super.key,
-    required this.onAgain,
-    required this.onGotIt,
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +20,7 @@ class PracticeRevealedControls extends StatelessWidget {
         children: [
           RecallButton(
             icon: Icons.close_rounded,
-            label: 'AGAIN',
+            label: context.l10n.again.toUpperCase(),
             size: 64,
             iconColor: scheme.onErrorContainer,
             backgroundColor: scheme.errorContainer,
@@ -53,7 +50,7 @@ class PracticeRevealedControls extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Level 1',
+                  context.l10n.levelLabel(1),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -65,7 +62,7 @@ class PracticeRevealedControls extends StatelessWidget {
           ),
           RecallButton(
             icon: Icons.check_rounded,
-            label: 'GOT IT',
+            label: context.l10n.gotIt.toUpperCase(),
             size: 64,
             iconColor: scheme.onPrimary,
             backgroundColor: scheme.primary,

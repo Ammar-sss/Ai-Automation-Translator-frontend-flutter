@@ -1,12 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 class ProfileHeader extends StatelessWidget {
-  final String username;
-  final String email;
-  final bool isEnabled;
-  final VoidCallback onEdit;
-
-  const ProfileHeader({
+  const new({
     super.key,
     required this.username,
     required this.email,
@@ -14,9 +10,15 @@ class ProfileHeader extends StatelessWidget {
     required this.onEdit,
   });
 
+  final String username;
+  final String email;
+  final bool isEnabled;
+  final VoidCallback onEdit;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final statusColor = isEnabled ? Colors.green : Colors.orange;
 
     return Column(
@@ -66,7 +68,7 @@ class ProfileHeader extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                isEnabled ? 'Active account' : 'Deactivated account',
+                isEnabled ? l10n.activeAccount : l10n.deactivatedAccount,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -80,7 +82,7 @@ class ProfileHeader extends StatelessWidget {
         FilledButton.tonalIcon(
           onPressed: onEdit,
           icon: const Icon(Icons.edit_outlined, size: 18),
-          label: const Text('Edit profile'),
+          label: Text(l10n.editProfile),
         ),
       ],
     );

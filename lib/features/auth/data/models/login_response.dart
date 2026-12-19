@@ -5,14 +5,6 @@ part 'login_response.g.dart';
 
 @JsonSerializable()
 class LoginResponse {
-  final String token;
-  final String refreshToken;
-  final String? tokenType = "Bearer";
-  final int expiresIn;
-  final int refreshExpiresIn;
-  final User? user;
-  final List<String> roles;
-
   new({
     required this.token,
     required this.refreshToken,
@@ -22,7 +14,14 @@ class LoginResponse {
     required this.roles,
   });
 
-  factory LoginResponse.fromJson(Map<String, dynamic> json) =>
-      _$LoginResponseFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$LoginResponseFromJson(json);
+
+  final String token;
+  final String refreshToken;
+  final String? tokenType = 'Bearer';
+  final int expiresIn;
+  final int refreshExpiresIn;
+  final User? user;
+  final List<String> roles;
   Map<String, dynamic> toJson() => _$LoginResponseToJson(this);
 }

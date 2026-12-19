@@ -5,18 +5,14 @@ import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
+  new({required this.dio, required this.storage, this.onUnauthenticated});
+
   final Dio dio;
   final SecureStorageService storage;
   final void Function()? onUnauthenticated;
 
-  AuthInterceptor({
-    required this.dio,
-    required this.storage,
-    this.onUnauthenticated,
-  });
-
   @override
-  void onRequest(
+  Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
@@ -27,7 +23,7 @@ class AuthInterceptor extends QueuedInterceptor {
     if (!isAuthEndpoint) {
       final token = await storage.getAccessToken();
       if (token != null && token.isNotEmpty) {
-        options.headers["Authorization"] = "Bearer $token";
+        options.headers['Authorization'] = 'Bearer $token';
       }
     }
 
@@ -35,11 +31,17 @@ class AuthInterceptor extends QueuedInterceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     // Only refresh on 401 Unauthorized. 403 Forbidden indicates permission issues, not expired token.
     if (err.response?.statusCode == 401) {
-      if (err.requestOptions.path.contains(ApiEndpoint.refresh) ||
-          err.requestOptions.path.contains(ApiEndpoint.login)) {
+      if (err.requestOptions.path.contains(ApiEndpoint.login)) {
+        return handler.next(err);
+      }
+
+      if (err.requestOptions.path.contains(ApiEndpoint.refresh)) {
         await storage.clearToken();
         onUnauthenticated?.call();
         return handler.next(err);
@@ -59,26 +61,31 @@ class AuthInterceptor extends QueuedInterceptor {
             baseUrl: Env.baseUrl,
             connectTimeout: Env.connectTimeout,
             receiveTimeout: Env.receiveTimeout,
-            headers: {"Content-Type": "application/json"},
+            headers: {'Content-Type': 'application/json'},
           ),
         );
         DioClient.configureSslPinning(refreshDio);
 
-        final response = await refreshDio.post(
+        final response = await refreshDio.post<Map<String, dynamic>>(
           ApiEndpoint.refresh,
-          data: {"refreshToken": refreshToken},
+          data: {'refreshToken': refreshToken},
         );
 
         if (response.statusCode == 200 || response.statusCode == 201) {
-          final responseData = response.data["data"];
-          final newAccessToken = responseData["token"] as String;
+          final resData = response.data;
+          final responseData =
+              (resData != null && resData['data'] is Map<String, dynamic>)
+              ? resData['data'] as Map<String, dynamic>
+              : <String, dynamic>{};
+
+          final newAccessToken = responseData['token'] as String? ?? '';
           final newRefreshToken =
-              (responseData["refreshToken"] ?? refreshToken) as String;
+              (responseData['refreshToken'] ?? refreshToken) as String;
 
           await storage.saveToken(newAccessToken, newRefreshToken);
 
           final originalOptions = err.requestOptions;
-          originalOptions.headers["Authorization"] = "Bearer $newAccessToken";
+          originalOptions.headers['Authorization'] = 'Bearer $newAccessToken';
 
           // Use a separate Dio instance for retry to prevent deadlock/refresh loop with AuthInterceptor,
           // while enforcing the same SSL pinning configuration.
@@ -88,18 +95,18 @@ class AuthInterceptor extends QueuedInterceptor {
               connectTimeout: Env.connectTimeout,
               receiveTimeout: Env.receiveTimeout,
               headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "Authorization": "Bearer $newAccessToken",
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Authorization': 'Bearer $newAccessToken',
               },
             ),
           );
           DioClient.configureSslPinning(retryDio);
 
-          final retryResponse = await retryDio.fetch(originalOptions);
+          final retryResponse = await retryDio.fetch<dynamic>(originalOptions);
           return handler.resolve(retryResponse);
         }
-      } catch (e) {
+      } on Object {
         await storage.clearToken();
         onUnauthenticated?.call();
         return handler.next(err);

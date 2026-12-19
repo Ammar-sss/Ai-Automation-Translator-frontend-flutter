@@ -1,23 +1,32 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_group.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_switch.dart';
-import 'package:smart_translator_test/features/user/presentation/widgets/setting_title.dart';
+import 'package:smart_translator_test/core/widgets/setting_group.dart';
+import 'package:smart_translator_test/core/widgets/setting_switch.dart';
+import 'package:smart_translator_test/core/widgets/setting_tile.dart';
 import 'package:smart_translator_test/l10n/app_localizations.dart';
 
 import '../controller/locale_cubit.dart';
-import '../controller/locale_state.dart';
 import '../controller/theme_cubit.dart';
 
 class SettingPage extends StatelessWidget {
-  const SettingPage({super.key});
+  const new({super.key});
 
-  static const Map<String, String> _languages = {
-    'en': 'English',
-    'es': 'Spanish',
-    'fr': 'French',
-  };
+  String _getLanguageName(BuildContext context, String code) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (code) {
+      case 'en':
+        return l10n.english;
+      case 'es':
+        return l10n.spanish;
+      case 'fr':
+        return l10n.french;
+      case 'ar':
+        return l10n.arabic;
+      default:
+        return l10n.english;
+    }
+  }
 
   Future<void> _pickLanguage(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
@@ -42,13 +51,13 @@ class SettingPage extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final entry in _languages.entries)
+              for (final code in ['en', 'es', 'fr', 'ar'])
                 ListTile(
-                  title: Text(entry.value),
-                  trailing: entry.key == currentLocale
+                  title: Text(_getLanguageName(sheetContext, code)),
+                  trailing: code == currentLocale
                       ? Icon(Icons.check_rounded, color: scheme.primary)
                       : null,
-                  onTap: () => Navigator.pop(sheetContext, entry.key),
+                  onTap: () => Navigator.pop(sheetContext, code),
                 ),
               const SizedBox(height: 8),
             ],
@@ -57,7 +66,10 @@ class SettingPage extends StatelessWidget {
       },
     );
     if (pickedCode != null && context.mounted) {
-      context.read<LocaleCubit>().setLocale(Locale(pickedCode));
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (context.mounted) {
+        context.read<LocaleCubit>().setLocale(Locale(pickedCode));
+      }
     }
   }
 
@@ -89,9 +101,10 @@ class SettingPage extends StatelessWidget {
                 children: [
                   BlocBuilder<LocaleCubit, LocaleState>(
                     builder: (context, localeState) {
-                      final langName =
-                          _languages[localeState.locale.languageCode] ??
-                          'English';
+                      final langName = _getLanguageName(
+                        context,
+                        localeState.locale.languageCode,
+                      );
                       return SettingTile(
                         icon: Icons.language_outlined,
                         title: l10n.language,

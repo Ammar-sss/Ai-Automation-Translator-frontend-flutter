@@ -38,11 +38,12 @@ const _$TranslationLanguageEnumMap = {
   TranslationLanguage.arabic: 'ARABIC',
   TranslationLanguage.english: 'ENGLISH',
   TranslationLanguage.french: 'FRENCH',
-  TranslationLanguage.germany: 'GERMANY',
+  TranslationLanguage.germany: 'GERMAN',
   TranslationLanguage.italy: 'ITALIAN',
   TranslationLanguage.spanish: 'SPANISH',
   TranslationLanguage.russian: 'RUSSIAN',
   TranslationLanguage.kurdishSorani: 'KURDISH_SORANI',
   TranslationLanguage.kurdishKurmanji: 'KURDISH_KURMANJI',
+  TranslationLanguage.kurdishBadini: 'KURDISH_BADINI',
   TranslationLanguage.dutch: 'DUTCH',
 };

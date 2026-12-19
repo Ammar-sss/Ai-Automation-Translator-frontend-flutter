@@ -5,9 +5,9 @@ abstract class AuthLocalDataSource {
 }
 
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
-  final AppDatabase _db;
+  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
 
-  AuthLocalDataSourceImpl({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
+  final AppDatabase _db;
 
   @override
   Future<void> clearAllData() async {

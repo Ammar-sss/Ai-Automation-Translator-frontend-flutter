@@ -1,24 +1,47 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
-import 'locale_state.dart';
+part 'locale_state.dart';
 
 class LocaleCubit extends Cubit<LocaleState> {
-  final SecureStorageService storageService;
-
-  LocaleCubit({required this.storageService, Locale? initialLocale})
-    : super(LocaleState(locale: initialLocale ?? const Locale('en')));
-
-  Future<void> setLocale(Locale locale) async {
-    await storageService.saveLocale(locale.languageCode);
-    emit(LocaleState(locale: locale));
+  new({
+    SecureStorageService? storageService,
+    Locale initialLocale = const Locale('en'),
+  }) : _storageService = storageService,
+       super(LocaleState(locale: initialLocale)) {
+    if (storageService != null) {
+      _loadSavedLocale();
+    }
   }
 
-  Future<void> loadSavedLocale() async {
-    final code = await storageService.getLocale();
-    if (code != null && code.isNotEmpty) {
-      emit(LocaleState(locale: Locale(code)));
+  final SecureStorageService? _storageService;
+
+  static const supportedLocales = [
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('ar'),
+  ];
+
+  Future<void> _loadSavedLocale() async {
+    final savedCode = await _storageService?.getLocale();
+    if (savedCode != null && savedCode.isNotEmpty) {
+      final newLocale = Locale(savedCode);
+      if (state.locale != newLocale) {
+        emit(LocaleState(locale: newLocale));
+      }
     }
+  }
+
+  Future<void> setLocale(Locale newLocale) async {
+    if (state.locale != newLocale) {
+      emit(LocaleState(locale: newLocale));
+      await _storageService?.saveLocale(newLocale.languageCode);
+    }
+  }
+
+  Future<void> changeLocale(Locale newLocale) async {
+    await setLocale(newLocale);
   }
 }

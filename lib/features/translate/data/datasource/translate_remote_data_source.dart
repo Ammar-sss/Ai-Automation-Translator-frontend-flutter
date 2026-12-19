@@ -10,8 +10,7 @@ part 'translate_remote_data_source.g.dart';
 
 @RestApi()
 abstract class TranslateRemoteDataSource {
-  factory TranslateRemoteDataSource(Dio dio, {String baseUrl}) =
-      _TranslateRemoteDataSource;
+  factory(Dio dio, {String baseUrl}) = _TranslateRemoteDataSource;
 
   @POST(ApiEndpoint.translate)
   Future<ApiResponse<AiResponse>> translate(

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'update_user_profile.dart';
+part of 'update_user_profile_request.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator

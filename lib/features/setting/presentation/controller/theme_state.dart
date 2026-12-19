@@ -2,10 +2,10 @@ part of 'theme_cubit.dart';
 
 @immutable
 sealed class ThemeState {
+  const new({required this.themeMode});
   final ThemeMode themeMode;
-  const ThemeState({required this.themeMode});
 }
 
 final class ThemeLoaded extends ThemeState {
-  const ThemeLoaded({required super.themeMode});
+  const new({required super.themeMode});
 }
