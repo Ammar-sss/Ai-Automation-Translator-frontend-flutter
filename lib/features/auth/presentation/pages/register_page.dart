@@ -68,8 +68,9 @@ class _RegisterPageState extends State<RegisterPage> {
     if (!_uppercase.hasMatch(val)) {
       return 'Password must contain at least one uppercase letter';
     }
-    if (!_digit.hasMatch(val))
+    if (!_digit.hasMatch(val)) {
       return 'Password must contain at least one number';
+    }
     return null;
   }
 
