@@ -11,7 +11,12 @@ part 'server_health_state.dart';
 
 class ServerHealthCubit extends Cubit<ServerHealthState>
     with WidgetsBindingObserver {
-  new({required this.service, this.networkCubit}) : super(ServerWakingUp()) {
+  new({
+    required this.service,
+    this.networkCubit,
+    this.wakeRetryInterval = const Duration(seconds: 10),
+    this.wakeTimeout = const Duration(seconds: 90),
+  }) : super(ServerWakingUp()) {
     WidgetsBinding.instance.addObserver(this);
     _listenToNetwork();
     _startHealthTimer();
@@ -20,6 +25,8 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
 
   final ServerHealthService service;
   final NetworkCubit? networkCubit;
+  final Duration wakeRetryInterval;
+  final Duration wakeTimeout;
 
   StreamSubscription<NetworkState>? _networkSubscription;
   CancelToken? _cancelToken;
@@ -65,21 +72,31 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
 
     // Cancel any previous hanging request
     _cancelToken?.cancel('New health check started');
-    _cancelToken = CancelToken();
+    final cancelToken = _cancelToken = CancelToken();
 
     if (state is! ServerWakingUp) {
       emit(ServerWakingUp());
     }
 
-    final isAlive = await service.isServerAlive(cancelToken: _cancelToken);
+    final stopwatch = Stopwatch()..start();
+    while (!cancelToken.isCancelled && stopwatch.elapsed < wakeTimeout) {
+      final isAlive = await service.isServerAlive(cancelToken: cancelToken);
 
-    if (_cancelToken?.isCancelled ?? false) return;
+      if (cancelToken.isCancelled) return;
 
-    if (isAlive) {
-      emit(ServerAwake());
-    } else {
-      emit(ServerSleeping());
+      if (isAlive) {
+        emit(ServerAwake());
+        return;
+      }
+
+      final remaining = wakeTimeout - stopwatch.elapsed;
+      if (remaining <= Duration.zero) break;
+      await Future<void>.delayed(
+        remaining < wakeRetryInterval ? remaining : wakeRetryInterval,
+      );
     }
+
+    if (!cancelToken.isCancelled) emit(ServerSleeping());
   }
 
   @override

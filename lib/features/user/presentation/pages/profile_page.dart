@@ -158,23 +158,103 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _scheduleAccountDeletion() {
+    const duration = Duration(seconds: 5);
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     _deleteAccountTimer?.cancel();
+
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 5),
-          content: Text(l10n.deleteAccountUndoMessage),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: _undoAccountDeletion,
+          duration: duration,
+          backgroundColor: scheme.inverseSurface,
+          elevation: 6,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          content: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: scheme.error.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: scheme.errorContainer,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.deleteAccountUndoMessage,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onInverseSurface,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _undoAccountDeletion,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.inversePrimary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.undo.toUpperCase(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 1, end: 0),
+                  duration: duration,
+                  builder: (context, remaining, _) => LinearProgressIndicator(
+                    value: remaining,
+                    minHeight: 3.5,
+                    backgroundColor: scheme.onInverseSurface.withValues(
+                      alpha: 0.12,
+                    ),
+                    valueColor: AlwaysStoppedAnimation<Color>(scheme.error),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
-    _deleteAccountTimer = Timer(const Duration(seconds: 5), () {
+
+    _deleteAccountTimer = Timer(duration, () {
       _deleteAccountTimer = null;
       if (!mounted) return;
       messenger.hideCurrentSnackBar();

@@ -14,7 +14,7 @@ class ServerHealthService {
     final dio = Dio(
       BaseOptions(
         baseUrl: Env.baseUrl,
-        // Fast 8-second timeout for 10s automatic health checks
+        // Bound each probe so the cubit can retry during a cold start.
         connectTimeout: const Duration(seconds: 8),
         receiveTimeout: const Duration(seconds: 8),
         headers: {
