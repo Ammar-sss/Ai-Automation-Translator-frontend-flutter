@@ -158,8 +158,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify initial UI elements
-      expect(find.text('Welcome back!'), findsOneWidget);
-      expect(find.text('Log in'), findsOneWidget);
+      expect(find.text('Welcome Back!'), findsOneWidget);
+      expect(find.text('Login'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
 
       // Enter email and password
@@ -170,7 +170,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(1), 'password123');
 
       // Tap Login button
-      await tester.tap(find.text('Log in'));
+      await tester.tap(find.text('Login'));
       await tester.pump(const Duration(milliseconds: 500));
 
       // Verify state transitioned to AuthAuthenticated upon successful login submission

@@ -20,6 +20,8 @@ import 'package:smart_translator_test/features/auth/presentation/pages/register_
 import 'localized_test_app.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  RegisterRequest? registerRequest;
+
   @override
   Future<void> clearLocalData() async {}
 
@@ -51,7 +53,9 @@ class FakeAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<void> register(RegisterRequest request) async {}
+  Future<void> register(RegisterRequest request) async {
+    registerRequest = request;
+  }
 
   @override
   Future<void> resendCode(ResendCodeRequest request) {
@@ -153,7 +157,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify initial UI elements
-      expect(find.text('Create account'), findsNWidgets(2));
+      expect(find.text('Create Account'), findsOneWidget);
+      expect(find.text('Register'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(4));
 
       // Enter name, email, strong password, confirm password
@@ -166,11 +171,13 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(3), 'Password123!');
 
       // Tap Register button
-      await tester.tap(find.text('Create account').last);
+      await tester.tap(find.text('Register'));
       await tester.pump(const Duration(milliseconds: 500));
 
       // Verify state transitioned to AuthCodeRequired upon successful registration submission
       expect(authBloc.state, isA<AuthCodeRequired>());
+      expect(authRepository.registerRequest?.email, 'newuser@example.com');
+      expect(authRepository.registerRequest?.username, 'Test User');
     },
   );
 }
