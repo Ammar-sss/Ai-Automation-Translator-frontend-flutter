@@ -11,8 +11,6 @@ import 'package:smart_translator_test/features/auth/presentation/controller/auth
 import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
 import 'package:smart_translator_test/features/setting/presentation/controller/theme_cubit.dart';
 
-import 'localized_test_app.dart';
-
 class MockAuthBloc extends Mock implements AuthBloc;
 class MockThemeCubit extends Mock implements ThemeCubit;
 class MockLocaleCubit extends Mock implements LocaleCubit;
