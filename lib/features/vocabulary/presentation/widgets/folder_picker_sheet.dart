@@ -111,7 +111,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                         ),
                       ),
                       Text(
-                        '"${widget.termWord}"',
+                        '\u201C${widget.termWord}\u201D',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: text.bodyMedium?.copyWith(
@@ -172,7 +172,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                           Icons.folder_rounded,
                           color: saved
                               ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
-                              : scheme.primary,
+                              : scheme.secondary,
                         ),
                         title: Text(item.folder.name),
                         subtitle: Text(

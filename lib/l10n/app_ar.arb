@@ -214,7 +214,55 @@
   "errorForbidden": "تم رفض الوصول.",
   "errorNotFound": "المورد غير موجود.",
   "errorConflict": "حدث تعارض. المورد موجود بالفعل.",
-  "errorServer": "خطأ في الخادم. يرجى المحاولة لاحقاً."
+  "errorServer": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
 
+  "homeTodayWord": "كلمة اليوم",
+  "homeHeroSubtitle": "ترجم ما يقصده الناس، لا ما يقولونه.",
+  "homeTryIdiom": "جرب “{phrase}”",
+  "@homeTryIdiom": {
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWordsLabel": "الكلمات المحفوظة",
+  "homeTranslateTileSubtitle": "المعاني وليست الترجمة الحرفية",
+  "homeFlashcards": "البطاقات التعليمية",
+  "homePhrasesTitle": "عبارات لا تعني ما تبدو عليه",
+  "homePracticeTitle": "كلماتك جاهزة",
+  "homePracticeBody": "تصفّح ما حفظته وحدد الكلمات الصعبة.",
+  "homePracticeCta": "تدرب على {count, plural, =1{كلمة واحدة} other{{count} كلمة}}",
+  "@homePracticeCta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeFaqTitle": "الأسئلة الشائعة",
+  "homeFaq1Q": "لماذا ليست الترجمة حرفية؟",
+  "homeFaq1A": "يطلب المترجم الذكي من الذكاء الاصطناعي المعنى الكامن وراء العبارة، بحيث تتحول عبارات مثل \"fat cat\" إلى شخص غني وقوي بدلاً من ترجمة كلمة بكلمة.",
+  "homeFaq2Q": "هل يعمل بدون إنترنت؟",
+  "homeFaq2A": "الكلمات المحفوظة والمجلدات والتدريب تعمل بدون إنترنت. الترجمة والنطق والمزامنة تحتاج إلى اتصال.",
+  "homeFaq3Q": "لماذا يقول الخادم \"جارٍ التشغيل\"؟",
+  "homeFaq3A": "ينام الخادم عندما لا يتم استخدامه لفترة. قد يستغرق الطلب الأول حوالي دقيقة. اضغط على شريط الحالة لتشغيله.",
+  "homeFaq4Q": "ماذا تعني كلمة \"متزامن\"؟",
+  "homeFaq4A": "الكلمات المتزامنة محفوظة أيضاً في حسابك السحابي. الكلمات التي تحمل علامة \"اضغط للمزامنة\" موجودة على هذا الجهاز فقط.",
+  "homeFaq5Q": "هل بياناتي خاصة؟",
+  "homeFaq5A": "تبقى كلماتك على هذا الجهاز حتى تقوم بمزامنتها. يتم الاحتفاظ برموز تسجيل الدخول في التخزين الآمن، ويؤدي تسجيل الخروج إلى مسح البيانات المحلية.",
+  "activeDays": "أيام النشاط",
+  "activeDaysCount": "{current}/{total} أيام النشاط",
+  "@activeDaysCount": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "syncedTermExistsTitle": "المصطلح موجود بالفعل",
+  "syncedTermExistsMessage": "هذا المصطلح موجود بالفعل. هل تريد استبداله؟",
+  "keepLocalOnly": "لا",
+  "updateSyncedTerm": "نعم",
+  "syncedTermUpdated": "تم تحديث المصطلح المتزامن."
 
 }

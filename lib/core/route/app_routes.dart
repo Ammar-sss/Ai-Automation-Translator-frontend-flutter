@@ -11,4 +11,5 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String setting = '/setting';
   static const String practice = '/practice';
+  static const String folderTerms = '/folder-terms';
 }

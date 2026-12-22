@@ -17,11 +17,11 @@ SaveTermRequest _$SaveTermRequestFromJson(Map<String, dynamic> json) =>
         _$TranslationLanguageEnumMap,
         json['targetLanguage'],
       ),
-      exampleSentence: json['exampleSentence'] as String,
+      exampleSentence: json['exampleSentence'] as String?,
       termDefinitions: (json['termDefinitions'] as List<dynamic>)
           .map((e) => e as String)
           .toSet(),
-      exampleDefinition: json['exampleDefinition'] as String,
+      exampleDefinition: json['exampleDefinition'] as String?,
     );
 
 Map<String, dynamic> _$SaveTermRequestToJson(SaveTermRequest instance) =>
@@ -29,9 +29,9 @@ Map<String, dynamic> _$SaveTermRequestToJson(SaveTermRequest instance) =>
       'termWord': instance.termWord,
       'sourceLanguage': _$TranslationLanguageEnumMap[instance.sourceLanguage]!,
       'targetLanguage': _$TranslationLanguageEnumMap[instance.targetLanguage]!,
-      'exampleSentence': instance.exampleSentence,
+      'exampleSentence': ?instance.exampleSentence,
       'termDefinitions': instance.termDefinitions.toList(),
-      'exampleDefinition': instance.exampleDefinition,
+      'exampleDefinition': ?instance.exampleDefinition,
     };
 
 const _$TranslationLanguageEnumMap = {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 
 import 'folder_popup_menu.dart';
@@ -28,26 +29,23 @@ class FolderCard extends StatelessWidget {
     final l10n = context.l10n;
 
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
+      color: panelFill(context),
+      shape: panelShape(context),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(left: 14, right: 4),
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
           child: Row(
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
+                  color: scheme.secondary.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  Icons.folder_rounded,
-                  color: scheme.onPrimaryContainer,
-                ),
+                child: Icon(Icons.folder_rounded, color: scheme.secondary),
               ),
               const SizedBox(width: 14),
               Expanded(

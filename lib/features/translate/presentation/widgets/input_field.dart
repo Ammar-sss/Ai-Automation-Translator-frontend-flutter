@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
+import 'translate_style.dart';
 
 class InputField extends StatelessWidget {
   const new({
@@ -19,7 +20,7 @@ class InputField extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(18);
+    final radius = BorderRadius.circular(22);
 
     return TextField(
       controller: controller,
@@ -39,13 +40,17 @@ class InputField extends StatelessWidget {
           fontSize: context.sp(16, min: 15, max: 18),
         ),
         filled: true,
-        fillColor: scheme.surfaceContainerLow,
+        fillColor: panelFill(context),
         contentPadding: EdgeInsets.symmetric(
           horizontal: context.wp(4),
           vertical: context.hp(1.8),
         ),
         prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 14, right: 10, top: 12),
+          padding: const EdgeInsetsDirectional.only(
+            start: 14,
+            end: 10,
+            top: 12,
+          ),
           child: Align(
             alignment: Alignment.topCenter,
             widthFactor: 1,
@@ -58,15 +63,11 @@ class InputField extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
+          borderSide: BorderSide(color: panelBorder(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.5),
-          ),
+          borderSide: BorderSide(color: panelBorder(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,

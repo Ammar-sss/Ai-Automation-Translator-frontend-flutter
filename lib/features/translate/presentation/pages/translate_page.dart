@@ -12,6 +12,7 @@ import 'package:smart_translator_test/features/translate/presentation/widgets/em
 import 'package:smart_translator_test/features/translate/presentation/widgets/input_field.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/language_bar.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/result_card.dart';
+import 'package:smart_translator_test/features/translate/presentation/widgets/translate_style.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
@@ -223,8 +224,14 @@ class _TranslatePageState extends State<TranslatePage> {
                           onPressed: isLoading ? null : _submit,
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(54),
+                            backgroundColor: heroStart,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: heroStart.withValues(
+                              alpha: 0.55,
+                            ),
+                            disabledForegroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(27),
                             ),
                           ),
                           icon: isLoading

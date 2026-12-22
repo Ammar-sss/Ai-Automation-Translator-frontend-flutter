@@ -389,10 +389,6 @@ class $TermsTable extends Terms with TableInfo<$TermsTable, TermRow> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {termWord, sourceLanguage, targetLanguage},
-  ];
-  @override
   TermRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TermRow(

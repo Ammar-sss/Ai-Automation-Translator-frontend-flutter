@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 
 class ProfileHeader extends StatelessWidget {
   const new({
@@ -19,20 +20,35 @@ class ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final statusColor = isEnabled ? Colors.green : Colors.orange;
+    final statusColor = isEnabled ? scheme.secondary : scheme.tertiary;
 
     return Column(
       children: [
         const SizedBox(height: 8),
-        CircleAvatar(
-          radius: 52,
-          backgroundColor: scheme.primaryContainer,
-          child: Text(
-            username.isNotEmpty ? username[0].toUpperCase() : 'U',
-            style: TextStyle(
-              fontSize: 44,
-              fontWeight: FontWeight.w700,
-              color: scheme.onPrimaryContainer,
+        ExcludeSemantics(
+          child: Container(
+            width: 108,
+            height: 108,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: heroGradient,
+              border: Border.all(color: panelBorder(context), width: 4),
+              boxShadow: [
+                BoxShadow(
+                  color: heroEnd.withValues(alpha: 0.4),
+                  blurRadius: 28,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Text(
+              username.isNotEmpty ? username[0].toUpperCase() : 'U',
+              style: const TextStyle(
+                fontSize: 44,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -40,7 +56,7 @@ class ProfileHeader extends StatelessWidget {
         Text(
           username,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
         ),
         if (email.isNotEmpty) ...[
           const SizedBox(height: 4),
@@ -81,6 +97,12 @@ class ProfileHeader extends StatelessWidget {
         const SizedBox(height: 20),
         FilledButton.tonalIcon(
           onPressed: onEdit,
+          style: FilledButton.styleFrom(
+            backgroundColor: panelFill(context),
+            foregroundColor: scheme.primary,
+            side: BorderSide(color: panelBorder(context)),
+            minimumSize: const Size(0, 48),
+          ),
           icon: const Icon(Icons.edit_outlined, size: 18),
           label: Text(l10n.editProfile),
         ),

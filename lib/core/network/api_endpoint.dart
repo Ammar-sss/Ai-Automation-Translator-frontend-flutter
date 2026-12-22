@@ -15,7 +15,9 @@ class ApiEndpoint {
   static const String tts = '$_v1/tts/synthesize';
 
   static const String confirmTermSave = '$_v1/vocabulary';
+  static const String findTermByKey = '$_v1/vocabulary/match';
   static const String getTermById = '$_v1/vocabulary/{id}';
   static const String getAllTerms = '$_v1/vocabulary';
+  static const String updateTermById = '$_v1/vocabulary/{id}';
   static const String deleteTermById = '$_v1/vocabulary/{id}';
 }

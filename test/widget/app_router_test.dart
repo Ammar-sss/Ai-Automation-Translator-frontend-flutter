@@ -28,6 +28,34 @@ void main() {
     expect(redirectLocation, AppRoutes.splash);
   });
 
+  test('keeps splash visible while an unauthenticated app starts', () {
+    when(() => mockAuthBloc.state).thenReturn(AuthUnAuthenticated());
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
+
+    final redirectLocation = appRouter.handleRedirect(
+      null,
+      GoRouterStateFake(AppRoutes.splash),
+    );
+
+    expect(redirectLocation, isNull);
+  });
+
+  test('keeps splash visible while an authenticated app starts', () {
+    when(() => mockAuthBloc.state).thenReturn(
+      AuthAuthenticated(
+        user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
+      ),
+    );
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
+
+    final redirectLocation = appRouter.handleRedirect(
+      null,
+      GoRouterStateFake(AppRoutes.splash),
+    );
+
+    expect(redirectLocation, isNull);
+  });
+
   test(
     'redirects unauthenticated user from protected route (/home) to /login',
     () {

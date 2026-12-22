@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
+import 'translate_style.dart';
 
 class EmptyHint extends StatelessWidget {
   const new({super.key, this.onSelectPrompt});
@@ -30,8 +31,11 @@ class EmptyHint extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.4),
+                color: scheme.primary.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.35),
+                ),
               ),
               child: Icon(
                 Icons.translate_rounded,
@@ -62,9 +66,8 @@ class EmptyHint extends StatelessWidget {
               Text(
                 context.l10n.suggestions,
                 style: text.labelSmall?.copyWith(
-                  color: scheme.outline,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 10),
@@ -81,10 +84,8 @@ class EmptyHint extends StatelessWidget {
                         color: scheme.primary,
                         fontWeight: FontWeight.w600,
                       ),
-                      backgroundColor: scheme.surfaceContainerHigh,
-                      side: BorderSide(
-                        color: scheme.outlineVariant.withValues(alpha: 0.5),
-                      ),
+                      backgroundColor: panelFill(context),
+                      side: BorderSide(color: panelBorder(context)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),

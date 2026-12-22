@@ -3,6 +3,7 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
 
 abstract class VocabularyLocalDataSource {
   Future<void> updateTerm(Term term);
+  Future<void> updateTermInFolder(Term term, {required int folderId});
   Future<void> updateTerms(List<Term> terms);
   Future<void> resetTermCloudStatus(int termId);
   Future<List<Term>> getRecentTerms({int limit = 5});
@@ -19,6 +20,11 @@ class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
   @override
   Future<void> updateTerm(Term term) async {
     await _db.updateTerm(term);
+  }
+
+  @override
+  Future<void> updateTermInFolder(Term term, {required int folderId}) async {
+    await _db.updateTermInFolder(term, folderId: folderId);
   }
 
   @override
@@ -53,6 +59,7 @@ class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
       term.termWord,
       term.sourceLanguage,
       term.targetLanguage,
+      term.id,
     );
   }
 }

@@ -34,6 +34,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Smart Translator")
+        missingDimensionStrategy("default", "dev")
     }
 
     flavorDimensions += "default"
@@ -80,6 +81,26 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+}
+
+android.applicationVariants.all {
+    val variant = this
+    if (variant.buildType.name == "debug") {
+        variant.outputs.all {
+            val output = this
+            val copyTaskName = "copyDebugApkToStandardPath${variant.name.replaceFirstChar { it.uppercase() }}"
+            tasks.register(copyTaskName) {
+                doLast {
+                    val outputDir = file("${layout.buildDirectory.get()}/outputs/flutter-apk")
+                    val apkFile = output.outputFile
+                    if (apkFile.exists()) {
+                        apkFile.copyTo(File(outputDir, "app-debug.apk"), overwrite = true)
+                    }
+                }
+            }
+            variant.assembleProvider.get().finalizedBy(copyTaskName)
         }
     }
 }

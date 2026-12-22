@@ -1,0 +1,11 @@
+flutter_native_splash:
+  # Center color of the splash gradient, so the hand-off to Flutter is seamless.
+  color: "#0F0820"
+  color_dark: "#0F0820"
+  image: assets/images/splash_logo.png
+  image_dark: assets/images/splash_logo.png
+  android_12:
+    color: "#0F0820"
+    color_dark: "#0F0820"
+    image: assets/images/splash_logo.png
+    image_dark: assets/images/splash_logo.png

@@ -21,15 +21,15 @@ void main() {
     expect(find.text('Instant Translation'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
 
-    // Swipe left to next onboarding page
-    await tester.drag(find.byType(PageView), const Offset(-1000, 0));
+    // Tap Next to go to second page
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
     // Verify second onboarding page content
     expect(find.text('Smart Vocabulary'), findsOneWidget);
 
-    // Swipe left again to third page
-    await tester.drag(find.byType(PageView), const Offset(-1000, 0));
+    // Tap Next again to go to third page
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
     // Verify third onboarding page content

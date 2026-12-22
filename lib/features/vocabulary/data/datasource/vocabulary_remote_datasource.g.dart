@@ -54,6 +54,78 @@ class _VocabularyRemoteDatasource implements VocabularyRemoteDatasource {
   }
 
   @override
+  Future<ApiResponse<Term>> findTermByKey(
+    String termWord,
+    String sourceLanguage,
+    String targetLanguage,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'termWord': termWord,
+      r'sourceLanguage': sourceLanguage,
+      r'targetLanguage': targetLanguage,
+    };
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<ApiResponse<Term>>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/vocabulary/match',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponse<Term> _value;
+    try {
+      _value = ApiResponse<Term>.fromJson(
+        _result.data!,
+        (json) => Term.fromJson(json as Map<String, dynamic>),
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<ApiResponse<Term>> updateTermById(
+    int id,
+    SaveTermRequest saveTermRequest,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(saveTermRequest.toJson());
+    final _options = _setStreamType<ApiResponse<Term>>(
+      Options(method: 'PUT', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/vocabulary/${id}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponse<Term> _value;
+    try {
+      _value = ApiResponse<Term>.fromJson(
+        _result.data!,
+        (json) => Term.fromJson(json as Map<String, dynamic>),
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<ApiResponse<Term>> getTermById(int id) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -84,12 +156,12 @@ class _VocabularyRemoteDatasource implements VocabularyRemoteDatasource {
   }
 
   @override
-  Future<ApiResponse<List<Term>>> getAllTerms() async {
+  Future<ApiResponse<dynamic>> getAllTerms() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<ApiResponse<List<Term>>>(
+    final _options = _setStreamType<ApiResponse<dynamic>>(
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
@@ -100,15 +172,11 @@ class _VocabularyRemoteDatasource implements VocabularyRemoteDatasource {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late ApiResponse<List<Term>> _value;
+    late ApiResponse<dynamic> _value;
     try {
-      _value = ApiResponse<List<Term>>.fromJson(
+      _value = ApiResponse<dynamic>.fromJson(
         _result.data!,
-        (json) => json is List<dynamic>
-            ? json
-                  .map<Term>((i) => Term.fromJson(i as Map<String, dynamic>))
-                  .toList()
-            : List.empty(),
+        (json) => json as dynamic,
       );
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);

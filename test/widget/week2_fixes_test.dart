@@ -212,7 +212,7 @@ void main() {
         expect(find.text('2'), findsWidgets);
         expect(find.text('Mastered'), findsOneWidget);
         expect(find.text('100%'), findsOneWidget);
-        expect(find.text('19 consecutive days learned'), findsNothing);
+        expect(find.text('19 consecutive days learned'), findsOneWidget);
       },
     );
   });
