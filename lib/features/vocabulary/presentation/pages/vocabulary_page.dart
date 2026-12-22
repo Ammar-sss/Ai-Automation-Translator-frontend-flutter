@@ -1,11 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
-import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/pages/folder_terms_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_grid.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_input_dialog.dart';
@@ -15,10 +16,8 @@ class VocabularyPage extends StatelessWidget {
   const new({super.key});
 
   void _practiceFolder(BuildContext context, Folder folder) {
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(builder: (_) => PracticePage(folder: folder)),
-    ).then((_) {
+    PracticeStreakService.instance.recordPracticeToday();
+    context.push(AppRoutes.practice, extra: folder).then((_) {
       if (context.mounted) context.read<FolderCubit>().loadFolders();
     });
   }
@@ -85,10 +84,7 @@ class VocabularyPage extends StatelessWidget {
 
   void _openFolder(BuildContext context, Folder folder) {
     // FolderTermsPage loads its own terms in initState.
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(builder: (_) => FolderTermsPage(folder: folder)),
-    ).then((_) {
+    context.push(AppRoutes.folderTerms, extra: folder).then((_) {
       if (context.mounted) context.read<FolderCubit>().loadFolders();
     });
   }
@@ -173,6 +169,7 @@ class VocabularyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -202,11 +199,14 @@ class VocabularyPage extends StatelessWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => _showCreateFolderDialog(context),
-        icon: const Icon(Icons.create_new_folder_outlined),
-        label: Text(context.l10n.newFolder),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 88),
+        child: FloatingActionButton.extended(
+          heroTag: null,
+          onPressed: () => _showCreateFolderDialog(context),
+          icon: const Icon(Icons.create_new_folder_outlined),
+          label: Text(context.l10n.newFolder),
+        ),
       ),
     );
   }

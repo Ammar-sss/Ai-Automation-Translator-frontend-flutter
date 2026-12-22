@@ -54,7 +54,7 @@ void main() {
 
         // Verify card front is visible
         expect(find.text('apple'), findsOneWidget);
-        expect(find.text('1/1'), findsOneWidget);
+        expect(find.text('1 / 1'), findsOneWidget);
 
         // Tap check icon ('Got It')
         await tester.tap(find.byIcon(Icons.check_rounded));

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
@@ -56,29 +57,6 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
     }
   }
 
-  InputDecoration _decoration(
-    BuildContext context,
-    String label,
-    IconData icon,
-  ) {
-    final scheme = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: scheme.outlineVariant),
-    );
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: scheme.surfaceContainerLow,
-      border: border,
-      enabledBorder: border,
-      focusedBorder: border.copyWith(
-        borderSide: BorderSide(color: scheme.primary, width: 1.6),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -107,10 +85,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
               enabled: !_isSaving,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _save(),
-              decoration: _decoration(
-                context,
-                l10n.fullName,
-                Icons.person_outline,
+              decoration: InputDecoration(
+                labelText: l10n.fullName,
+                prefixIcon: const Icon(Icons.person_outline),
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? l10n.enterYourName : null,
@@ -131,14 +108,18 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
               onPressed: _isSaving ? null : _save,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
+                backgroundColor: heroStart,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: heroStart.withValues(alpha: 0.55),
+                shape: const StadiumBorder(),
               ),
               child: _isSaving
-                  ? SizedBox(
+                  ? const SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        color: scheme.onPrimary,
+                        color: Colors.white,
                       ),
                     )
                   : Text(

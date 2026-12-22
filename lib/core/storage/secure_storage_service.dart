@@ -25,6 +25,7 @@ class SecureStorageService {
   // In-memory cache to avoid repeated asynchronous platform-channel/KeyStore reads
   String? _cachedAccessToken;
   String? _cachedRefreshToken;
+  String? _cachedLocale;
 
   Future<void> saveToken(String accessToken, String refreshToken) async {
     _cachedAccessToken = accessToken;
@@ -88,10 +89,11 @@ class SecureStorageService {
   }
 
   Future<String?> getLocale() async {
-    return await _storage.read(key: _keyLocale);
+    return _cachedLocale ??= await _storage.read(key: _keyLocale);
   }
 
   Future<void> saveLocale(String locale) async {
+    _cachedLocale = locale;
     await _storage.write(key: _keyLocale, value: locale);
   }
 
@@ -128,5 +130,15 @@ class SecureStorageService {
 
   Future<void> setOnboardingSeen() async {
     await _storage.write(key: _keyHasSeenOnboarding, value: 'true');
+  }
+
+  static const String _keyPracticedDates = 'practiced_dates_set';
+
+  Future<String?> getPracticedDatesRaw() async {
+    return await _storage.read(key: _keyPracticedDates);
+  }
+
+  Future<void> savePracticedDatesRaw(String value) async {
+    await _storage.write(key: _keyPracticedDates, value: value);
   }
 }

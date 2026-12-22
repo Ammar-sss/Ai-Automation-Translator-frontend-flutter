@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
@@ -92,6 +95,80 @@ void main() {
       ],
     );
 
+    test(
+      'coalesces concurrent fetches and caches an empty successful result',
+      () async {
+        final response = Completer<ApiResponse<List<TermEntity>>>();
+        when(() => mockRepo.getAllTerms()).thenAnswer((_) => response.future);
+
+        final firstRequest = cubit.getAllTerms();
+        final secondRequest = cubit.getAllTerms();
+        response.complete(
+          ApiResponse<List<TermEntity>>(
+            data: const [],
+            message: 'Success',
+            statusCode: 200,
+          ),
+        );
+
+        await Future.wait([firstRequest, secondRequest]);
+        await cubit.getAllTerms();
+
+        verify(() => mockRepo.getAllTerms()).called(1);
+        expect(cubit.cachedTerms, isEmpty);
+      },
+    );
+
+    test('fetches the full list after an individual term was saved', () async {
+      const savedTerm = TermEntity(
+        id: 8,
+        termWord: 'saved',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        definitions: {},
+        examples: {},
+        exampleDefinitions: {},
+      );
+      final request = SaveTermRequest(
+        termWord: 'saved',
+        sourceLanguage: TranslationLanguage.english,
+        targetLanguage: TranslationLanguage.arabic,
+        termDefinitions: {'definition'},
+        exampleSentence: 'Example',
+        exampleDefinition: 'Translation',
+      );
+      when(
+        () => mockRepo.confirmTermSave(
+          termWord: any(named: 'termWord'),
+          sourceLanguage: any(named: 'sourceLanguage'),
+          targetLanguage: any(named: 'targetLanguage'),
+          definitions: any(named: 'definitions'),
+          exampleSentence: any(named: 'exampleSentence'),
+          exampleDefinition: any(named: 'exampleDefinition'),
+        ),
+      ).thenAnswer(
+        (_) async => ApiResponse<TermEntity>(
+          data: savedTerm,
+          message: 'Saved',
+          statusCode: 201,
+        ),
+      );
+      when(() => mockRepo.updateLocalTerm(any())).thenAnswer((_) async {});
+      when(() => mockRepo.getAllTerms()).thenAnswer(
+        (_) async => ApiResponse<List<TermEntity>>(
+          data: const [],
+          message: 'Success',
+          statusCode: 200,
+        ),
+      );
+      when(() => mockRepo.updateLocalTerms(any())).thenAnswer((_) async {});
+
+      await cubit.confirmTermSave(request);
+      await cubit.getAllTerms();
+
+      verify(() => mockRepo.getAllTerms()).called(1);
+    });
+
     blocTest<VocabularyCubit, VocabularyState>(
       'emits [VocabularyLoaded (loading), VocabularyLoaded (error)] on error',
       build: () {
@@ -108,6 +185,26 @@ void main() {
         ),
       ],
     );
+
+    test('preserves local cloud IDs when the remote refresh fails', () async {
+      const localTerm = TermEntity(
+        id: 71,
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        definitions: {},
+        examples: {},
+        exampleDefinitions: {},
+      );
+      when(() => mockRepo.getLocalTerms()).thenAnswer((_) async => [localTerm]);
+      when(() => mockRepo.getAllTerms())
+          .thenThrow(Exception('Invalid response'));
+
+      await cubit.getAllTerms(force: true);
+
+      expect(cubit.cachedTerms.single.id, 71);
+      verifyNever(() => mockRepo.resetLocalTermCloudStatus(any()));
+    });
   });
 
   group('getTermById', () {
@@ -228,7 +325,100 @@ void main() {
         );
       },
     );
+
+    test(
+      'a create conflict returns the duplicate without replacing local data',
+      () async {
+        const duplicate = TermEntity(
+          id: 33,
+          termWord: 'apple',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          definitions: {'online definition'},
+          examples: {},
+          exampleDefinitions: {},
+        );
+        when(
+          () => mockRepo.confirmTermSave(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
+            definitions: any(named: 'definitions'),
+            exampleSentence: any(named: 'exampleSentence'),
+            exampleDefinition: any(named: 'exampleDefinition'),
+          ),
+        ).thenThrow(const AppException('Duplicate', statusCode: 409));
+        when(
+          () => mockRepo.findSyncedTerm(
+            termWord: 'apple',
+            sourceLanguage: 'ENGLISH',
+            targetLanguage: 'ARABIC',
+          ),
+        ).thenAnswer((_) async => duplicate);
+
+        final result = await cubit.confirmTermSave(request);
+
+        expect(result, isNull);
+        expect(cubit.syncedTerms.single.id, 33);
+        expect(cubit.cachedTerms, isEmpty);
+        verifyNever(() => mockRepo.updateLocalTerm(any()));
+      },
+    );
   });
+
+  test(
+    'updating a duplicate replaces synced and cached content only on success',
+    () async {
+      const updatedEntity = TermEntity(
+        id: 33,
+        termWord: 'apple',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        definitions: {'local replacement'},
+        examples: {'An apple a day'},
+        exampleDefinitions: {'Tuffaha'},
+      );
+      when(
+        () => mockRepo.updateSyncedTerm(
+          id: 33,
+          termWord: 'apple',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          definitions: {'fruit'},
+          exampleSentence: 'An apple a day',
+          exampleDefinition: 'Tuffaha',
+        ),
+      ).thenAnswer(
+        (_) async => ApiResponse<TermEntity>(
+          data: updatedEntity,
+          message: 'Updated',
+          statusCode: 200,
+        ),
+      );
+      when(() => mockRepo.updateLocalTerm(any())).thenAnswer((_) async {});
+
+      final result = await cubit.updateSyncedTerm(
+        id: 33,
+        saveTermRequest: SaveTermRequest(
+          termWord: 'apple',
+          sourceLanguage: TranslationLanguage.english,
+          targetLanguage: TranslationLanguage.arabic,
+          termDefinitions: {'fruit'},
+          exampleSentence: 'An apple a day',
+          exampleDefinition: 'Tuffaha',
+        ),
+      );
+
+      expect(result.id, 33);
+      expect(result.termDefinitions.single.definition, 'local replacement');
+      expect(
+        cubit.syncedTerms.single.termDefinitions.single.definition,
+        'local replacement',
+      );
+      expect(cubit.cachedTerms.single.id, 33);
+      verify(() => mockRepo.updateLocalTerm(any())).called(1);
+    },
+  );
 
   test(
     'deleting a synced term keeps its local copy and marks it unsynced',
@@ -292,10 +482,53 @@ void main() {
     },
   );
 
+  test('refuses to update when there is no positive online term ID', () async {
+    final request = SaveTermRequest(
+      termWord: 'apple',
+      sourceLanguage: TranslationLanguage.english,
+      targetLanguage: TranslationLanguage.arabic,
+      termDefinitions: {'fruit'},
+    );
+
+    await expectLater(
+      cubit.updateSyncedTerm(id: 0, saveTermRequest: request),
+      throwsArgumentError,
+    );
+
+    verifyNever(
+      () => mockRepo.updateSyncedTerm(
+        id: 0,
+        termWord: 'apple',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        definitions: {'fruit'},
+        exampleSentence: '',
+        exampleDefinition: '',
+      ),
+    );
+  });
+
   test('reset clears cachedTerms and resets state to VocabularyInitial', () {
     cubit.reset();
     expect(cubit.state, isA<VocabularyInitial>());
     expect(cubit.cachedTerms, isEmpty);
     expect(cubit.syncedTerms, isEmpty);
+  });
+
+  test('reset invalidates the full-list cache', () async {
+    when(() => mockRepo.getAllTerms()).thenAnswer(
+      (_) async => ApiResponse<List<TermEntity>>(
+        data: const [],
+        message: 'Success',
+        statusCode: 200,
+      ),
+    );
+    when(() => mockRepo.updateLocalTerms(any())).thenAnswer((_) async {});
+
+    await cubit.getAllTerms();
+    cubit.reset();
+    await cubit.getAllTerms();
+
+    verify(() => mockRepo.getAllTerms()).called(2);
   });
 }

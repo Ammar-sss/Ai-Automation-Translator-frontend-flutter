@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 
 /// Brand mark, title and subtitle shown at the top of every auth page.
 class AuthHeader extends StatelessWidget {
@@ -25,12 +26,17 @@ class AuthHeader extends StatelessWidget {
           dimension: 56,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: scheme.primaryContainer,
+              gradient: heroGradient,
               borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: heroEnd.withValues(alpha: 0.4),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            child: Center(
-              child: Icon(icon, size: 28, color: scheme.onPrimaryContainer),
-            ),
+            child: Center(child: Icon(icon, size: 28, color: Colors.white)),
           ),
         ),
         const SizedBox(height: 20),
@@ -38,10 +44,7 @@ class AuthHeader extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: text.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
+            style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: 8),

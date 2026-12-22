@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,14 +13,17 @@ import 'package:smart_translator_test/features/auth/data/models/resend_code_requ
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
+import 'package:smart_translator_test/features/user/data/models/user.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
     as models;
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 
 class FakeAuthRepository implements AuthRepository {
-  new({this.db});
+  new({this.db, this.loginUser, this.refreshUser});
 
   final AppDatabase? db;
+  final User? loginUser;
+  final User? refreshUser;
   bool logoutCalled = false;
 
   @override
@@ -37,7 +42,7 @@ class FakeAuthRepository implements AuthRepository {
     refreshToken: 'refresh',
     expiresIn: 3600,
     refreshExpiresIn: 7200,
-    user: null,
+    user: loginUser,
     roles: [],
   );
 
@@ -53,7 +58,7 @@ class FakeAuthRepository implements AuthRepository {
         refreshToken: 'refresh2',
         expiresIn: 3600,
         refreshExpiresIn: 7200,
-        user: null,
+        user: refreshUser,
         roles: [],
       );
 
@@ -75,6 +80,7 @@ class FakeAuthRepository implements AuthRepository {
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {
   final Map<String, String> values = {'refresh_token': 'fake_refresh_token'};
+  bool failUserDelete = false;
 
   @override
   Future<String?> read({
@@ -115,6 +121,9 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    if (failUserDelete && key == 'user_json') {
+      throw StateError('Unable to clear cached user');
+    }
     values.remove(key);
   }
 }
@@ -175,6 +184,140 @@ void main() {
         expect(authRepository.logoutCalled, isTrue);
       },
     );
+
+    test('switching accounts preserves terms and replaces cached user profile', () async {
+      final folderId = await db.createFolder('Shared Folder');
+      await db.saveTermToFolder(
+        term: models.Term(
+          id: 1,
+          termWord: 'apple',
+          termDefinitions: {const TermDefinition(id: 1, definition: 'A fruit')},
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+        folderId: folderId,
+      );
+
+      final fakeStorage = FakeSecureStorage()
+        ..values['last_user_id'] = '1'
+        ..values['user_json'] =
+            '{"id":1,"username":"old_user","email":"old@example.com","enabled":true}';
+      storageService = SecureStorageService(storage: fakeStorage);
+      authRepository = FakeAuthRepository(
+        db: db,
+        loginUser: User(
+          id: 2,
+          username: 'new_user',
+          email: 'new@example.com',
+          enabled: true,
+        ),
+      );
+      final authBloc = AuthBloc(
+        authRepository: authRepository,
+        storageService: storageService,
+      );
+
+      authBloc.add(
+        AuthLoginRequested(email: 'new@example.com', password: 'password'),
+      );
+      await expectLater(
+        authBloc.stream,
+        emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
+      );
+
+      expect(await db.getTermsCount(), 1);
+      expect((await db.getAllTerms()).single.termWord, 'apple');
+      final savedUser =
+          jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
+      expect(savedUser['username'], 'new_user');
+      expect(savedUser['email'], 'new@example.com');
+      await authBloc.close();
+    });
+
+    test(
+      'account switch fails closed when cached profile cannot be cleared',
+      () async {
+        final fakeStorage = FakeSecureStorage()
+          ..values['last_user_id'] = '1'
+          ..values['user_json'] = '{"id":1,"username":"old_user","email":"old@example.com","enabled":true}'
+          ..failUserDelete = true;
+        storageService = SecureStorageService(storage: fakeStorage);
+        await storageService.saveToken('new_access', 'new_refresh');
+        authRepository = FakeAuthRepository(
+          db: db,
+          loginUser: User(
+            id: 2,
+            username: 'new_user',
+            email: 'new@example.com',
+            enabled: true,
+          ),
+        );
+        final authBloc = AuthBloc(
+          authRepository: authRepository,
+          storageService: storageService,
+        );
+
+        authBloc.add(
+          AuthLoginRequested(email: 'new@example.com', password: 'password'),
+        );
+        await expectLater(
+          authBloc.stream,
+          emitsInOrder([isA<AuthLoading>(), isA<AuthFailure>()]),
+        );
+
+        expect(await storageService.hasAccessToken(), isFalse);
+        expect(await storageService.getLastUserId(), isNull);
+        expect(fakeStorage.values['user_json'], contains('old@example.com'));
+        await authBloc.close();
+      },
+    );
+
+    test('refresh account switch preserves terms and replaces cached profile', () async {
+      final folderId = await db.createFolder('Shared Folder');
+      await db.saveTermToFolder(
+        term: models.Term(
+          id: 1,
+          termWord: 'apple',
+          termDefinitions: {const TermDefinition(id: 1, definition: 'A fruit')},
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+        folderId: folderId,
+      );
+
+      final fakeStorage = FakeSecureStorage()
+        ..values['last_user_id'] = '1'
+        ..values['user_json'] =
+            '{"id":1,"username":"old_user","email":"old@example.com","enabled":true}';
+      storageService = SecureStorageService(storage: fakeStorage);
+      authRepository = FakeAuthRepository(
+        db: db,
+        refreshUser: User(
+          id: 2,
+          username: 'new_user',
+          email: 'new@example.com',
+          enabled: true,
+        ),
+      );
+      final authBloc = AuthBloc(
+        authRepository: authRepository,
+        storageService: storageService,
+      );
+
+      authBloc.add(AuthRefreshTokenRequested());
+      await expectLater(
+        authBloc.stream,
+        emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
+      );
+
+      expect(await db.getTermsCount(), 1);
+      expect((await db.getAllTerms()).single.termWord, 'apple');
+      final savedUser =
+          jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
+      expect(savedUser['username'], 'new_user');
+      expect(savedUser['email'], 'new@example.com');
+      await authBloc.close();
+    });
 
     test('AuthSessionExpired clears tokens but preserves local SQLite database data', () async {
       final folderId = await db.createFolder('Local Unsynced Folder');

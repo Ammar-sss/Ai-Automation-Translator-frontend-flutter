@@ -958,4 +958,108 @@ class AppLocalizationsEn extends AppLocalizations {
   String cloudDeletedLocalStatusUpdateFailed(String error) {
     return 'Deleted the cloud copy, but could not update the local sync status: $error';
   }
+
+  @override
+  String get homeTodayWord => 'Today’s word';
+
+  @override
+  String get homeHeroSubtitle =>
+      'Translate what people mean, not what they say.';
+
+  @override
+  String homeTryIdiom(String phrase) {
+    return 'Try “$phrase”';
+  }
+
+  @override
+  String get homeWordsLabel => 'Words saved';
+
+  @override
+  String get homeTranslateTileSubtitle => 'Meanings, not word swaps';
+
+  @override
+  String get homeFlashcards => 'Flashcards';
+
+  @override
+  String get homePhrasesTitle => 'Phrases that aren’t what they sound like';
+
+  @override
+  String get homePracticeTitle => 'Your words are ready';
+
+  @override
+  String get homePracticeBody =>
+      'Flip through what you’ve saved and mark the tricky ones.';
+
+  @override
+  String homePracticeCta(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words',
+      one: '1 word',
+    );
+    return 'Practice $_temp0';
+  }
+
+  @override
+  String get homeFaqTitle => 'Questions';
+
+  @override
+  String get homeFaq1Q => 'Why isn’t the translation literal?';
+
+  @override
+  String get homeFaq1A =>
+      'Smart Translator asks AI for the meaning behind a phrase, so “fat cat” comes back as a rich, powerful person instead of a word-for-word swap.';
+
+  @override
+  String get homeFaq2Q => 'Does it work offline?';
+
+  @override
+  String get homeFaq2A =>
+      'Saved words, folders and practice work offline. Translating, pronouncing and syncing need a connection.';
+
+  @override
+  String get homeFaq3Q => 'Why does the server say “Waking up”?';
+
+  @override
+  String get homeFaq3A =>
+      'The server sleeps when it hasn’t been used for a while. The first request can take about a minute. Tap the status pill to wake it.';
+
+  @override
+  String get homeFaq4Q => 'What does “Synced” mean?';
+
+  @override
+  String get homeFaq4A =>
+      'Synced words are also saved to your account in the cloud. Words marked “Tap to sync” are only on this device.';
+
+  @override
+  String get homeFaq5Q => 'Is my data private?';
+
+  @override
+  String get homeFaq5A =>
+      'Your words stay on this device until you sync them. Sign-in tokens are kept in secure storage, and logging out clears local data.';
+
+  @override
+  String get activeDays => 'Active days';
+
+  @override
+  String activeDaysCount(int current, int total) {
+    return '$current/$total active days';
+  }
+
+  @override
+  String get syncedTermExistsTitle => 'Term already exists';
+
+  @override
+  String get syncedTermExistsMessage =>
+      'This term already exists. Do you want to replace it?';
+
+  @override
+  String get keepLocalOnly => 'No';
+
+  @override
+  String get updateSyncedTerm => 'Yes';
+
+  @override
+  String get syncedTermUpdated => 'The synced term was updated.';
 }

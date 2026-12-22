@@ -3,6 +3,7 @@ import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../../../../core/util/translation_language.dart';
+import 'translate_style.dart';
 
 /// Pill-shaped language picker for source and target language selection.
 class LanguageDropdown extends StatelessWidget {
@@ -41,17 +42,13 @@ class LanguageDropdown extends StatelessWidget {
     return Container(
       height: 48,
       padding: EdgeInsets.symmetric(horizontal: context.wp(3.5)),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
-      ),
+      decoration: panelDecoration(context, radius: 24),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<TranslationLanguage>(
           value: selectedValue,
           isExpanded: true,
-          dropdownColor: scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(16),
+          dropdownColor: menuFill(context),
+          borderRadius: BorderRadius.circular(18),
           icon: Icon(
             Icons.unfold_more_rounded,
             size: context.sp(20, min: 18, max: 24),

@@ -5,6 +5,7 @@ import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
@@ -26,7 +27,6 @@ class VocabularyDetail extends StatelessWidget {
 
   /// Opens the detail as a bottom sheet.
   static Future<void> show(BuildContext context, Term term) {
-    final scheme = Theme.of(context).colorScheme;
     ElevenLabsService? ttsService;
     try {
       ttsService = context.read<ElevenLabsService>();
@@ -39,7 +39,6 @@ class VocabularyDetail extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: scheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -75,7 +74,6 @@ class VocabularyDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
 
@@ -102,37 +100,46 @@ class VocabularyDetail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Hero Header with Word & Action Buttons
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        term.termWord,
-                        style: text.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: scheme.onSurface,
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: heroGradient,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          term.termWord,
+                          style: text.headlineLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: isRtl ? 0 : -0.5,
+                            color: Colors.white,
+                          ),
+                          textAlign: isRtl ? TextAlign.right : TextAlign.left,
                         ),
-                        textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton.filledTonal(
-                          onPressed: () => _speak(context, term.termWord),
-                          tooltip: l10n.pronounceWord,
-                          icon: const Icon(Icons.volume_up_rounded, size: 20),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          onPressed: () => _copyWord(context),
-                          tooltip: l10n.copyWord,
-                          icon: const Icon(Icons.copy_rounded, size: 20),
-                        ),
-                      ],
-                    ),
-                  ],
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton.filledTonal(
+                            onPressed: () => _speak(context, term.termWord),
+                            tooltip: l10n.pronounceWord,
+                            style: onHeroButtonStyle,
+                            icon: const Icon(Icons.volume_up_rounded, size: 20),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filledTonal(
+                            onPressed: () => _copyWord(context),
+                            tooltip: l10n.copyWord,
+                            style: onHeroButtonStyle,
+                            icon: const Icon(Icons.copy_rounded, size: 20),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
 
@@ -222,8 +229,9 @@ class _StatBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+        color: panelFill(context),
+        border: Border.all(color: panelBorder(context)),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -293,10 +301,7 @@ class _DefinitionCard extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: panelDecoration(context, radius: 18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -367,10 +372,7 @@ class _ExampleCard extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: panelDecoration(context, radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -379,7 +381,7 @@ class _ExampleCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '"$example"',
+                  '\u201C$example\u201D',
                   style: text.bodyMedium?.copyWith(
                     color: scheme.onSurface,
                     fontStyle: FontStyle.italic,
@@ -429,10 +431,7 @@ class _EmptyCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: panelDecoration(context, radius: 18),
       child: Column(
         children: [
           Icon(icon, size: 28, color: scheme.onSurfaceVariant),

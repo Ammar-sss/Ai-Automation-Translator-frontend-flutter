@@ -8,6 +8,7 @@ import 'package:smart_translator_test/core/widgets/main_shell.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/login_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/register_page.dart';
+import 'package:smart_translator_test/features/auth/presentation/pages/splash_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
 import 'package:smart_translator_test/features/home/presentation/pages/home.dart';
 import 'package:smart_translator_test/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -15,6 +16,7 @@ import 'package:smart_translator_test/features/setting/presentation/pages/settin
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
 import 'package:smart_translator_test/features/user/presentation/pages/profile_page.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/pages/folder_terms_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/synced_vocabulary_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_page.dart';
 
@@ -46,6 +48,10 @@ class AppRouter {
   String? handleRedirect(BuildContext? context, GoRouterState state) {
     final authState = authBloc.state;
     final currentLocation = state.matchedLocation;
+
+    if (currentLocation == AppRoutes.splash) {
+      return null;
+    }
 
     if (authState is AuthInitial) {
       return AppRoutes.splash;
@@ -88,11 +94,7 @@ class AppRouter {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(), // Or your app logo!
-          ),
-        ),
+        builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
         path: AppRoutes.onBoarding,
@@ -124,6 +126,18 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.vocabularySynced,
         builder: (context, state) => const SyncedVocabularyPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.folderTerms,
+        builder: (context, state) {
+          final folder = state.extra as Folder?;
+          if (folder == null) {
+            return const Scaffold(
+              body: Center(child: Text('Folder not found')),
+            );
+          }
+          return FolderTermsPage(folder: folder);
+        },
       ),
       GoRoute(
         path: AppRoutes.practice,

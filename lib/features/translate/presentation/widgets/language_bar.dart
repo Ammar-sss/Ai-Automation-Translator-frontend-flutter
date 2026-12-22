@@ -4,6 +4,7 @@ import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import '../../../../core/util/responsive.dart';
 import '../../../../core/util/translation_language.dart';
 import 'language_dropdown.dart';
+import 'translate_style.dart';
 
 class LanguageBar extends StatelessWidget {
   const new({
@@ -23,7 +24,6 @@ class LanguageBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
@@ -39,8 +39,8 @@ class LanguageBar extends StatelessWidget {
             tooltip: context.l10n.swapLanguages,
             iconSize: context.sp(22, min: 20, max: 26),
             style: IconButton.styleFrom(
-              backgroundColor: scheme.primaryContainer,
-              foregroundColor: scheme.onPrimaryContainer,
+              backgroundColor: heroStart,
+              foregroundColor: Colors.white,
               shape: const CircleBorder(),
               padding: const EdgeInsets.all(12),
             ),

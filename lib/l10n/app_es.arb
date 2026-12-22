@@ -11,5 +11,10 @@
   "french": "Francés",
   "german": "Alemán",
   "chinese": "Chino",
-  "arabic": "Árabe"
+  "arabic": "Árabe",
+  "syncedTermExistsTitle": "El término ya existe",
+  "syncedTermExistsMessage": "Este término ya existe. ¿Quieres reemplazarlo?",
+  "keepLocalOnly": "No",
+  "updateSyncedTerm": "Sí",
+  "syncedTermUpdated": "Se actualizó el término sincronizado."
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 
 /// Primary action button. It rebuilds only when the loading flag flips.
@@ -11,8 +12,6 @@ class AuthSubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return BlocSelector<AuthBloc, AuthState, bool>(
       selector: (state) => state is AuthLoading,
       builder: (context, isLoading) {
@@ -20,17 +19,18 @@ class AuthSubmitButton extends StatelessWidget {
           onPressed: isLoading ? null : onPressed,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            backgroundColor: heroStart,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: heroStart.withValues(alpha: 0.55),
+            shape: const StadiumBorder(),
           ),
           child: isLoading
-              ? SizedBox.square(
+              ? const SizedBox.square(
                   dimension: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
                     semanticsLabel: 'Loading',
-                    color: scheme.onSurface.withValues(alpha: 0.38),
+                    color: Colors.white,
                   ),
                 )
               : Text(

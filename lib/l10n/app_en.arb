@@ -474,6 +474,55 @@
     "placeholders": {
       "error": { "type": "String" }
     }
-  }
+  },
+
+  "homeTodayWord": "Today’s word",
+  "homeHeroSubtitle": "Translate what people mean, not what they say.",
+  "homeTryIdiom": "Try “{phrase}”",
+  "@homeTryIdiom": {
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWordsLabel": "Words saved",
+  "homeTranslateTileSubtitle": "Meanings, not word swaps",
+  "homeFlashcards": "Flashcards",
+  "homePhrasesTitle": "Phrases that aren’t what they sound like",
+  "homePracticeTitle": "Your words are ready",
+  "homePracticeBody": "Flip through what you’ve saved and mark the tricky ones.",
+  "homePracticeCta": "Practice {count, plural, =1{1 word} other{{count} words}}",
+  "@homePracticeCta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeFaqTitle": "Questions",
+  "homeFaq1Q": "Why isn’t the translation literal?",
+  "homeFaq1A": "Smart Translator asks AI for the meaning behind a phrase, so “fat cat” comes back as a rich, powerful person instead of a word-for-word swap.",
+  "homeFaq2Q": "Does it work offline?",
+  "homeFaq2A": "Saved words, folders and practice work offline. Translating, pronouncing and syncing need a connection.",
+  "homeFaq3Q": "Why does the server say “Waking up”?",
+  "homeFaq3A": "The server sleeps when it hasn’t been used for a while. The first request can take about a minute. Tap the status pill to wake it.",
+  "homeFaq4Q": "What does “Synced” mean?",
+  "homeFaq4A": "Synced words are also saved to your account in the cloud. Words marked “Tap to sync” are only on this device.",
+  "homeFaq5Q": "Is my data private?",
+  "homeFaq5A": "Your words stay on this device until you sync them. Sign-in tokens are kept in secure storage, and logging out clears local data.",
+  "activeDays": "Active days",
+  "activeDaysCount": "{current}/{total} active days",
+  "@activeDaysCount": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "syncedTermExistsTitle": "Term already exists",
+  "syncedTermExistsMessage": "This term already exists. Do you want to replace it?",
+  "keepLocalOnly": "No",
+  "updateSyncedTerm": "Yes",
+  "syncedTermUpdated": "The synced term was updated."
 
 }

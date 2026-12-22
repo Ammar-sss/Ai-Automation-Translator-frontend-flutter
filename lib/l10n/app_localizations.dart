@@ -1691,6 +1691,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted the cloud copy, but could not update the local sync status: {error}'**
   String cloudDeletedLocalStatusUpdateFailed(String error);
+
+  /// No description provided for @homeTodayWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s word'**
+  String get homeTodayWord;
+
+  /// No description provided for @homeHeroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate what people mean, not what they say.'**
+  String get homeHeroSubtitle;
+
+  /// No description provided for @homeTryIdiom.
+  ///
+  /// In en, this message translates to:
+  /// **'Try “{phrase}”'**
+  String homeTryIdiom(String phrase);
+
+  /// No description provided for @homeWordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Words saved'**
+  String get homeWordsLabel;
+
+  /// No description provided for @homeTranslateTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meanings, not word swaps'**
+  String get homeTranslateTileSubtitle;
+
+  /// No description provided for @homeFlashcards.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards'**
+  String get homeFlashcards;
+
+  /// No description provided for @homePhrasesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrases that aren’t what they sound like'**
+  String get homePhrasesTitle;
+
+  /// No description provided for @homePracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your words are ready'**
+  String get homePracticeTitle;
+
+  /// No description provided for @homePracticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip through what you’ve saved and mark the tricky ones.'**
+  String get homePracticeBody;
+
+  /// No description provided for @homePracticeCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice {count, plural, =1{1 word} other{{count} words}}'**
+  String homePracticeCta(int count);
+
+  /// No description provided for @homeFaqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions'**
+  String get homeFaqTitle;
+
+  /// No description provided for @homeFaq1Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Why isn’t the translation literal?'**
+  String get homeFaq1Q;
+
+  /// No description provided for @homeFaq1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Translator asks AI for the meaning behind a phrase, so “fat cat” comes back as a rich, powerful person instead of a word-for-word swap.'**
+  String get homeFaq1A;
+
+  /// No description provided for @homeFaq2Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Does it work offline?'**
+  String get homeFaq2Q;
+
+  /// No description provided for @homeFaq2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved words, folders and practice work offline. Translating, pronouncing and syncing need a connection.'**
+  String get homeFaq2A;
+
+  /// No description provided for @homeFaq3Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Why does the server say “Waking up”?'**
+  String get homeFaq3Q;
+
+  /// No description provided for @homeFaq3A.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sleeps when it hasn’t been used for a while. The first request can take about a minute. Tap the status pill to wake it.'**
+  String get homeFaq3A;
+
+  /// No description provided for @homeFaq4Q.
+  ///
+  /// In en, this message translates to:
+  /// **'What does “Synced” mean?'**
+  String get homeFaq4Q;
+
+  /// No description provided for @homeFaq4A.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced words are also saved to your account in the cloud. Words marked “Tap to sync” are only on this device.'**
+  String get homeFaq4A;
+
+  /// No description provided for @homeFaq5Q.
+  ///
+  /// In en, this message translates to:
+  /// **'Is my data private?'**
+  String get homeFaq5Q;
+
+  /// No description provided for @homeFaq5A.
+  ///
+  /// In en, this message translates to:
+  /// **'Your words stay on this device until you sync them. Sign-in tokens are kept in secure storage, and logging out clears local data.'**
+  String get homeFaq5A;
+
+  /// No description provided for @activeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days'**
+  String get activeDays;
+
+  /// No description provided for @activeDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{current}/{total} active days'**
+  String activeDaysCount(int current, int total);
+
+  /// No description provided for @syncedTermExistsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Term already exists'**
+  String get syncedTermExistsTitle;
+
+  /// No description provided for @syncedTermExistsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This term already exists. Do you want to replace it?'**
+  String get syncedTermExistsMessage;
+
+  /// No description provided for @keepLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get keepLocalOnly;
+
+  /// No description provided for @updateSyncedTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get updateSyncedTerm;
+
+  /// No description provided for @syncedTermUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The synced term was updated.'**
+  String get syncedTermUpdated;
 }
 
 class _AppLocalizationsDelegate

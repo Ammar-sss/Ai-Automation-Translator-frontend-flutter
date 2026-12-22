@@ -984,4 +984,106 @@ class AppLocalizationsAr extends AppLocalizations {
   String cloudDeletedLocalStatusUpdateFailed(String error) {
     return 'Deleted the cloud copy, but could not update the local sync status: $error';
   }
+
+  @override
+  String get homeTodayWord => 'كلمة اليوم';
+
+  @override
+  String get homeHeroSubtitle => 'ترجم ما يقصده الناس، لا ما يقولونه.';
+
+  @override
+  String homeTryIdiom(String phrase) {
+    return 'جرب “$phrase”';
+  }
+
+  @override
+  String get homeWordsLabel => 'الكلمات المحفوظة';
+
+  @override
+  String get homeTranslateTileSubtitle => 'المعاني وليست الترجمة الحرفية';
+
+  @override
+  String get homeFlashcards => 'البطاقات التعليمية';
+
+  @override
+  String get homePhrasesTitle => 'عبارات لا تعني ما تبدو عليه';
+
+  @override
+  String get homePracticeTitle => 'كلماتك جاهزة';
+
+  @override
+  String get homePracticeBody => 'تصفّح ما حفظته وحدد الكلمات الصعبة.';
+
+  @override
+  String homePracticeCta(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count كلمة',
+      one: 'كلمة واحدة',
+    );
+    return 'تدرب على $_temp0';
+  }
+
+  @override
+  String get homeFaqTitle => 'الأسئلة الشائعة';
+
+  @override
+  String get homeFaq1Q => 'لماذا ليست الترجمة حرفية؟';
+
+  @override
+  String get homeFaq1A =>
+      'يطلب المترجم الذكي من الذكاء الاصطناعي المعنى الكامن وراء العبارة، بحيث تتحول عبارات مثل \"fat cat\" إلى شخص غني وقوي بدلاً من ترجمة كلمة بكلمة.';
+
+  @override
+  String get homeFaq2Q => 'هل يعمل بدون إنترنت؟';
+
+  @override
+  String get homeFaq2A =>
+      'الكلمات المحفوظة والمجلدات والتدريب تعمل بدون إنترنت. الترجمة والنطق والمزامنة تحتاج إلى اتصال.';
+
+  @override
+  String get homeFaq3Q => 'لماذا يقول الخادم \"جارٍ التشغيل\"؟';
+
+  @override
+  String get homeFaq3A =>
+      'ينام الخادم عندما لا يتم استخدامه لفترة. قد يستغرق الطلب الأول حوالي دقيقة. اضغط على شريط الحالة لتشغيله.';
+
+  @override
+  String get homeFaq4Q => 'ماذا تعني كلمة \"متزامن\"؟';
+
+  @override
+  String get homeFaq4A =>
+      'الكلمات المتزامنة محفوظة أيضاً في حسابك السحابي. الكلمات التي تحمل علامة \"اضغط للمزامنة\" موجودة على هذا الجهاز فقط.';
+
+  @override
+  String get homeFaq5Q => 'هل بياناتي خاصة؟';
+
+  @override
+  String get homeFaq5A =>
+      'تبقى كلماتك على هذا الجهاز حتى تقوم بمزامنتها. يتم الاحتفاظ برموز تسجيل الدخول في التخزين الآمن، ويؤدي تسجيل الخروج إلى مسح البيانات المحلية.';
+
+  @override
+  String get activeDays => 'أيام النشاط';
+
+  @override
+  String activeDaysCount(int current, int total) {
+    return '$current/$total أيام النشاط';
+  }
+
+  @override
+  String get syncedTermExistsTitle => 'المصطلح موجود بالفعل';
+
+  @override
+  String get syncedTermExistsMessage =>
+      'هذا المصطلح موجود بالفعل. هل تريد استبداله؟';
+
+  @override
+  String get keepLocalOnly => 'لا';
+
+  @override
+  String get updateSyncedTerm => 'نعم';
+
+  @override
+  String get syncedTermUpdated => 'تم تحديث المصطلح المتزامن.';
 }

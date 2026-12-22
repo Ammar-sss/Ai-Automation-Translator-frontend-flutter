@@ -17,6 +17,106 @@ void main() {
   });
 
   group('Database Performance Query Tests', () {
+    test('adding a duplicate online term to a folder keeps the submitted local copy', () async {
+      final folderId = await db.createFolder('Local meanings');
+      await db.updateTerm(
+        models.Term(
+          id: 41,
+          termWord: 'anus',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          termDefinitions: {
+            const TermDefinition(id: 1, definition: 'Online meaning'),
+          },
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+      );
+
+      await db.saveTermToFolder(
+        term: models.Term(
+          id: 0,
+          termWord: 'anus',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          termDefinitions: {
+            const TermDefinition(id: 0, definition: 'My meaning'),
+          },
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+        folderId: folderId,
+      );
+
+      final folderTerms = await db.getTermsByFolderId(folderId);
+      expect(folderTerms, hasLength(1));
+      expect(folderTerms.single.id, 0);
+      expect(
+        folderTerms.single.termDefinitions.map(
+          (definition) => definition.definition,
+        ),
+        ['My meaning'],
+      );
+
+      final allTerms = await db.getAllTerms();
+      expect(allTerms, hasLength(2));
+      final syncedTerm = allTerms.singleWhere((term) => term.id == 41);
+      expect(syncedTerm.termDefinitions.single.definition, 'Online meaning');
+    });
+
+    test('sync replacement updates only the selected folder copy', () async {
+      final selectedFolderId = await db.createFolder('Selected');
+      final otherFolderId = await db.createFolder('Other');
+
+      models.Term localTerm(String definition) => models.Term(
+        id: 0,
+        termWord: 'anus',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        termDefinitions: {TermDefinition(id: 0, definition: definition)},
+        termExamples: {},
+        exampleDefinitions: {},
+      );
+
+      await db.saveTermToFolder(
+        term: localTerm('Selected local meaning'),
+        folderId: selectedFolderId,
+      );
+      await db.saveTermToFolder(
+        term: localTerm('Other local meaning'),
+        folderId: otherFolderId,
+      );
+
+      await db.updateTermInFolder(
+        models.Term(
+          id: 41,
+          termWord: 'anus',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          termDefinitions: {
+            const TermDefinition(id: 0, definition: 'Replacement meaning'),
+          },
+          termExamples: {},
+          exampleDefinitions: {},
+        ),
+        folderId: selectedFolderId,
+      );
+
+      final selectedTerm = (await db.getTermsByFolderId(selectedFolderId))
+          .single;
+      final otherTerm = (await db.getTermsByFolderId(otherFolderId)).single;
+      expect(selectedTerm.id, 41);
+      expect(
+        selectedTerm.termDefinitions.single.definition,
+        'Replacement meaning',
+      );
+      expect(otherTerm.id, 0);
+      expect(
+        otherTerm.termDefinitions.single.definition,
+        'Other local meaning',
+      );
+    });
+
     test('getAllFoldersWithTermCount executes single query with counts without N+1', () async {
       final f1 = await db.createFolder('Folder A');
       final f2 = await db.createFolder('Folder B');

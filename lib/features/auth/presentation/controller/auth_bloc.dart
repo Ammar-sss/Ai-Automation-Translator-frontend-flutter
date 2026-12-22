@@ -32,6 +32,33 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository authRepository;
   final SecureStorageService storageService;
 
+  Future<void> _clearCachedUserBeforeSwitch() async {
+    try {
+      await storageService.clearUser();
+    } catch (e, st) {
+      AppLogger.error('AuthBloc.clearUser on account switch', e, st);
+      try {
+        await storageService.clearToken();
+      } catch (cleanupError, cleanupStack) {
+        AppLogger.error(
+          'AuthBloc.clearToken after profile cleanup failure',
+          cleanupError,
+          cleanupStack,
+        );
+      }
+      try {
+        await storageService.clearLastUserId();
+      } catch (cleanupError, cleanupStack) {
+        AppLogger.error(
+          'AuthBloc.clearLastUserId after profile cleanup failure',
+          cleanupError,
+          cleanupStack,
+        );
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _authCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
@@ -56,15 +83,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (response.user != null) {
         final lastUserId = await storageService.getLastUserId();
         if (lastUserId != null && lastUserId != response.user!.id) {
-          try {
-            await authRepository.clearLocalData();
-          } catch (e, st) {
-            AppLogger.error(
-              'AuthBloc.clearLocalData on login user switch',
-              e,
-              st,
-            );
-          }
+          await _clearCachedUserBeforeSwitch();
         }
         await storageService.saveLastUserId(response.user!.id);
         await storageService.saveUserJson(jsonEncode(response.user!.toJson()));
@@ -201,15 +220,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (response.user != null) {
         final lastUserId = await storageService.getLastUserId();
         if (lastUserId != null && lastUserId != response.user!.id) {
-          try {
-            await authRepository.clearLocalData();
-          } catch (e, st) {
-            AppLogger.error(
-              'AuthBloc.clearLocalData on refresh user switch',
-              e,
-              st,
-            );
-          }
+          await _clearCachedUserBeforeSwitch();
         }
         await storageService.saveLastUserId(response.user!.id);
         await storageService.saveUserJson(jsonEncode(response.user!.toJson()));

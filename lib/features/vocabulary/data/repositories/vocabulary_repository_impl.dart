@@ -70,8 +70,12 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
           orElse: () => TranslationLanguage.arabic,
         ),
         termDefinitions: definitions,
-        exampleSentence: exampleSentence,
-        exampleDefinition: exampleDefinition,
+        exampleSentence: exampleSentence.trim().isEmpty
+            ? null
+            : exampleSentence.trim(),
+        exampleDefinition: exampleDefinition.trim().isEmpty
+            ? null
+            : exampleDefinition.trim(),
       );
       final res = await _vocabularyRemoteDatasource.confirmTermSave(request);
       return ApiResponse<TermEntity>(
@@ -83,6 +87,75 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
       throw ApiErrorHandler.handle(
         e,
         fallback: 'Failed to save the term. Please try again.',
+      );
+    }
+  }
+
+  @override
+  Future<TermEntity?> findSyncedTerm({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+  }) async {
+    try {
+      final response = await _vocabularyRemoteDatasource.findTermByKey(
+        termWord,
+        sourceLanguage,
+        targetLanguage,
+      );
+      return response.data != null ? _mapTermToEntity(response.data!) : null;
+    } catch (e) {
+      final appException = ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to find the synced term. Please try again.',
+      );
+      if (appException.statusCode == 404) return null;
+      throw appException;
+    }
+  }
+
+  @override
+  Future<ApiResponse<TermEntity>> updateSyncedTerm({
+    required int id,
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+    required Set<String> definitions,
+    required String exampleSentence,
+    required String exampleDefinition,
+  }) async {
+    try {
+      final request = SaveTermRequest(
+        termWord: termWord,
+        sourceLanguage: TranslationLanguage.values.firstWhere(
+          (language) => language.backendValue == sourceLanguage,
+          orElse: () => TranslationLanguage.english,
+        ),
+        targetLanguage: TranslationLanguage.values.firstWhere(
+          (language) => language.backendValue == targetLanguage,
+          orElse: () => TranslationLanguage.arabic,
+        ),
+        termDefinitions: definitions,
+        exampleSentence: exampleSentence.trim().isEmpty
+            ? null
+            : exampleSentence.trim(),
+        exampleDefinition: exampleDefinition.trim().isEmpty
+            ? null
+            : exampleDefinition.trim(),
+      );
+      final response = await _vocabularyRemoteDatasource.updateTermById(
+        id,
+        request,
+      );
+      return ApiResponse<TermEntity>(
+        statusCode: response.statusCode,
+        message: response.message,
+        data: response.data != null ? _mapTermToEntity(response.data!) : null,
+      );
+    } catch (e) {
+      throw ApiErrorHandler.handle(
+        e,
+        fallback: 'Failed to update the synced term. Please try again.',
       );
     }
   }
@@ -103,10 +176,11 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   Future<ApiResponse<List<TermEntity>>> getAllTerms() async {
     try {
       final res = await _vocabularyRemoteDatasource.getAllTerms();
+      final terms = res.data == null ? null : parseVocabularyTerms(res.data);
       return ApiResponse<List<TermEntity>>(
         statusCode: res.statusCode,
         message: res.message,
-        data: res.data?.map(_mapTermToEntity).toList(),
+        data: terms?.map(_mapTermToEntity).toList(),
       );
     } catch (e) {
       throw ApiErrorHandler.handle(
@@ -136,6 +210,17 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   @override
   Future<void> updateLocalTerm(TermEntity term) async {
     await _vocabularyLocalDataSource.updateTerm(_mapEntityToTerm(term));
+  }
+
+  @override
+  Future<void> updateLocalTermInFolder(
+    TermEntity term, {
+    required int folderId,
+  }) async {
+    await _vocabularyLocalDataSource.updateTermInFolder(
+      _mapEntityToTerm(term),
+      folderId: folderId,
+    );
   }
 
   @override

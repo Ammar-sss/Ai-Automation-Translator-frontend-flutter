@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
+import 'package:smart_translator_test/core/theme/app_colors.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/widgets/offline_banner.dart';
 import 'package:smart_translator_test/core/widgets/server_status_indicator.dart';
@@ -99,6 +102,25 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final shell = widget.navigationShell;
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+
+    final backgroundRampGradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: isDark
+          ? const [
+              AppColors.darkBgPrimary,
+              AppColors.darkBgDeepViolet,
+              AppColors.darkBgPrimary,
+            ]
+          : const [
+              AppColors.lightBgPrimary,
+              AppColors.lightBgLavender,
+              AppColors.lightBgPrimary,
+            ],
+      stops: const [0.0, 0.5, 1.0],
+    );
 
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, authState) {
@@ -110,71 +132,106 @@ class _MainShellState extends State<MainShell> {
           context.read<FolderCubit>().reset();
         }
       },
-      child: Scaffold(
-        drawerEdgeDragWidth: 32,
-        drawerScrimColor: Colors.black.withValues(alpha: 0.38),
-        appBar: AppBar(
-          centerTitle: false,
-          scrolledUnderElevation: 0,
-          title: Text(
-            _titleFor(shell.currentIndex, l10n),
-            style: TextStyle(
-              fontSize: context.sp(22, min: 20, max: 26),
-              fontWeight: FontWeight.w700,
+      child: Container(
+        decoration: BoxDecoration(gradient: backgroundRampGradient),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBody: true,
+          drawerEdgeDragWidth: 32,
+          drawerScrimColor: AppColors.overlayBlack.withValues(alpha: 0.38),
+          appBar: AppBar(
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
             ),
-          ),
-          actions: [
-            const ServerStatusIndicator(),
-            SizedBox(width: context.wp(3)),
-            Builder(
-              builder: (context) => Tooltip(
-                message: context.l10n.account,
-                child: InkResponse(
-                  radius: 24,
-                  onTap: () => Scaffold.of(context).openEndDrawer(),
-                  child: const _UserAvatar(radius: 18),
+            centerTitle: false,
+            elevation: 0,
+            scrolledUnderElevation: 2,
+            surfaceTintColor: scheme.primary,
+            backgroundColor: Colors.transparent,
+            titleSpacing: 20,
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.translate_rounded,
+                    size: 20,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    _titleFor(shell.currentIndex, l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: context.sp(22, min: 20, max: 26),
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              const ServerStatusIndicator(),
+              const SizedBox(width: 12),
+              Builder(
+                builder: (context) => Tooltip(
+                  message: context.l10n.account,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: InkResponse(
+                      radius: 24,
+                      onTap: () => Scaffold.of(context).openEndDrawer(),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: scheme.primary.withValues(alpha: 0.3),
+                            width: 2,
+                          ),
+                        ),
+                        child: const _UserAvatar(radius: 17),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 16),
-          ],
-        ),
-        endDrawer: RepaintBoundary(
-          child: _AccountDrawer(
-            onProfile: _openProfile,
-            onSettings: _openSettings,
-            onLogout: _confirmLogout,
-            onVocabularySynced: _onVocabularySynced,
+            ],
           ),
-        ),
-        body: RepaintBoundary(child: OfflineBanner(child: shell)),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (index) {
-            if (index == 0) {
-              context.read<VocabularyCubit>().getAllTerms();
-              context.read<FolderCubit>().loadFolders();
-            }
-            shell.goBranch(index, initialLocation: index == shell.currentIndex);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: l10n.home,
+          endDrawer: RepaintBoundary(
+            child: _AccountDrawer(
+              onProfile: _openProfile,
+              onSettings: _openSettings,
+              onLogout: _confirmLogout,
+              onVocabularySynced: _onVocabularySynced,
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.translate_outlined),
-              selectedIcon: const Icon(Icons.translate_rounded),
-              label: l10n.translate,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.book_outlined),
-              selectedIcon: const Icon(Icons.book_rounded),
-              label: l10n.vocabulary,
-            ),
-          ],
+          ),
+          body: RepaintBoundary(child: OfflineBanner(child: shell)),
+          bottomNavigationBar: _FloatingAnimatedNavBar(
+            selectedIndex: shell.currentIndex,
+            l10n: l10n,
+            onItemSelected: (index) {
+              if (index == 0) {
+                context.read<VocabularyCubit>().getAllTerms();
+                context.read<FolderCubit>().loadFolders();
+              }
+              shell.goBranch(
+                index,
+                initialLocation: index == shell.currentIndex,
+              );
+            },
+          ),
         ),
       ),
     );
@@ -239,6 +296,7 @@ class _AccountDrawer extends StatelessWidget {
 
     return Drawer(
       elevation: 0,
+      backgroundColor: scheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadiusDirectional.horizontal(
@@ -361,6 +419,244 @@ class _DrawerItem extends StatelessWidget {
           style: TextStyle(color: color, fontWeight: FontWeight.w500),
         ),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Floating Animated Nav Dock with Lottie Icons
+// ---------------------------------------------------------------------------
+
+class _FloatingAnimatedNavBar extends StatelessWidget {
+  const new({
+    required this.selectedIndex,
+    required this.onItemSelected,
+    required this.l10n,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onItemSelected;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+
+    final items = [
+      _NavItemData(
+        lottieAsset: 'assets/animations/Home.json',
+        label: l10n.home,
+      ),
+      _NavItemData(
+        lottieAsset: 'assets/animations/Translate.json',
+        label: l10n.translate,
+      ),
+      _NavItemData(
+        lottieAsset: 'assets/animations/books.json',
+        label: l10n.vocabulary,
+      ),
+    ];
+
+    return Container(
+      color: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            height: 60,
+            constraints: const BoxConstraints(maxWidth: 400),
+            // Near-opaque so content scrolling underneath (extendBody) never
+            // shows through the labels, but still tinted to the background.
+            decoration: BoxDecoration(
+              color: isDark
+                  ? AppColors.navSurfaceDark.withValues(alpha: 0.94)
+                  : AppColors.lightBgPrimary.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: isDark
+                    ? AppColors.navBorderDark
+                    : AppColors.homeBorderLight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark
+                      ? AppColors.navShadowDark.withValues(alpha: 0.5)
+                      : AppColors.navShadowLight.withValues(alpha: 0.14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(items.length, (index) {
+                  final isSelected = selectedIndex == index;
+                  final item = items[index];
+
+                  return _AnimatedNavItem(
+                    isSelected: isSelected,
+                    item: item,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      onItemSelected(index);
+                    },
+                  );
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItemData {
+  const new({required this.lottieAsset, required this.label});
+
+  final String lottieAsset;
+  final String label;
+}
+
+class _AnimatedNavItem extends StatefulWidget {
+  const new({
+    required this.isSelected,
+    required this.item,
+    required this.onTap,
+  });
+
+  final bool isSelected;
+  final _NavItemData item;
+  final VoidCallback onTap;
+
+  @override
+  State<_AnimatedNavItem> createState() => _AnimatedNavItemState();
+}
+
+class _AnimatedNavItemState extends State<_AnimatedNavItem>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    if (widget.isSelected) {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedNavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSelected && !oldWidget.isSelected) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: widget.isSelected,
+      label: widget.item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          _controller.forward(from: 0);
+          widget.onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.isSelected ? 18 : 12,
+            vertical: 10,
+          ),
+          // The selected tab is the same saturated violet as the
+          // word-of-the-day card, so the active destination is the one
+          // loud thing in the dock.
+          decoration: BoxDecoration(
+            gradient: widget.isSelected
+                ? const LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [AppColors.navAccentStart, AppColors.navAccentEnd],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: widget.isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.navAccentEnd.withValues(alpha: 0.45),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Lottie.asset(
+                  widget.item.lottieAsset,
+                  controller: _controller,
+                  delegates: LottieDelegates(
+                    values: [
+                      ValueDelegate.colorFilter(
+                        ['**'],
+                        value: ColorFilter.mode(
+                          widget.isSelected
+                              ? AppColors.homeHeroForeground
+                              : scheme.onSurfaceVariant,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    ],
+                  ),
+                  onLoaded: (composition) {
+                    _controller.duration = composition.duration;
+                    if (widget.isSelected) {
+                      _controller.value = 1;
+                    }
+                  },
+                ),
+              ),
+              if (widget.isSelected) ...[
+                const SizedBox(width: 8),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                  child: Text(widget.item.label),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

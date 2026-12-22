@@ -9,6 +9,7 @@ import 'package:smart_translator_test/core/util/rtl_helper.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../controller/translate_cubit.dart';
+import 'translate_style.dart';
 
 class ResultCard extends StatelessWidget {
   const new({
@@ -25,6 +26,11 @@ class ResultCard extends StatelessWidget {
   final VoidCallback onSave;
   final String targetLanguageCode;
   final ElevenLabsService? elevenLabsService;
+
+  static final ButtonStyle _onHero = IconButton.styleFrom(
+    backgroundColor: Colors.white.withValues(alpha: 0.18),
+    foregroundColor: Colors.white,
+  );
 
   ElevenLabsService _resolveTtsService(BuildContext context) {
     if (elevenLabsService != null) return elevenLabsService!;
@@ -89,14 +95,8 @@ class ResultCard extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.all(context.wp(5)),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
+        padding: const EdgeInsets.all(8),
+        decoration: panelDecoration(context, radius: 28),
         child: wrapRtl(
           langCode: targetLanguageCode,
           text: res.termWord,
@@ -104,155 +104,194 @@ class ResultCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Translated Word Header & Copy Action
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      res.termWord,
-                      style: text.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: scheme.onSurface,
-                        height: 1.15,
-                      ),
-                      textAlign: isRtl ? TextAlign.right : TextAlign.left,
-                    ),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [heroStart, heroEnd],
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton.filledTonal(
-                        onPressed: () => _pronounceResult(context),
-                        tooltip: l10n.pronounceTranslation,
-                        icon: const Icon(Icons.volume_up_rounded, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        onPressed: () => _copyResult(context),
-                        tooltip: l10n.copyTranslation,
-                        icon: const Icon(Icons.copy_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: context.hp(2)),
-
-              // Meanings / Definitions Section
-              Row(
-                children: [
-                  Icon(
-                    Icons.menu_book_rounded,
-                    size: 16,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n.meanings,
-                    style: text.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: context.hp(1)),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final def in res.termDefinitions)
-                    Chip(
-                      label: Text(
-                        def,
-                        style: TextStyle(
-                          color: scheme.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      backgroundColor: scheme.secondaryContainer,
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                ],
-              ),
-              if (res.exampleSentence.isNotEmpty) ...[
-                SizedBox(height: context.hp(3)),
-                Row(
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.format_quote_rounded,
-                      size: 16,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.exampleSentence,
-                      style: text.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
+                    Expanded(
+                      child: Text(
+                        res.termWord,
+                        style: text.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: isRtl ? 0 : -0.5,
+                          color: Colors.white,
+                          height: 1.15,
+                        ),
+                        textAlign: isRtl ? TextAlign.right : TextAlign.left,
                       ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton.filledTonal(
+                          onPressed: () => _pronounceResult(context),
+                          tooltip: l10n.pronounceTranslation,
+                          style: _onHero,
+                          icon: const Icon(Icons.volume_up_rounded, size: 20),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          onPressed: () => _copyResult(context),
+                          tooltip: l10n.copyTranslation,
+                          style: _onHero,
+                          icon: const Icon(Icons.copy_rounded, size: 20),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                SizedBox(height: context.hp(1)),
-                Text(
-                  res.exampleSentence,
-                  style: text.bodyLarge?.copyWith(
-                    color: scheme.onSurface,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  textAlign: isRtl ? TextAlign.right : TextAlign.left,
-                ),
-                if (res.exampleDefinition.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    res.exampleDefinition,
-                    style: text.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    textAlign: isRtl ? TextAlign.right : TextAlign.left,
-                  ),
-                ],
-              ],
-              SizedBox(height: context.hp(3)),
-              ValueListenableBuilder<bool>(
-                valueListenable: isSaving,
-                builder: (context, saving, _) {
-                  return SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: saving ? null : onSave,
-                      icon: saving
-                          ? SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: scheme.onPrimary,
-                              ),
-                            )
-                          : const Icon(Icons.bookmark_add_outlined, size: 20),
-                      label: Text(
-                        saving
-                            ? l10n.savingToVocabulary
-                            : l10n.saveToVocabulary,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+              ),
+              Padding(
+                padding: EdgeInsets.all(context.wp(3)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: context.hp(1)),
+
+                    // Meanings / Definitions Section
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.menu_book_rounded,
+                          size: 16,
+                          color: scheme.primary,
                         ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.meanings,
+                          style: text.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: context.hp(1)),
+                    LayoutBuilder(
+                      builder: (context, constraints) => Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final def in res.termDefinitions)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: constraints.maxWidth,
+                              ),
+                              child: Chip(
+                                label: Text(
+                                  def,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: scheme.onSecondaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                backgroundColor: scheme.secondaryContainer,
+                                side: BorderSide.none,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  );
-                },
+                    if (res.exampleSentence.isNotEmpty) ...[
+                      SizedBox(height: context.hp(3)),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.format_quote_rounded,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.exampleSentence,
+                            style: text.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: context.hp(1)),
+                      Text(
+                        res.exampleSentence,
+                        style: text.bodyLarge?.copyWith(
+                          color: scheme.onSurface,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        textAlign: isRtl ? TextAlign.right : TextAlign.left,
+                      ),
+                      if (res.exampleDefinition.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          res.exampleDefinition,
+                          style: text.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          textAlign: isRtl ? TextAlign.right : TextAlign.left,
+                        ),
+                      ],
+                    ],
+                    SizedBox(height: context.hp(3)),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: isSaving,
+                      builder: (context, saving, _) {
+                        return SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: saving ? null : onSave,
+                            icon: saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.bookmark_add_outlined,
+                                    size: 20,
+                                  ),
+                            label: Text(
+                              saving
+                                  ? l10n.savingToVocabulary
+                                  : l10n.saveToVocabulary,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: heroStart,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: heroStart.withValues(
+                                alpha: 0.55,
+                              ),
+                              disabledForegroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(27),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
