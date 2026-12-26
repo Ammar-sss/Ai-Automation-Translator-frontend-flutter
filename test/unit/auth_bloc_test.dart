@@ -2,39 +2,18 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
-import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
+import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
+
+import '../support/either_test_helpers.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository;
 
 class MockSecureStorageService extends Mock implements SecureStorageService;
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(
-      LoginRequest(email: 'test@example.com', password: 'password'),
-    );
-    registerFallbackValue(
-      RegisterRequest(
-        username: 'test',
-        email: 'test@example.com',
-        password: 'password',
-      ),
-    );
-    registerFallbackValue(
-      VerifyCodeRequest(email: 'test@example.com', code: '123456'),
-    );
-    registerFallbackValue(ResendCodeRequest(email: 'test@example.com'));
-    registerFallbackValue(RefreshTokenRequest(refreshToken: 'dummy'));
-  });
-
   late MockAuthRepository mockAuthRepository;
   late MockSecureStorageService mockStorageService;
   late AuthBloc authBloc;
@@ -48,8 +27,8 @@ void main() {
     );
   });
 
-  tearDown(() {
-    authBloc.close();
+  tearDown(() async {
+    await authBloc.close();
   });
 
   test('initial state should be AuthInitial', () {
@@ -81,26 +60,30 @@ void main() {
   });
 
   group('AuthLoginRequested', () {
-    final testUser = User(
+    const testUser = UserEntity(
       id: 1,
       username: 'tester',
       email: 'test@example.com',
       enabled: true,
     );
-    final loginResponse = LoginResponse(
+    const session = AuthSessionEntity(
       token: 'access_123',
       refreshToken: 'refresh_123',
       expiresIn: 3600,
       refreshExpiresIn: 86400,
       user: testUser,
-      roles: const ['ROLE_USER'],
+      roles: ['ROLE_USER'],
     );
 
     blocTest<AuthBloc, AuthState>(
       'emits [AuthLoading, AuthAuthenticated] on successful login',
       build: () {
-        when(() => mockAuthRepository.login(any()))
-            .thenAnswer((_) async => loginResponse);
+        when(
+          () => mockAuthRepository.login(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => right(session));
         when(() => mockStorageService.getLastUserId())
             .thenAnswer((_) async => 1);
         when(() => mockStorageService.saveLastUserId(any()))
@@ -125,8 +108,12 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'emits [AuthLoading, AuthFailure] on login error',
       build: () {
-        when(() => mockAuthRepository.login(any()))
-            .thenThrow(Exception('Invalid credentials'));
+        when(
+          () => mockAuthRepository.login(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => left('Invalid credentials'));
         return authBloc;
       },
       act: (bloc) => bloc.add(
@@ -147,7 +134,13 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'emits [AuthLoading, AuthCodeRequired] on successful registration',
       build: () {
-        when(() => mockAuthRepository.register(any())).thenAnswer((_) async {});
+        when(
+          () => mockAuthRepository.register(
+            username: any(named: 'username'),
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
         return authBloc;
       },
       act: (bloc) => bloc.add(
@@ -172,8 +165,13 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'emits [AuthLoading, AuthVerificationSuccess] on successful code verification',
       build: () {
-        when(() => mockAuthRepository.verifyCode(any()))
-            .thenAnswer((_) async {});
+        when(
+          () => mockAuthRepository.verifyCode(
+            email: any(named: 'email'),
+            code: any(named: 'code'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
         return authBloc;
       },
       act: (bloc) => bloc.add(
@@ -189,12 +187,16 @@ void main() {
       build: () {
         when(() => mockStorageService.getRefreshToken())
             .thenAnswer((_) async => 'refresh_token');
-        when(() => mockAuthRepository.logout(any())).thenAnswer((_) async {});
+        when(
+          () => mockAuthRepository.logout(
+            refreshToken: any(named: 'refreshToken'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
         when(() => mockStorageService.clearToken()).thenAnswer((_) async {});
         when(() => mockStorageService.clearLastUserId())
             .thenAnswer((_) async {});
         when(() => mockAuthRepository.clearLocalData())
-            .thenAnswer((_) async {});
+            .thenAnswer((_) async => rightUnit());
         return authBloc;
       },
       act: (bloc) => bloc.add(AuthLogoutRequested()),
@@ -206,27 +208,39 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'emits unauthenticated after the account deletion succeeds',
       build: () {
-        when(() => mockAuthRepository.deleteMyAccount())
-            .thenAnswer((_) async {});
+        when(
+          () => mockAuthRepository.deleteMyAccount(
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
         return authBloc;
       },
       seed: () => AuthAuthenticated(user: null),
-      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      act: (bloc) =>
+          bloc.add(AuthDeleteMyAccountRequested(password: 'Password1!')),
       expect: () => [isA<AuthUnAuthenticated>()],
       verify: (_) {
-        verify(() => mockAuthRepository.deleteMyAccount()).called(1);
+        verify(
+          () => mockAuthRepository.deleteMyAccount(
+            password: any(named: 'password'),
+          ),
+        ).called(1);
       },
     );
 
     blocTest<AuthBloc, AuthState>(
       'preserves authentication and emits an error if deletion fails',
       build: () {
-        when(() => mockAuthRepository.deleteMyAccount())
-            .thenThrow(Exception('Deletion failed'));
+        when(
+          () => mockAuthRepository.deleteMyAccount(
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => left('Deletion failed'));
         return authBloc;
       },
       seed: () => AuthAuthenticated(user: null),
-      act: (bloc) => bloc.add(AuthDeleteMyAccountRequested()),
+      act: (bloc) =>
+          bloc.add(AuthDeleteMyAccountRequested(password: 'Password1!')),
       expect: () => [
         isA<AuthAccountDeletionFailure>().having(
           (state) => state.message,
@@ -234,6 +248,52 @@ void main() {
           'Deletion failed',
         ),
       ],
+    );
+  });
+
+  group('Password Reset', () {
+    blocTest<AuthBloc, AuthState>(
+      'emits [AuthLoading, AuthPasswordResetCodeSent] when requestPasswordReset succeeds',
+      build: () {
+        when(
+          () => mockAuthRepository.requestPasswordReset(
+            email: any(named: 'email'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
+        return authBloc;
+      },
+      act: (bloc) =>
+          bloc.add(AuthPasswordResetRequested(email: 'test@example.com')),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthPasswordResetCodeSent>().having(
+          (s) => s.email,
+          'email',
+          'test@example.com',
+        ),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'emits [AuthLoading, AuthPasswordResetSuccess] when resetPassword succeeds',
+      build: () {
+        when(
+          () => mockAuthRepository.resetPassword(
+            email: any(named: 'email'),
+            code: any(named: 'code'),
+            newPassword: any(named: 'newPassword'),
+          ),
+        ).thenAnswer((_) async => rightUnit());
+        return authBloc;
+      },
+      act: (bloc) => bloc.add(
+        AuthPasswordResetConfirmed(
+          email: 'test@example.com',
+          code: '123456',
+          newPassword: 'Password1!',
+        ),
+      ),
+      expect: () => [isA<AuthLoading>(), isA<AuthPasswordResetSuccess>()],
     );
   });
 

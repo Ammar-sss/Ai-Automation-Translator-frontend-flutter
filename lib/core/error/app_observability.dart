@@ -118,10 +118,12 @@ class AppLogger {
       debugPrint('[WARN] $safeMessage$safeError');
     }
     if (Sentry.isEnabled) {
-      Sentry.addBreadcrumb(
-        Breadcrumb(
-          message: '$safeMessage$safeError',
-          level: SentryLevel.warning,
+      unawaited(
+        Sentry.addBreadcrumb(
+          Breadcrumb(
+            message: '$safeMessage$safeError',
+            level: SentryLevel.warning,
+          ),
         ),
       );
     }
@@ -198,9 +200,12 @@ class ErrorReporter {
     await Sentry.captureException(
       error,
       stackTrace: stackTrace,
-      withScope: (scope) {
+      withScope: (scope) async {
         if (context != null && context.isNotEmpty) {
-          scope.setTag('error_context', PiiRedactor.sanitizeText(context));
+          await scope.setTag(
+            'error_context',
+            PiiRedactor.sanitizeText(context),
+          );
         }
       },
     );

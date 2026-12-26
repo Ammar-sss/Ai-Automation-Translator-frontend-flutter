@@ -1,17 +1,17 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
+
+import '../support/either_test_helpers.dart';
 
 class MockUserRepository extends Mock implements UserRepository;
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(UpdateUserProfile(username: 'new_name'));
+    registerFallbackValue('new_name');
   });
 
   late MockUserRepository mockRepo;
@@ -22,8 +22,8 @@ void main() {
     cubit = UserCubit(userRepository: mockRepo);
   });
 
-  tearDown(() {
-    cubit.close();
+  tearDown(() async {
+    await cubit.close();
   });
 
   test('initial state is UserInitial', () {
@@ -43,19 +43,13 @@ void main() {
       build: () {
         when(
           () => mockRepo.getProfile(forceRefresh: any(named: 'forceRefresh')),
-        ).thenAnswer(
-          (_) async => ApiResponse<UserEntity>(
-            data: userEntity,
-            message: 'Success',
-            statusCode: 200,
-          ),
-        );
+        ).thenAnswer((_) async => right(userEntity));
         return cubit;
       },
       act: (c) => c.getProfile(),
       expect: () => [
         isA<UserLoading>(),
-        isA<UserLoaded>().having((s) => s.user.username, 'username', 'john'),
+        isA<UserLoaded>().having((s) => s.user, 'user', same(userEntity)),
       ],
     );
 
@@ -64,7 +58,7 @@ void main() {
       build: () {
         when(
           () => mockRepo.getProfile(forceRefresh: any(named: 'forceRefresh')),
-        ).thenThrow(Exception('User not found'));
+        ).thenAnswer((_) async => left('User not found'));
         return cubit;
       },
       act: (c) => c.getProfile(),
@@ -86,33 +80,23 @@ void main() {
       email: 'john@example.com',
       enabled: true,
     );
-    final updateReq = UpdateUserProfile(username: 'john_new');
 
     test('returns null and emits UserLoaded on success', () async {
-      when(
-        () => mockRepo.updateProfile(
-          username: any(named: 'username'),
-          email: any(named: 'email'),
-        ),
-      ).thenAnswer(
-        (_) async => ApiResponse<UserEntity>(
-          data: updatedUserEntity,
-          message: 'Success',
-          statusCode: 200,
-        ),
-      );
+      when(() => mockRepo.updateProfile(username: 'john_new'))
+          .thenAnswer((_) async => right(updatedUserEntity));
 
-      final result = await cubit.updateProfile(updateReq);
+      final result = await cubit.updateProfile('john_new');
 
       expect(result, isNull);
       expect(
         cubit.state,
         isA<UserLoaded>().having(
-          (s) => s.user.username,
-          'username',
-          'john_new',
+          (s) => s.user,
+          'user',
+          same(updatedUserEntity),
         ),
       );
+      verify(() => mockRepo.updateProfile(username: 'john_new')).called(1);
     });
   });
 

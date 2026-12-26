@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/theme/app_colors.dart';
 
@@ -56,26 +57,34 @@ class AppBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: _isDark(context)
-              ? const [
-                  AppColors.darkBgPrimary,
-                  AppColors.darkBgDeepViolet,
-                  AppColors.darkBgPrimary,
-                ]
-              : const [
-                  AppColors.lightBgPrimary,
-                  AppColors.lightBgLavender,
-                  AppColors.lightBgPrimary,
-                ],
-          stops: const [0.0, 0.5, 1.0],
-        ),
+    final isDark = _isDark(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
       ),
-      child: child,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    AppColors.darkBgPrimary,
+                    AppColors.darkBgDeepViolet,
+                    AppColors.darkBgPrimary,
+                  ]
+                : const [
+                    AppColors.lightBgPrimary,
+                    AppColors.lightBgLavender,
+                    AppColors.lightBgPrimary,
+                  ],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+        ),
+        child: child,
+      ),
     );
   }
 }

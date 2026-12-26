@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {
@@ -62,6 +63,7 @@ void main() {
     late SecureStorageService service;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       fakeStorage = FakeSecureStorage();
       service = SecureStorageService(storage: fakeStorage);
     });
@@ -104,6 +106,54 @@ void main() {
 
       expect(await service.hasAccessToken(), isFalse);
       expect(await service.getAccessToken(), isNull);
+    });
+
+    test(
+      'theme preferences use shared preferences instead of secure storage',
+      () async {
+        await service.saveThemeMode('dark');
+
+        final preferences = await SharedPreferences.getInstance();
+        expect(preferences.getString('theme_mode'), 'dark');
+        expect(fakeStorage.values, isNot(contains('theme_mode')));
+      },
+    );
+
+    test('migrates locale, onboarding, and practiced dates', () async {
+      fakeStorage.values['app_locale'] = 'ar';
+      fakeStorage.values['has_seen_onboarding'] = 'true';
+      fakeStorage.values['practiced_dates_set'] = '2026-12-26';
+
+      expect(await service.getLocale(), 'ar');
+      expect(await service.hasSeenOnboarding(), isTrue);
+      expect(await service.getPracticedDatesRaw(), '2026-12-26');
+
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString('app_locale'), 'ar');
+      expect(preferences.getBool('has_seen_onboarding'), isTrue);
+      expect(preferences.getString('practiced_dates_set'), '2026-12-26');
+      expect(fakeStorage.values, isNot(contains('app_locale')));
+      expect(fakeStorage.values, isNot(contains('has_seen_onboarding')));
+      expect(fakeStorage.values, isNot(contains('practiced_dates_set')));
+    });
+
+    test(
+      'clearToken removes practiced dates from shared preferences',
+      () async {
+        await service.savePracticedDatesRaw('2026-12-26');
+        fakeStorage.values['practiced_dates_set'] = 'legacy-date';
+
+        await service.clearToken();
+
+        expect(await service.getPracticedDatesRaw(), isNull);
+        expect(fakeStorage.values, isNot(contains('practiced_dates_set')));
+      },
+    );
+
+    test('saveIsAdmin keeps the admin flag in secure storage', () async {
+      await service.saveIsAdmin(true);
+
+      expect(fakeStorage.values['is_admin'], 'true');
     });
   });
 }

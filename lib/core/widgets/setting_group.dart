@@ -14,7 +14,7 @@ class SettingsGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 8, bottom: 8),
+          padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
           child: Text(
             title,
             style: Theme.of(context).textTheme.labelLarge

@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ class MyApp extends StatelessWidget {
   static final ThemeData _darkTheme = _buildTheme(Brightness.dark);
 
   static ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
     final scheme = brightness == Brightness.light
         ? AppColors.lightColorScheme
         : AppColors.darkColorScheme;
@@ -64,6 +66,11 @@ class MyApp extends StatelessWidget {
       ),
 
       appBarTheme: AppBarTheme(
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        ),
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 2,

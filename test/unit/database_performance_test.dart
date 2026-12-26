@@ -1,15 +1,21 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/folder_dao.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_dao.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
     as models;
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 
 void main() {
   late AppDatabase db;
+  late FolderDao folderDao;
+  late VocabularyDao vocabularyDao;
 
   setUp(() {
     db = AppDatabase(executor: NativeDatabase.memory());
+    folderDao = FolderDao(db);
+    vocabularyDao = VocabularyDao(db);
   });
 
   tearDown(() async {
@@ -18,8 +24,8 @@ void main() {
 
   group('Database Performance Query Tests', () {
     test('adding a duplicate online term to a folder keeps the submitted local copy', () async {
-      final folderId = await db.createFolder('Local meanings');
-      await db.updateTerm(
+      final folderId = await folderDao.createFolder('Local meanings');
+      await vocabularyDao.updateTerm(
         models.Term(
           id: 41,
           termWord: 'anus',
@@ -33,7 +39,7 @@ void main() {
         ),
       );
 
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 0,
           termWord: 'anus',
@@ -48,7 +54,7 @@ void main() {
         folderId: folderId,
       );
 
-      final folderTerms = await db.getTermsByFolderId(folderId);
+      final folderTerms = await vocabularyDao.getTermsByFolderId(folderId);
       expect(folderTerms, hasLength(1));
       expect(folderTerms.single.id, 0);
       expect(
@@ -58,15 +64,15 @@ void main() {
         ['My meaning'],
       );
 
-      final allTerms = await db.getAllTerms();
+      final allTerms = await vocabularyDao.getAllTerms();
       expect(allTerms, hasLength(2));
       final syncedTerm = allTerms.singleWhere((term) => term.id == 41);
       expect(syncedTerm.termDefinitions.single.definition, 'Online meaning');
     });
 
     test('sync replacement updates only the selected folder copy', () async {
-      final selectedFolderId = await db.createFolder('Selected');
-      final otherFolderId = await db.createFolder('Other');
+      final selectedFolderId = await folderDao.createFolder('Selected');
+      final otherFolderId = await folderDao.createFolder('Other');
 
       models.Term localTerm(String definition) => models.Term(
         id: 0,
@@ -78,16 +84,16 @@ void main() {
         exampleDefinitions: {},
       );
 
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: localTerm('Selected local meaning'),
         folderId: selectedFolderId,
       );
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: localTerm('Other local meaning'),
         folderId: otherFolderId,
       );
 
-      await db.updateTermInFolder(
+      await vocabularyDao.updateTermInFolder(
         models.Term(
           id: 41,
           termWord: 'anus',
@@ -102,9 +108,11 @@ void main() {
         folderId: selectedFolderId,
       );
 
-      final selectedTerm = (await db.getTermsByFolderId(selectedFolderId))
+      final selectedTerm = (await vocabularyDao.getTermsByFolderId(
+        selectedFolderId,
+      )).single;
+      final otherTerm = (await vocabularyDao.getTermsByFolderId(otherFolderId))
           .single;
-      final otherTerm = (await db.getTermsByFolderId(otherFolderId)).single;
       expect(selectedTerm.id, 41);
       expect(
         selectedTerm.termDefinitions.single.definition,
@@ -118,12 +126,12 @@ void main() {
     });
 
     test('getAllFoldersWithTermCount executes single query with counts without N+1', () async {
-      final f1 = await db.createFolder('Folder A');
-      final f2 = await db.createFolder('Folder B');
-      await db.createFolder('Folder Empty');
+      final f1 = await folderDao.createFolder('Folder A');
+      final f2 = await folderDao.createFolder('Folder B');
+      await folderDao.createFolder('Folder Empty');
 
       // Add terms to Folder A
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'apple',
@@ -133,7 +141,7 @@ void main() {
         ),
         folderId: f1,
       );
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 2,
           termWord: 'banana',
@@ -147,7 +155,7 @@ void main() {
       );
 
       // Add 1 term to Folder B
-      await db.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 3,
           termWord: 'cat',
@@ -161,7 +169,7 @@ void main() {
       );
 
       // Query single aggregated SQL query
-      final results = await db.getAllFoldersWithTermCount();
+      final results = await folderDao.getAllFoldersWithTermCount();
 
       expect(results.length, 3);
 
@@ -177,10 +185,10 @@ void main() {
     });
 
     test('getRecentTerms limits query results directly in SQLite', () async {
-      final folderId = await db.createFolder('Test');
+      final folderId = await folderDao.createFolder('Test');
 
       for (var i = 1; i <= 10; i++) {
-        await db.saveTermToFolder(
+        await vocabularyDao.saveTermToFolder(
           term: models.Term(
             id: i,
             termWord: 'word_$i',
@@ -192,7 +200,7 @@ void main() {
         );
       }
 
-      final recent = await db.getRecentTerms();
+      final recent = await vocabularyDao.getRecentTerms();
       expect(recent.length, 5);
       // Most recent should be word_10 down to word_6
       expect(recent.first.termWord, 'word_10');
@@ -200,11 +208,11 @@ void main() {
     });
 
     test('getTermsCount returns scalar count without decoding JSON', () async {
-      final folderId = await db.createFolder('Test');
-      expect(await db.getTermsCount(), 0);
+      final folderId = await folderDao.createFolder('Test');
+      expect(await vocabularyDao.getTermsCount(), 0);
 
       for (var i = 1; i <= 7; i++) {
-        await db.saveTermToFolder(
+        await vocabularyDao.saveTermToFolder(
           term: models.Term(
             id: i,
             termWord: 'word_$i',
@@ -216,16 +224,16 @@ void main() {
         );
       }
 
-      expect(await db.getTermsCount(), 7);
+      expect(await vocabularyDao.getTermsCount(), 7);
     });
 
     test(
       'getWordOfTheDay returns a stable single word without full list loading',
       () async {
-        final folderId = await db.createFolder('Test');
-        expect(await db.getWordOfTheDay(), isNull);
+        final folderId = await folderDao.createFolder('Test');
+        expect(await vocabularyDao.getWordOfTheDay(), isNull);
 
-        await db.saveTermToFolder(
+        await vocabularyDao.saveTermToFolder(
           term: models.Term(
             id: 1,
             termWord: 'serendipity',
@@ -238,15 +246,15 @@ void main() {
           folderId: folderId,
         );
 
-        final word = await db.getWordOfTheDay();
+        final word = await vocabularyDao.getWordOfTheDay();
         expect(word, isNotNull);
         expect(word!.termWord, 'serendipity');
       },
     );
 
     test('saveTermToFolder treats NULL and empty language pairs consistently without duplicates', () async {
-      final folder1 = await db.createFolder('Folder 1');
-      final folder2 = await db.createFolder('Folder 2');
+      final folder1 = await folderDao.createFolder('Folder 1');
+      final folder2 = await folderDao.createFolder('Folder 2');
 
       final localTerm = models.Term(
         id: 0,
@@ -261,18 +269,18 @@ void main() {
         exampleDefinitions: {},
       );
 
-      await db.saveTermToFolder(term: localTerm, folderId: folder1);
-      expect(await db.getTermsCount(), 1);
+      await vocabularyDao.saveTermToFolder(term: localTerm, folderId: folder1);
+      expect(await vocabularyDao.getTermsCount(), 1);
 
       // Saving again into the same folder should detect the existing NULL-lang term
       await expectLater(
-        db.saveTermToFolder(term: localTerm, folderId: folder1),
+        vocabularyDao.saveTermToFolder(term: localTerm, folderId: folder1),
         throwsException,
       );
 
       // Saving into a second folder should reuse the single term row
-      await db.saveTermToFolder(term: localTerm, folderId: folder2);
-      expect(await db.getTermsCount(), 1);
+      await vocabularyDao.saveTermToFolder(term: localTerm, folderId: folder2);
+      expect(await vocabularyDao.getTermsCount(), 1);
     });
   });
 }

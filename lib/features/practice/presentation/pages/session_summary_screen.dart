@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../models/practice_models.dart';
 import '../theme/practice_theme.dart';
@@ -18,16 +19,18 @@ class SessionSummaryScreen extends StatelessWidget {
   final VoidCallback? onReviewMistakes;
   final VoidCallback? onDone;
 
-  String get _headline {
+  String _headline(BuildContext context) {
+    final l10n = context.l10n;
     final a = result.accuracy;
-    if (a >= 0.8) return 'Exemplary Focus!';
-    if (a >= 0.5) return 'Solid Progress!';
-    return 'Keep Going!';
+    if (a >= 0.8) return l10n.practiceHeadlineHigh;
+    if (a >= 0.5) return l10n.practiceHeadlineMid;
+    return l10n.practiceHeadlineLow;
   }
 
   @override
   Widget build(BuildContext context) {
     final p = PracticePalette.of(context);
+    final l10n = context.l10n;
     final mistakes = result.missedCards.length;
 
     return Scaffold(
@@ -52,13 +55,16 @@ class SessionSummaryScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       Center(
                         child: Text(
-                          'SESSION ACCOMPLISHED',
+                          l10n.practiceSessionAccomplished,
                           style: PracticeText.labelAccent(p),
                         ),
                       ),
                       const SizedBox(height: 6),
                       Center(
-                        child: Text(_headline, style: PracticeText.title(p)),
+                        child: Text(
+                          _headline(context),
+                          style: PracticeText.title(p),
+                        ),
                       ),
                       const SizedBox(height: 22),
                       Center(child: _AccuracyRing(value: result.accuracy)),
@@ -75,7 +81,7 @@ class SessionSummaryScreen extends StatelessWidget {
                               icon: Icons.check_rounded,
                               color: p.green,
                               value: '${result.mastered}',
-                              label: 'Mastered',
+                              label: l10n.mastered,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -84,7 +90,7 @@ class SessionSummaryScreen extends StatelessWidget {
                               icon: Icons.refresh_rounded,
                               color: p.orange,
                               value: '${result.toReview}',
-                              label: 'To Review',
+                              label: l10n.practiceToReview,
                             ),
                           ),
                         ],
@@ -95,18 +101,18 @@ class SessionSummaryScreen extends StatelessWidget {
                         child: Row(
                           children: [
                             _Metric(
-                              label: 'REVIEWING',
-                              value: '${result.total} Terms',
+                              label: l10n.practiceReviewing,
+                              value: l10n.practiceTermsCount(result.total),
                             ),
                             const _Divider(),
                             _Metric(
-                              label: 'DURATION',
+                              label: l10n.practiceDuration,
                               value: result.durationLabel,
                             ),
                             const _Divider(),
                             _Metric(
-                              label: 'XP EARNED',
-                              value: '+${result.xp} XP',
+                              label: l10n.practiceXpEarned,
+                              value: l10n.practiceXpValue(result.xp),
                               color: p.green,
                             ),
                           ],
@@ -118,11 +124,11 @@ class SessionSummaryScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'TRICKY TERMS IN THIS SET',
+                              l10n.practiceTrickyTermsTitle,
                               style: PracticeText.label(p),
                             ),
                             Text(
-                              '${result.tricky.length} items',
+                              l10n.practiceItemsCount(result.tricky.length),
                               style: PracticeText.labelAccent(p)
                                   .copyWith(letterSpacing: 0.2),
                             ),
@@ -160,7 +166,7 @@ class SessionSummaryScreen extends StatelessWidget {
                     children: [
                       if (mistakes > 0 && onReviewMistakes != null) ...[
                         PracticeButton(
-                          label: 'Review Mistakes',
+                          label: l10n.practiceReviewMistakes,
                           icon: Icons.replay_rounded,
                           badge: mistakes,
                           onPressed: onReviewMistakes,
@@ -168,7 +174,7 @@ class SessionSummaryScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                       ],
                       PracticeButton(
-                        label: 'Done',
+                        label: l10n.done,
                         primary: false,
                         onPressed: onDone ?? () => Navigator.maybePop(context),
                       ),
@@ -281,7 +287,7 @@ class _AccuracyRing extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'ACCURACY',
+                    context.l10n.practiceAccuracy,
                     style: PracticeText.label(p)
                         .copyWith(fontSize: 10, letterSpacing: 1.6),
                   ),
@@ -415,10 +421,13 @@ class _StreakCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Streak Extended!', style: PracticeText.strong(p)),
+                Text(
+                  context.l10n.practiceStreakExtended,
+                  style: PracticeText.strong(p),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  '$days consecutive days learned',
+                  context.l10n.practiceStreakDays(days),
                   style: PracticeText.body(p).copyWith(fontSize: 12),
                 ),
               ],
@@ -541,8 +550,8 @@ class _TrickyRow extends StatelessWidget {
     final p = PracticePalette.of(context);
     final color = term.missed ? p.red : p.amber;
     final tag = term.missed
-        ? 'Missed'
-        : 'Slow (${term.slowSeconds!.toStringAsFixed(1)}s)';
+        ? context.l10n.practiceMissed
+        : context.l10n.practiceSlowTag(term.slowSeconds!.toStringAsFixed(1));
 
     return Padding(
       padding: const EdgeInsets.all(14),

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
@@ -42,7 +45,7 @@ class ResultCard extends StatelessWidget {
   }
 
   void _copyResult(BuildContext context) {
-    final res = state.aiResponse;
+    final res = state.translation;
     final buffer = StringBuffer();
     buffer.writeln(res.termWord);
     if (res.termDefinitions.isNotEmpty) {
@@ -58,12 +61,12 @@ class ResultCard extends StatelessWidget {
         );
       }
     }
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
+    unawaited(Clipboard.setData(ClipboardData(text: buffer.toString())));
     showAppSnackBar(context, context.l10n.translationCopied);
   }
 
   Future<void> _pronounceResult(BuildContext context) async {
-    final res = state.aiResponse;
+    final res = state.translation;
     final ttsService = _resolveTtsService(context);
     showAppSnackBar(context, context.l10n.synthesizingSpeech(res.termWord));
     try {
@@ -77,7 +80,7 @@ class ResultCard extends StatelessWidget {
       } else {
         showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (!context.mounted) return;
       showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));
     }
@@ -88,7 +91,7 @@ class ResultCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
-    final res = state.aiResponse;
+    final res = state.translation;
     final isRtl = isRtlText(targetLanguageCode, res.termWord);
 
     return SingleChildScrollView(

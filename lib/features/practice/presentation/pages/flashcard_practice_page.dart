@@ -16,6 +16,7 @@ class FlashcardPracticePage extends StatelessWidget {
     this.onBrowse,
     this.onAddWord,
     this.onSpeak,
+    this.onSessionCompleted,
   });
 
   final List<Flashcard> savedCards;
@@ -24,6 +25,7 @@ class FlashcardPracticePage extends StatelessWidget {
   final VoidCallback? onBrowse;
   final ValueChanged<String>? onAddWord;
   final ValueChanged<String>? onSpeak;
+  final Future<int> Function()? onSessionCompleted;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,10 @@ class FlashcardPracticePage extends StatelessWidget {
         onAddWord: onAddWord,
       );
     }
-    return FlashcardSessionScreen(cards: savedCards, onSpeak: onSpeak);
+    return FlashcardSessionScreen(
+      cards: savedCards,
+      onSpeak: onSpeak,
+      onSessionCompleted: onSessionCompleted,
+    );
   }
 }

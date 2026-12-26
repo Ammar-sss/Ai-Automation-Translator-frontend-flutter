@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/widgets/language_dropdown.dart';
 
 import '../../../../core/util/responsive.dart';
 import '../../../../core/util/translation_language.dart';
-import 'language_dropdown.dart';
 import 'translate_style.dart';
 
 class LanguageBar extends StatelessWidget {

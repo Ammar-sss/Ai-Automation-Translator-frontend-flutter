@@ -10,7 +10,7 @@ final class UserLoading extends UserState;
 final class UserLoaded extends UserState {
   new({required this.user});
 
-  final User user;
+  final UserEntity user;
 }
 
 final class UserFailure extends UserState {

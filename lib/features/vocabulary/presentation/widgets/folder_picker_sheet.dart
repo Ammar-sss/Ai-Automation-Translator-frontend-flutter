@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_input_dialog.dart';
@@ -20,14 +22,14 @@ class FolderPickerSheet extends StatefulWidget {
   final String? sourceLanguage;
   final String? targetLanguage;
 
-  /// Returns the selected [Folder], or null if dismissed.
-  static Future<Folder?> show(
+  /// Returns the selected [FolderEntity], or null if dismissed.
+  static Future<FolderEntity?> show(
     BuildContext context, {
     required String termWord,
     String? sourceLanguage,
     String? targetLanguage,
   }) {
-    return showModalBottomSheet<Folder>(
+    return showModalBottomSheet<FolderEntity>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -50,8 +52,8 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
   @override
   void initState() {
     super.initState();
-    context.read<FolderCubit>().loadFolders();
-    _checkExistingLinks();
+    unawaited(context.read<FolderCubit>().loadFolders());
+    unawaited(_checkExistingLinks());
   }
 
   Future<void> _checkExistingLinks() async {
@@ -62,7 +64,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
         targetLanguage: widget.targetLanguage,
       );
       if (mounted) setState(() => _containing = ids.toSet());
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.warning('FolderPickerSheet._checkExistingLinks failed', e, st);
     }
   }

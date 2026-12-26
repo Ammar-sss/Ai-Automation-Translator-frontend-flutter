@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
@@ -11,9 +12,10 @@ import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 
 class VerifyCodePage extends StatefulWidget {
-  const new({super.key, required this.email});
+  const new({super.key, required this.email, this.password = ''});
 
   final String email;
+  final String password;
 
   @override
   State<VerifyCodePage> createState() => _VerifyCodePageState();
@@ -51,6 +53,10 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     });
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_resendCountdown > 1) {
         setState(() {
           _resendCountdown--;
@@ -86,21 +92,20 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
   void _submitCode() {
     final code = _fullCode;
     if (code.length < _codeLength) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(context.l10n.pleaseEnterAllCodeDigits),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
+      showAppSnackBar(
+        context,
+        context.l10n.pleaseEnterAllCodeDigits,
+        isError: true,
       );
       return;
     }
 
     context.read<AuthBloc>().add(
-      AuthVerifyCodeRequested(email: widget.email, code: code),
+      AuthVerifyCodeRequested(
+        email: widget.email,
+        code: code,
+        password: widget.password,
+      ),
     );
   }
 
@@ -177,43 +182,20 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
           child: BlocConsumer<AuthBloc, AuthState>(
             listener: (context, state) {
               if (state is AuthFailure) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(context.localizeErrorMessage(state.message)),
-                    backgroundColor: scheme.error,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                showAppSnackBar(
+                  context,
+                  context.localizeErrorMessage(state.message),
+                  isError: true,
                 );
               } else if (state is AuthVerificationSuccess) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(l10n.accountVerifiedSignIn),
-                    backgroundColor: scheme.secondary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                );
+                showAppSnackBar(context, l10n.accountVerifiedSignIn);
                 if (GoRouter.maybeOf(context) != null) {
                   context.go(AppRoutes.login);
                 } else {
                   Navigator.of(context).maybePop();
                 }
               } else if (state is AuthCodeResent) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(l10n.verificationCodeResent),
-                    backgroundColor: scheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                );
+                showAppSnackBar(context, l10n.verificationCodeResent);
               }
             },
             builder: (context, state) {

@@ -1,75 +1,70 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 
 part 'user_state.dart';
 
+@injectable
 class UserCubit extends Cubit<UserState> {
   new({required this.userRepository}) : super(UserInitial());
 
   final UserRepository userRepository;
 
-  User _mapEntityToUser(UserEntity e) =>
-      User(id: e.id, username: e.username, email: e.email, enabled: e.enabled);
-
   Future<void> getProfile({bool forceRefresh = false}) async {
     emit(UserLoading());
-    try {
-      final response = await userRepository.getProfile(
-        forceRefresh: forceRefresh,
-      );
-      if (response.data != null) {
-        emit(UserLoaded(user: _mapEntityToUser(response.data!)));
-      } else {
-        emit(UserFailure(message: response.message));
-      }
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(UserFailure(message: error));
-    }
+    final result = await userRepository.getProfile(forceRefresh: forceRefresh);
+    if (isClosed) return;
+    result.match(
+      (failure) => emit(UserFailure(message: failure.message)),
+      (user) => emit(UserLoaded(user: user)),
+    );
   }
 
-  Future<String?> updateProfile(UpdateUserProfile updateUserProfile) async {
+  Future<String?> updateProfile(String username) async {
     final previousState = state;
-    try {
-      final response = await userRepository.updateProfile(
-        username: updateUserProfile.username,
-      );
-      if (response.data != null) {
-        emit(UserLoaded(user: _mapEntityToUser(response.data!)));
-        return null;
-      } else {
-        final message = response.message.isNotEmpty
-            ? response.message
-            : 'Failed to update profile.';
+    final result = await userRepository.updateProfile(username: username);
+    if (isClosed) return null;
+    return await result.match(
+      (failure) {
         if (previousState is! UserLoaded) {
-          emit(UserFailure(message: message));
+          emit(UserFailure(message: failure.message));
         }
-        return message;
-      }
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      if (previousState is! UserLoaded) {
-        emit(UserFailure(message: error));
-      }
-      return error;
-    }
+        return failure.message;
+      },
+      (user) {
+        emit(UserLoaded(user: user));
+        return null;
+      },
+    );
   }
 
-  Future<bool> deleteAccount() async {
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final result = await userRepository.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    return await result.match((failure) => failure.message, (_) => null);
+  }
+
+  Future<bool> deleteAccount({required String password}) async {
     emit(UserLoading());
-    try {
-      await userRepository.deleteAccount();
-      emit(UserInitial());
-      return true;
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(UserFailure(message: error));
-      return false;
-    }
+    final result = await userRepository.deleteAccount(password: password);
+    if (isClosed) return false;
+    return await result.match(
+      (failure) {
+        emit(UserFailure(message: failure.message));
+        return false;
+      },
+      (_) {
+        emit(UserInitial());
+        return true;
+      },
+    );
   }
 
   void reset() {

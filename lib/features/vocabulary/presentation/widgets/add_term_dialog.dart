@@ -2,11 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
-import 'package:smart_translator_test/features/translate/presentation/widgets/language_dropdown.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/core/widgets/language_dropdown.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 
 /// Bottom sheet for adding a term by hand. Laid out like the term detail
 /// sheet, so what you type looks the way it will once saved.
@@ -15,12 +12,12 @@ class AddTermDialog extends StatefulWidget {
 
   final String folderName;
 
-  /// Returns the new [Term], or null if dismissed.
-  static Future<Term?> show(
+  /// Returns the new [TermEntity], or null if dismissed.
+  static Future<TermEntity?> show(
     BuildContext context, {
     required String folderName,
   }) {
-    return showModalBottomSheet<Term>(
+    return showModalBottomSheet<TermEntity>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -77,7 +74,6 @@ class AddTermDialogState extends State<AddTermDialog> {
     final defs = _definitionControllers
         .map((c) => c.text.trim())
         .where((text) => text.isNotEmpty)
-        .map((text) => TermDefinition(id: 0, definition: text))
         .toSet();
 
     final ex = _example.text.trim();
@@ -85,18 +81,14 @@ class AddTermDialogState extends State<AddTermDialog> {
 
     Navigator.pop(
       context,
-      Term(
+      TermEntity(
         id: 0,
         termWord: word,
         sourceLanguage: _sourceLanguage.backendValue,
         targetLanguage: _targetLanguage.backendValue,
-        termDefinitions: defs,
-        termExamples: ex.isNotEmpty
-            ? {Example(id: 0, exampleSentence: ex)}
-            : {},
-        exampleDefinitions: exDef.isNotEmpty
-            ? {ExampleDefinition(id: 0, exampleDefinition: exDef)}
-            : {},
+        definitions: defs,
+        examples: ex.isNotEmpty ? {ex} : {},
+        exampleDefinitions: exDef.isNotEmpty ? {exDef} : {},
       ),
     );
   }
@@ -121,9 +113,9 @@ class AddTermDialogState extends State<AddTermDialog> {
                 children: [
                   _buildHeader(context),
                   const SizedBox(height: 16),
-                  const _SectionHeader(
+                  _SectionHeader(
                     icon: Icons.language_rounded,
-                    title: 'Source Language (Term)',
+                    title: l10n.sourceLanguageTermLabel,
                   ),
                   const SizedBox(height: 8),
                   LanguageDropdown(
@@ -161,9 +153,9 @@ class AddTermDialogState extends State<AddTermDialog> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  const _SectionHeader(
+                  _SectionHeader(
                     icon: Icons.menu_book_rounded,
-                    title: 'Definitions', // or l10n.definitions
+                    title: l10n.definitions,
                   ),
                   const SizedBox(height: 8),
                   LanguageDropdown(
@@ -214,7 +206,7 @@ class AddTermDialogState extends State<AddTermDialog> {
                                 size: 20,
                                 color: scheme.error,
                               ),
-                              tooltip: 'Remove definition',
+                              tooltip: l10n.removeDefinition,
                               constraints: const BoxConstraints(),
                               padding: EdgeInsets.zero,
                             ),
@@ -227,7 +219,7 @@ class AddTermDialogState extends State<AddTermDialog> {
                   OutlinedButton.icon(
                     onPressed: _addDefinitionField,
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add definition'),
+                    label: Text(l10n.addDefinition),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(44),
                       shape: RoundedRectangleBorder(

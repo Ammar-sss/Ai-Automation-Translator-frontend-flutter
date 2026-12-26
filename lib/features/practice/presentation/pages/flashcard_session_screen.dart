@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
+import 'package:smart_translator_test/core/util/rtl_helper.dart';
 
 import '../models/practice_models.dart';
 import '../theme/practice_theme.dart';
@@ -10,14 +13,20 @@ import 'session_summary_screen.dart';
 
 /// Active flashcard session: flip card, Again / Got it, progress.
 class FlashcardSessionScreen extends StatefulWidget {
-  const new({super.key, required this.cards, this.onSpeak, this.onFinished})
-    : assert(cards.length > 0, 'Cards list cannot be empty');
+  const new({
+    super.key,
+    required this.cards,
+    this.onSpeak,
+    this.onFinished,
+    this.onSessionCompleted,
+  }) : assert(cards.length > 0, 'Cards list cannot be empty');
 
   final List<Flashcard> cards;
 
   /// Hook up text-to-speech here.
   final ValueChanged<String>? onSpeak;
   final ValueChanged<SessionResult>? onFinished;
+  final Future<int> Function()? onSessionCompleted;
 
   @override
   State<FlashcardSessionScreen> createState() => _FlashcardSessionScreenState();
@@ -39,6 +48,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
   int _index = 0;
   int _mastered = 0;
   bool _back = false;
+  bool _isFinishing = false;
 
   @override
   void dispose() {
@@ -47,7 +57,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
   }
 
   void _toggle() {
-    HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     setState(() => _back = !_back);
     if (_back) {
       _flip.forward();
@@ -57,7 +67,8 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
   }
 
   void _answer(bool gotIt) {
-    HapticFeedback.lightImpact();
+    if (_isFinishing) return;
+    unawaited(HapticFeedback.lightImpact());
     final card = widget.cards[_index];
     final seconds = _card.elapsedMilliseconds / 1000;
 
@@ -77,7 +88,8 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
     }
 
     if (_index + 1 >= widget.cards.length) {
-      _finish();
+      _isFinishing = true;
+      unawaited(_finish());
       return;
     }
     _flip.value = 0;
@@ -91,16 +103,17 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
   }
 
   void _confirmQuit() {
+    final l10n = context.l10n;
     showDialog<bool>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('End this session?'),
-          content: const Text('Your progress in this session won’t be saved.'),
+          title: Text(l10n.practiceEndSessionTitle),
+          content: Text(l10n.practiceEndSessionMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep practicing'),
+              child: Text(l10n.practiceKeepPracticing),
             ),
             FilledButton(
               onPressed: () {
@@ -112,7 +125,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error,
               ),
-              child: const Text('End session'),
+              child: Text(l10n.practiceEndSession),
             ),
           ],
         );
@@ -120,8 +133,13 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
     );
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     _session.stop();
+    final onSessionCompleted = widget.onSessionCompleted;
+    final streakDays = onSessionCompleted == null
+        ? 0
+        : await onSessionCompleted();
+    if (!mounted) return;
     final result = SessionResult(
       total: widget.cards.length,
       mastered: _mastered,
@@ -131,6 +149,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
         ..._slow,
       ],
       missedCards: List.of(_missed),
+      streakDays: streakDays,
     );
 
     if (widget.onFinished != null) {
@@ -149,6 +168,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
                     builder: (_) => FlashcardSessionScreen(
                       cards: result.missedCards,
                       onSpeak: widget.onSpeak,
+                      onSessionCompleted: widget.onSessionCompleted,
                     ),
                   ),
                 ),
@@ -160,6 +180,7 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
   @override
   Widget build(BuildContext context) {
     final p = PracticePalette.of(context);
+    final l10n = context.l10n;
     final cards = widget.cards;
     final card = cards[_index];
     final front = _FrontFace(card: card, onSpeak: widget.onSpeak);
@@ -180,13 +201,13 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
                         onPressed: _confirmQuit,
                         icon: const Icon(Icons.close_rounded, size: 22),
                         color: p.text,
-                        tooltip: 'End session',
+                        tooltip: l10n.practiceEndSession,
                       ),
                       const SizedBox(width: 4),
                       Icon(Icons.circle, size: 7, color: p.orange),
                       const SizedBox(width: 6),
                       Text(
-                        'VOCABULARY DRILL',
+                        l10n.practiceVocabularyDrill,
                         style: PracticeText.labelAccent(p),
                       ),
                       const Spacer(),
@@ -261,16 +282,16 @@ class _FlashcardSessionScreenState extends State<FlashcardSessionScreen>
                 children: [
                   AnswerButton(
                     icon: Icons.close_rounded,
-                    label: _back ? 'AGAIN' : 'Again',
-                    hint: _back ? null : '+1 min',
+                    label: _back ? l10n.practiceAgainUpper : l10n.practiceAgain,
+                    hint: _back ? null : l10n.practiceIntervalOneMin,
                     primary: false,
                     onTap: () => _answer(false),
                   ),
                   const SizedBox(width: 56),
                   AnswerButton(
                     icon: Icons.check_rounded,
-                    label: _back ? 'GOT IT' : 'Got it',
-                    hint: _back ? null : '3 days',
+                    label: _back ? l10n.practiceGotItUpper : l10n.practiceGotIt,
+                    hint: _back ? null : l10n.practiceIntervalThreeDays,
                     primary: true,
                     onTap: () => _answer(true),
                   ),
@@ -408,10 +429,10 @@ class _FrontFace extends StatelessWidget {
                   children: [
                     _ExampleBox(card: card),
                     const SizedBox(height: 16),
-                    const Center(
+                    Center(
                       child: _HintPill(
                         icon: Icons.touch_app_rounded,
-                        text: 'Tap anywhere to flip definition',
+                        text: context.l10n.practiceTapToFlip,
                       ),
                     ),
                   ],
@@ -449,7 +470,7 @@ class _BackFace extends StatelessWidget {
               Row(
                 children: [
                   TagChip(
-                    label: 'REVEALED',
+                    label: context.l10n.practiceRevealed,
                     color: p.orange,
                     icon: Icons.circle,
                     iconSize: 6,
@@ -480,10 +501,10 @@ class _BackFace extends StatelessWidget {
             children: [
               _ExampleBox(card: card, showTranslation: true),
               const SizedBox(height: 16),
-              const Center(
+              Center(
                 child: _HintPill(
                   icon: Icons.sync_rounded,
-                  text: 'Tap card to flip back',
+                  text: context.l10n.practiceTapToFlipBack,
                 ),
               ),
             ],
@@ -551,8 +572,10 @@ class _TranslationRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Text(
           text,
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.right,
+          textDirection: isRtlText(null, text)
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          textAlign: isRtlText(null, text) ? TextAlign.right : TextAlign.left,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -603,7 +626,10 @@ class _ExampleBox extends StatelessWidget {
                 children: [
                   Icon(Icons.format_quote_rounded, size: 14, color: p.orange),
                   const SizedBox(width: 4),
-                  Text('EXAMPLE IN CONTEXT', style: PracticeText.label(p)),
+                  Text(
+                    context.l10n.practiceExampleInContext,
+                    style: PracticeText.label(p),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -622,8 +648,12 @@ class _ExampleBox extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 card.exampleTranslation,
-                textDirection: TextDirection.rtl,
-                textAlign: TextAlign.right,
+                textDirection: isRtlText(null, card.exampleTranslation)
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                textAlign: isRtlText(null, card.exampleTranslation)
+                    ? TextAlign.right
+                    : TextAlign.left,
                 style: TextStyle(fontSize: 13, height: 1.5, color: p.textDim),
               ),
             ],

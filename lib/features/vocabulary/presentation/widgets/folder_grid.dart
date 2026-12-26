@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 
 import 'folder_card.dart';
@@ -18,10 +18,10 @@ class FolderGrid extends StatelessWidget {
   });
 
   final List<FolderInfo> folders;
-  final ValueChanged<Folder> onTap;
-  final ValueChanged<Folder>? onPractice;
-  final ValueChanged<Folder> onRename;
-  final ValueChanged<Folder> onDelete;
+  final ValueChanged<FolderEntity> onTap;
+  final ValueChanged<FolderEntity>? onPractice;
+  final ValueChanged<FolderEntity> onRename;
+  final ValueChanged<FolderEntity> onDelete;
 
   @override
   Widget build(BuildContext context) {

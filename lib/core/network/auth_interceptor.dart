@@ -1,13 +1,17 @@
 import 'package:dio/dio.dart';
-import 'package:smart_translator_test/core/config/env.dart';
 import 'package:smart_translator_test/core/network/api_endpoint.dart';
-import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
-  new({required this.dio, required this.storage, this.onUnauthenticated});
+  new({
+    required this.retryDio,
+    required this.refreshDio,
+    required this.storage,
+    this.onUnauthenticated,
+  });
 
-  final Dio dio;
+  final Dio retryDio;
+  final Dio refreshDio;
   final SecureStorageService storage;
   final void Function()? onUnauthenticated;
 
@@ -18,7 +22,11 @@ class AuthInterceptor extends QueuedInterceptor {
   ) async {
     final isAuthEndpoint =
         options.path.contains(ApiEndpoint.login) ||
-        options.path.contains(ApiEndpoint.register);
+        options.path.contains(ApiEndpoint.register) ||
+        options.path.contains(ApiEndpoint.verifyCode) ||
+        options.path.contains(ApiEndpoint.resendCode) ||
+        options.path.contains(ApiEndpoint.forgotPassword) ||
+        options.path.contains(ApiEndpoint.resetPassword);
 
     if (!isAuthEndpoint) {
       final token = await storage.getAccessToken();
@@ -56,16 +64,6 @@ class AuthInterceptor extends QueuedInterceptor {
       }
 
       try {
-        final refreshDio = Dio(
-          BaseOptions(
-            baseUrl: Env.baseUrl,
-            connectTimeout: Env.connectTimeout,
-            receiveTimeout: Env.receiveTimeout,
-            headers: {'Content-Type': 'application/json'},
-          ),
-        );
-        DioClient.configureSslPinning(refreshDio);
-
         final response = await refreshDio.post<Map<String, dynamic>>(
           ApiEndpoint.refresh,
           data: {'refreshToken': refreshToken},
@@ -86,22 +84,6 @@ class AuthInterceptor extends QueuedInterceptor {
 
           final originalOptions = err.requestOptions;
           originalOptions.headers['Authorization'] = 'Bearer $newAccessToken';
-
-          // Use a separate Dio instance for retry to prevent deadlock/refresh loop with AuthInterceptor,
-          // while enforcing the same SSL pinning configuration.
-          final retryDio = Dio(
-            BaseOptions(
-              baseUrl: Env.baseUrl,
-              connectTimeout: Env.connectTimeout,
-              receiveTimeout: Env.receiveTimeout,
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'Authorization': 'Bearer $newAccessToken',
-              },
-            ),
-          );
-          DioClient.configureSslPinning(retryDio);
 
           final retryResponse = await retryDio.fetch<dynamic>(originalOptions);
           return handler.resolve(retryResponse);

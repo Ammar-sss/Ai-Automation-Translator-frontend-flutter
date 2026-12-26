@@ -2,21 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
-import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
-import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/emptyhint.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/input_field.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/language_bar.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/result_card.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/translate_style.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_picker_sheet.dart';
 
@@ -36,33 +31,6 @@ class _TranslatePageState extends State<TranslatePage> {
 
   /// Debounce guard: prevents duplicate submits within 500ms.
   Timer? _debounceTimer;
-
-  String _languageCode(TranslationLanguage lang) {
-    switch (lang) {
-      case TranslationLanguage.english:
-        return 'en';
-      case TranslationLanguage.arabic:
-        return 'ar';
-      case TranslationLanguage.french:
-        return 'fr';
-      case TranslationLanguage.germany:
-        return 'de';
-      case TranslationLanguage.italy:
-        return 'it';
-      case TranslationLanguage.spanish:
-        return 'es';
-      case TranslationLanguage.russian:
-        return 'ru';
-      case TranslationLanguage.kurdishSorani:
-        return 'ckb';
-      case TranslationLanguage.kurdishKurmanji:
-        return 'kmr';
-      case TranslationLanguage.kurdishBadini:
-        return 'ku';
-      case TranslationLanguage.dutch:
-        return 'nl';
-    }
-  }
 
   /// Only the save button listens to this, so saving never rebuilds the page.
   final ValueNotifier<bool> _isSaving = ValueNotifier(false);
@@ -94,8 +62,8 @@ class _TranslatePageState extends State<TranslatePage> {
     FocusScope.of(context).unfocus();
     _isSaving.value = false;
 
-    context.read<TranslateCubit>().translate(
-      TranslateRequest(
+    unawaited(
+      context.read<TranslateCubit>().translate(
         termWord: text,
         sourceLanguage: sourceLang.backendValue,
         targetLanguage: targetLang.backendValue,
@@ -110,12 +78,12 @@ class _TranslatePageState extends State<TranslatePage> {
     _inputFocusNode.unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final aiResponse = state.aiResponse;
+    final translation = state.translation;
 
     // 1. Ask user where to save the term (passing language pair to prevent false "already saved" checks)
     final selectedFolder = await FolderPickerSheet.show(
       context,
-      termWord: aiResponse.termWord,
+      termWord: translation.termWord,
       sourceLanguage: sourceLang.backendValue,
       targetLanguage: targetLang.backendValue,
     );
@@ -131,7 +99,11 @@ class _TranslatePageState extends State<TranslatePage> {
 
     try {
       // 2. Save strictly locally to SQLite (cloud sync is done manually via the sync badge)
-      final localTerm = _mapAiResponseToTerm(aiResponse);
+      final localTerm = context.read<TranslateCubit>().toTermEntity(
+        translation: translation,
+        sourceLanguage: sourceLang.backendValue,
+        targetLanguage: targetLang.backendValue,
+      );
 
       await folderCubit.saveTermToFolder(
         term: localTerm,
@@ -140,15 +112,15 @@ class _TranslatePageState extends State<TranslatePage> {
 
       if (mounted) {
         _isSaving.value = false;
-        _showSnack(
+        showAppSnackBar(
           context,
           context.l10n.savedLocallyToFolder(selectedFolder.name),
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (mounted) {
         _isSaving.value = false;
-        _showSnack(
+        showAppSnackBar(
           context,
           context.l10n.failedToSave(e.toString().replaceAll('Exception: ', '')),
           isError: true,
@@ -157,31 +129,13 @@ class _TranslatePageState extends State<TranslatePage> {
     }
   }
 
-  Term _mapAiResponseToTerm(AiResponse ai) {
-    return Term(
-      id: 0,
-      termWord: ai.termWord,
-      sourceLanguage: sourceLang.backendValue,
-      targetLanguage: targetLang.backendValue,
-      termDefinitions: ai.termDefinitions
-          .map((d) => TermDefinition(id: 0, definition: d))
-          .toSet(),
-      termExamples: ai.exampleSentence.isNotEmpty
-          ? {Example(id: 0, exampleSentence: ai.exampleSentence)}
-          : {},
-      exampleDefinitions: ai.exampleDefinition.isNotEmpty
-          ? {ExampleDefinition(id: 0, exampleDefinition: ai.exampleDefinition)}
-          : {},
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: BlocListener<TranslateCubit, TranslateState>(
         listener: (context, state) {
           if (state is TranslateFailure) {
-            _showSnack(
+            showAppSnackBar(
               context,
               context.localizeErrorMessage(state.message),
               isError: true,
@@ -260,13 +214,11 @@ class _TranslatePageState extends State<TranslatePage> {
                             duration: const Duration(milliseconds: 250),
                             child: state is TranslateLoaded
                                 ? ResultCard(
-                                    key: ValueKey(state.aiResponse.termWord),
+                                    key: ValueKey(state.translation.termWord),
                                     state: state,
                                     isSaving: _isSaving,
                                     onSave: () => _saveToVocabulary(state),
-                                    targetLanguageCode: _languageCode(
-                                      targetLang,
-                                    ),
+                                    targetLanguageCode: targetLang.ttsCode,
                                   )
                                 : EmptyHint(
                                     onSelectPrompt: (prompt) {
@@ -286,34 +238,5 @@ class _TranslatePageState extends State<TranslatePage> {
         ),
       ),
     );
-  }
-
-  void _showSnack(
-    BuildContext context,
-    String message, {
-    bool isError = false,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            message,
-            style: TextStyle(
-              color: isError
-                  ? scheme.onErrorContainer
-                  : scheme.onInverseSurface,
-            ),
-          ),
-          backgroundColor: isError
-              ? scheme.errorContainer
-              : scheme.inverseSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(context.defaultRadius),
-          ),
-        ),
-      );
   }
 }

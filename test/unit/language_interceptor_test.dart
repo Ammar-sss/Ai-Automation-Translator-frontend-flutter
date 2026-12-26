@@ -1,14 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/network/language_interceptor.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
 
 class MockSecureStorageService extends Mock implements SecureStorageService;
-
-class MockLocaleCubit extends Mock implements LocaleCubit;
 
 class MockRequestInterceptorHandler extends Mock
     implements RequestInterceptorHandler;
@@ -54,20 +50,30 @@ void main() {
       verify(() => handler.next(options)).called(1);
     });
 
-    test('attaches Accept-Language header using LocaleCubit', () async {
-      final mockCubit = MockLocaleCubit();
-      when(() => mockCubit.state)
-          .thenReturn(const LocaleState(locale: Locale('ar')));
+    test(
+      'reads the selected language from the callback for each request',
+      () async {
+        var selectedLanguage = 'ar';
+        final interceptor = LanguageInterceptor(
+          getSelectedLanguage: () => selectedLanguage,
+        );
+        final options = RequestOptions(path: '/api/v1/translate');
+        final handler = MockRequestInterceptorHandler();
 
-      final interceptor = LanguageInterceptor(localeCubit: mockCubit);
-      final options = RequestOptions(path: '/api/v1/translate');
-      final handler = MockRequestInterceptorHandler();
+        await interceptor.onRequest(options, handler);
 
-      await interceptor.onRequest(options, handler);
+        expect(options.headers['Accept-Language'], 'ar');
+        verify(() => handler.next(options)).called(1);
 
-      expect(options.headers['Accept-Language'], 'ar');
-      verify(() => handler.next(options)).called(1);
-    });
+        selectedLanguage = 'fr';
+        final nextOptions = RequestOptions(path: '/api/v1/translate');
+        final nextHandler = MockRequestInterceptorHandler();
+        await interceptor.onRequest(nextOptions, nextHandler);
+
+        expect(nextOptions.headers['Accept-Language'], 'fr');
+        verify(() => nextHandler.next(nextOptions)).called(1);
+      },
+    );
 
     test(
       'attaches Accept-Language header using SecureStorageService',

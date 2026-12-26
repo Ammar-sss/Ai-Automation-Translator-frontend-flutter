@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 
 import '../theme/practice_theme.dart';
 import '../widgets/practice_widgets.dart';
@@ -27,6 +28,7 @@ class FlashcardsEmptyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PracticePalette.of(context);
+    final l10n = context.l10n;
     final remaining = (requiredCount - savedCount).clamp(0, requiredCount);
     final progress = requiredCount == 0
         ? 1.0
@@ -46,7 +48,7 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Center(
                     child: TagChip(
-                      label: 'DECK INCOMPLETE',
+                      label: l10n.practiceDeckIncomplete,
                       color: p.orange,
                       icon: Icons.circle,
                       iconSize: 6,
@@ -55,7 +57,7 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Center(
                     child: Text(
-                      'Not enough terms yet',
+                      l10n.practiceNotEnoughTermsTitle,
                       style: PracticeText.title(p),
                     ),
                   ),
@@ -65,11 +67,12 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                       style: PracticeText.body(p),
                       children: [
                         TextSpan(
-                          text:
-                              'Save at least $requiredCount terms to practice flashcards. You currently have ',
+                          text: l10n.practiceNotEnoughTermsPrefix(
+                            requiredCount,
+                          ),
                         ),
                         TextSpan(
-                          text: '$savedCount saved',
+                          text: l10n.practiceNotEnoughTermsSaved(savedCount),
                           style: TextStyle(
                             color: p.orange,
                             fontWeight: FontWeight.w700,
@@ -95,7 +98,7 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Readiness Milestone',
+                                l10n.practiceReadinessMilestone,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -104,7 +107,10 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '$savedCount / $requiredCount TERMS SAVED',
+                              l10n.practiceTermsSavedProgress(
+                                savedCount,
+                                requiredCount,
+                              ),
                               style: PracticeText.labelAccent(p)
                                   .copyWith(fontSize: 9.5),
                             ),
@@ -117,7 +123,7 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '$remaining more to unlock practice mode',
+                              l10n.practiceMoreToUnlock(remaining),
                               style: PracticeText.body(p)
                                   .copyWith(fontSize: 12),
                             ),
@@ -136,13 +142,13 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   PracticeButton(
-                    label: 'Translate a Word',
+                    label: l10n.practiceTranslateWord,
                     icon: Icons.translate_rounded,
                     onPressed: onTranslate,
                   ),
                   const SizedBox(height: 10),
                   PracticeButton(
-                    label: 'Browse Vocabulary Library',
+                    label: l10n.practiceBrowseVocabulary,
                     icon: Icons.library_books_rounded,
                     primary: false,
                     onPressed: onBrowse,
@@ -153,13 +159,13 @@ class FlashcardsEmptyScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'QUICK ADD RECOMMENDED',
+                          l10n.practiceQuickAddRecommended,
                           style: PracticeText.label(p),
                         ),
                         GestureDetector(
                           onTap: onViewAll,
                           child: Text(
-                            'View All',
+                            l10n.viewAll,
                             style: PracticeText.labelAccent(p)
                                 .copyWith(letterSpacing: 0.2),
                           ),
@@ -367,6 +373,7 @@ class _ProTip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PracticePalette.of(context);
+    final l10n = context.l10n;
 
     return SurfaceCard(
       child: Row(
@@ -388,11 +395,13 @@ class _ProTip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('PRO TIP', style: PracticeText.labelAccent(p)),
+                Text(
+                  l10n.practiceProTipLabel,
+                  style: PracticeText.labelAccent(p),
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  'Save terms instantly while translating, or import premade packs '
-                  'directly from your word lists to start spaced repetition!',
+                  l10n.practiceProTipBody,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.45,

@@ -161,6 +161,12 @@
   "deactivatedAccount": "Deactivated account",
   "profile": "Profile",
   "profileUpdated": "Profile updated",
+  "profileChangePassword": "Change password",
+  "profileCurrentPassword": "Current password",
+  "profileCurrentPasswordHint": "Enter your current password",
+  "profilePleaseEnterCurrentPassword": "Please enter your current password",
+  "profileUpdatePassword": "Update password",
+  "profilePasswordChanged": "Password changed successfully",
   "helpAndSupport": "Help & support",
   "helpSupportMessage": "For assistance, contact support@smarttranslator.com or check the FAQ.",
   "ok": "OK",
@@ -285,6 +291,9 @@
       "folderName": { "type": "String" }
     }
   },
+  "sourceLanguageTermLabel": "Source Language (Term)",
+  "removeDefinition": "Remove definition",
+  "addDefinition": "Add definition",
   "wordRequired": "Word *",
   "wordHint": "e.g. sister",
   "definitionLabel": "Definition",
@@ -513,6 +522,7 @@
   "homeFaq5A": "Your words stay on this device until you sync them. Sign-in tokens are kept in secure storage, and logging out clears local data.",
   "activeDays": "Active days",
   "activeDaysCount": "{current}/{total} active days",
+  "practiced": "Practiced",
   "@activeDaysCount": {
     "placeholders": {
       "current": { "type": "int" },
@@ -523,6 +533,175 @@
   "syncedTermExistsMessage": "This term already exists. Do you want to replace it?",
   "keepLocalOnly": "No",
   "updateSyncedTerm": "Yes",
-  "syncedTermUpdated": "The synced term was updated."
+  "syncedTermUpdated": "The synced term was updated.",
 
+  "practiceFailedToPlayAudio": "Failed to play audio",
+  "practiceCouldNotLoad": "Could not load flashcards",
+  "practiceRetry": "Retry",
+  "practiceWordAdded": "Added {word}",
+  "@practiceWordAdded": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "practiceDeckIncomplete": "DECK INCOMPLETE",
+  "practiceNotEnoughTermsTitle": "Not enough terms yet",
+  "practiceNotEnoughTermsPrefix": "Save at least {requiredCount} terms to practice flashcards. You currently have ",
+  "@practiceNotEnoughTermsPrefix": {
+    "placeholders": {
+      "requiredCount": { "type": "int" }
+    }
+  },
+  "practiceNotEnoughTermsSaved": "{savedCount} saved",
+  "@practiceNotEnoughTermsSaved": {
+    "placeholders": {
+      "savedCount": { "type": "int" }
+    }
+  },
+  "practiceReadinessMilestone": "Readiness Milestone",
+  "practiceTermsSavedProgress": "{savedCount} / {requiredCount} TERMS SAVED",
+  "@practiceTermsSavedProgress": {
+    "placeholders": {
+      "savedCount": { "type": "int" },
+      "requiredCount": { "type": "int" }
+    }
+  },
+  "practiceMoreToUnlock": "{remaining} more to unlock practice mode",
+  "@practiceMoreToUnlock": {
+    "placeholders": {
+      "remaining": { "type": "int" }
+    }
+  },
+  "practiceTranslateWord": "Translate a Word",
+  "practiceBrowseVocabulary": "Browse Vocabulary Library",
+  "practiceQuickAddRecommended": "QUICK ADD RECOMMENDED",
+  "practiceProTipLabel": "PRO TIP",
+  "practiceProTipBody": "Save terms instantly while translating, or import premade packs directly from your word lists to start spaced repetition!",
+  "practiceEndSessionTitle": "End this session?",
+  "practiceEndSessionMessage": "Your progress in this session won’t be saved.",
+  "practiceKeepPracticing": "Keep practicing",
+  "practiceEndSession": "End session",
+  "practiceVocabularyDrill": "VOCABULARY DRILL",
+  "practiceAgain": "Again",
+  "practiceAgainUpper": "AGAIN",
+  "practiceGotIt": "Got it",
+  "practiceGotItUpper": "GOT IT",
+  "practiceIntervalOneMin": "+1 min",
+  "practiceIntervalThreeDays": "3 days",
+  "practiceTapToFlip": "Tap anywhere to flip definition",
+  "practiceRevealed": "REVEALED",
+  "practiceTapToFlipBack": "Tap card to flip back",
+  "practiceExampleInContext": "EXAMPLE IN CONTEXT",
+  "practiceHeadlineHigh": "Exemplary Focus!",
+  "practiceHeadlineMid": "Solid Progress!",
+  "practiceHeadlineLow": "Keep Going!",
+  "practiceSessionAccomplished": "SESSION ACCOMPLISHED",
+  "practiceAccuracy": "ACCURACY",
+  "practiceStreakExtended": "Streak Extended!",
+  "practiceStreakDays": "{days} consecutive days learned",
+  "@practiceStreakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "practiceToReview": "To Review",
+  "practiceReviewing": "REVIEWING",
+  "practiceTermsCount": "{count, plural, =1{1 Term} other{{count} Terms}}",
+  "@practiceTermsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "practiceDuration": "DURATION",
+  "practiceXpEarned": "XP EARNED",
+  "practiceXpValue": "+{xp} XP",
+  "@practiceXpValue": {
+    "placeholders": {
+      "xp": { "type": "int" }
+    }
+  },
+  "practiceTrickyTermsTitle": "TRICKY TERMS IN THIS SET",
+  "practiceItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@practiceItemsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "practiceReviewMistakes": "Review Mistakes",
+  "practiceMissed": "Missed",
+  "practiceSlowTag": "Slow ({seconds}s)",
+  "@practiceSlowTag": {
+    "placeholders": {
+      "seconds": { "type": "String" }
+    }
+  },
+  "filterAll": "All",
+  "sort": "Sort",
+  "sortBy": "Sort By",
+  "sortOriginal": "Original Format",
+  "sortAlphabetical": "Alphabetical (A-Z)",
+  "sortReverseAlphabetical": "Alphabetical (Z-A)",
+  "sortNewest": "Newest First",
+  "sortOldest": "Oldest First",
+  "displayFormat": "Display Format",
+  "originalFormat": "Original Format",
+  "compactFormat": "Compact Format",
+  "sortAndFormat": "Sort & Format",
+  "authWelcomeBack": "Welcome Back!",
+  "authSignInSubtitle": "Sign in to continue exploring languages",
+  "authEmailLabel": "Email",
+  "authEmailHint": "Enter your email",
+  "authPleaseEnterEmail": "Please enter your email",
+  "authPleaseEnterValidEmail": "Please enter a valid email address",
+  "authPasswordLabel": "Password",
+  "authPasswordHint": "Enter your password",
+  "authPleaseEnterPassword": "Please enter your password",
+  "authForgotPassword": "Forgot Password?",
+  "authLogin": "Login",
+  "authNoAccountPrompt": "Don't have an account?",
+  "authRegister": "Register",
+  "authCreateAccount": "Create Account",
+  "authRegisterSubtitle": "Sign up to get started with Smart Translator",
+  "authPleaseEnterFullName": "Please enter your full name",
+  "authFullNameLabel": "Full Name",
+  "authFullNameHint": "Enter your full name",
+  "authCreatePasswordHint": "Create a password",
+  "authConfirmPasswordLabel": "Confirm Password",
+  "authConfirmPasswordHint": "Confirm your password",
+  "authPleaseConfirmPassword": "Please confirm your password",
+  "authPasswordsDoNotMatch": "Passwords do not match",
+  "authAccountCreatedSignIn": "Account created successfully! Please sign in.",
+  "authAlreadyHaveAccountPrompt": "Already have an account?",
+  "authForgotPasswordTitle": "Forgot Password",
+  "authForgotPasswordSubtitle": "Enter your email address and we will send you a 6-digit reset code",
+  "authResetCodeSent": "If an account exists for that email, a 6-digit reset code has been sent.",
+  "authSendResetCode": "Send Reset Code",
+  "authResetPasswordTitle": "Reset Password",
+  "authResetPasswordSubtitle": "Enter the 6-digit code sent to your email and choose a new password",
+  "authPleaseEnterResetCode": "Please enter the 6-digit reset code",
+  "authResetCodeLabel": "Reset Code",
+  "authResetCodeHint": "6-digit code",
+  "authNewPasswordLabel": "New Password",
+  "authNewPasswordHint": "Enter new password",
+  "authPleaseEnterNewPassword": "Please enter a new password",
+  "authConfirmNewPasswordLabel": "Confirm New Password",
+  "authConfirmNewPasswordHint": "Re-enter new password",
+  "authPleaseConfirmNewPassword": "Please confirm your new password",
+  "authPasswordResetSuccess": "Password reset successfully! Please sign in.",
+  "authResendResetCode": "Resend Reset Code",
+  "authResendCodeCountdown": "Resend code in {seconds}s",
+  "@authResendCodeCountdown": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "authCreatePasswordEmpty": "Please create a password",
+  "authPasswordMinLength": "Password must be at least 8 characters long",
+  "authPasswordUppercase": "Password must contain at least one uppercase letter",
+  "authPasswordLowercase": "Password must contain at least one lowercase letter",
+  "authPasswordDigit": "Password must contain at least one digit",
+  "authPasswordSpecial": "Password must contain at least one special character",
+  "authPasswordTooLong": "Password is too long (max 72 bytes)",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password"
 }

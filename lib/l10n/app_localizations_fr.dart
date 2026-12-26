@@ -372,6 +372,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileUpdated => 'Profile updated';
 
   @override
+  String get profileChangePassword => 'Modifier le mot de passe';
+
+  @override
+  String get profileCurrentPassword => 'Mot de passe actuel';
+
+  @override
+  String get profileCurrentPasswordHint =>
+      'Saisissez votre mot de passe actuel';
+
+  @override
+  String get profilePleaseEnterCurrentPassword =>
+      'Veuillez saisir votre mot de passe actuel';
+
+  @override
+  String get profileUpdatePassword => 'Mettre à jour le mot de passe';
+
+  @override
+  String get profilePasswordChanged =>
+      'Le mot de passe a été modifié avec succès.';
+
+  @override
   String get helpAndSupport => 'Help & support';
 
   @override
@@ -621,6 +642,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String addToFolderTitle(String folderName) {
     return 'Add to $folderName';
   }
+
+  @override
+  String get sourceLanguageTermLabel => 'Langue source (terme)';
+
+  @override
+  String get removeDefinition => 'Supprimer la définition';
+
+  @override
+  String get addDefinition => 'Ajouter une définition';
 
   @override
   String get wordRequired => 'Word *';
@@ -1048,6 +1078,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get practiced => 'Pratiqué';
+
+  @override
   String get syncedTermExistsTitle => 'Le terme existe déjà';
 
   @override
@@ -1062,4 +1095,395 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncedTermUpdated => 'Le terme synchronisé a été mis à jour.';
+
+  @override
+  String get practiceFailedToPlayAudio => 'Failed to play audio';
+
+  @override
+  String get practiceCouldNotLoad => 'Could not load flashcards';
+
+  @override
+  String get practiceRetry => 'Retry';
+
+  @override
+  String practiceWordAdded(String word) {
+    return 'Added $word';
+  }
+
+  @override
+  String get practiceDeckIncomplete => 'DECK INCOMPLETE';
+
+  @override
+  String get practiceNotEnoughTermsTitle => 'Not enough terms yet';
+
+  @override
+  String practiceNotEnoughTermsPrefix(int requiredCount) {
+    return 'Save at least $requiredCount terms to practice flashcards. You currently have ';
+  }
+
+  @override
+  String practiceNotEnoughTermsSaved(int savedCount) {
+    return '$savedCount saved';
+  }
+
+  @override
+  String get practiceReadinessMilestone => 'Readiness Milestone';
+
+  @override
+  String practiceTermsSavedProgress(int savedCount, int requiredCount) {
+    return '$savedCount / $requiredCount TERMS SAVED';
+  }
+
+  @override
+  String practiceMoreToUnlock(int remaining) {
+    return '$remaining more to unlock practice mode';
+  }
+
+  @override
+  String get practiceTranslateWord => 'Translate a Word';
+
+  @override
+  String get practiceBrowseVocabulary => 'Browse Vocabulary Library';
+
+  @override
+  String get practiceQuickAddRecommended => 'QUICK ADD RECOMMENDED';
+
+  @override
+  String get practiceProTipLabel => 'PRO TIP';
+
+  @override
+  String get practiceProTipBody =>
+      'Save terms instantly while translating, or import premade packs directly from your word lists to start spaced repetition!';
+
+  @override
+  String get practiceEndSessionTitle => 'End this session?';
+
+  @override
+  String get practiceEndSessionMessage =>
+      'Your progress in this session won’t be saved.';
+
+  @override
+  String get practiceKeepPracticing => 'Keep practicing';
+
+  @override
+  String get practiceEndSession => 'End session';
+
+  @override
+  String get practiceVocabularyDrill => 'VOCABULARY DRILL';
+
+  @override
+  String get practiceAgain => 'Again';
+
+  @override
+  String get practiceAgainUpper => 'AGAIN';
+
+  @override
+  String get practiceGotIt => 'Got it';
+
+  @override
+  String get practiceGotItUpper => 'GOT IT';
+
+  @override
+  String get practiceIntervalOneMin => '+1 min';
+
+  @override
+  String get practiceIntervalThreeDays => '3 days';
+
+  @override
+  String get practiceTapToFlip => 'Tap anywhere to flip definition';
+
+  @override
+  String get practiceRevealed => 'REVEALED';
+
+  @override
+  String get practiceTapToFlipBack => 'Tap card to flip back';
+
+  @override
+  String get practiceExampleInContext => 'EXAMPLE IN CONTEXT';
+
+  @override
+  String get practiceHeadlineHigh => 'Exemplary Focus!';
+
+  @override
+  String get practiceHeadlineMid => 'Solid Progress!';
+
+  @override
+  String get practiceHeadlineLow => 'Keep Going!';
+
+  @override
+  String get practiceSessionAccomplished => 'SESSION ACCOMPLISHED';
+
+  @override
+  String get practiceAccuracy => 'ACCURACY';
+
+  @override
+  String get practiceStreakExtended => 'Streak Extended!';
+
+  @override
+  String practiceStreakDays(int days) {
+    return '$days consecutive days learned';
+  }
+
+  @override
+  String get practiceToReview => 'To Review';
+
+  @override
+  String get practiceReviewing => 'REVIEWING';
+
+  @override
+  String practiceTermsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Terms',
+      one: '1 Term',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceDuration => 'DURATION';
+
+  @override
+  String get practiceXpEarned => 'XP EARNED';
+
+  @override
+  String practiceXpValue(int xp) {
+    return '+$xp XP';
+  }
+
+  @override
+  String get practiceTrickyTermsTitle => 'TRICKY TERMS IN THIS SET';
+
+  @override
+  String practiceItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceReviewMistakes => 'Review Mistakes';
+
+  @override
+  String get practiceMissed => 'Missed';
+
+  @override
+  String practiceSlowTag(String seconds) {
+    return 'Slow (${seconds}s)';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get sort => 'Trier';
+
+  @override
+  String get sortBy => 'Trier par';
+
+  @override
+  String get sortOriginal => 'Format original';
+
+  @override
+  String get sortAlphabetical => 'Alphabétique (A-Z)';
+
+  @override
+  String get sortReverseAlphabetical => 'Alphabétique (Z-A)';
+
+  @override
+  String get sortNewest => 'Plus récents';
+
+  @override
+  String get sortOldest => 'Plus anciens';
+
+  @override
+  String get displayFormat => 'Format d\'affichage';
+
+  @override
+  String get originalFormat => 'Format original';
+
+  @override
+  String get compactFormat => 'Format compact';
+
+  @override
+  String get sortAndFormat => 'Trier et format';
+
+  @override
+  String get authWelcomeBack => 'Welcome Back!';
+
+  @override
+  String get authSignInSubtitle => 'Sign in to continue exploring languages';
+
+  @override
+  String get authEmailLabel => 'Email';
+
+  @override
+  String get authEmailHint => 'Enter your email';
+
+  @override
+  String get authPleaseEnterEmail => 'Please enter your email';
+
+  @override
+  String get authPleaseEnterValidEmail => 'Please enter a valid email address';
+
+  @override
+  String get authPasswordLabel => 'Password';
+
+  @override
+  String get authPasswordHint => 'Enter your password';
+
+  @override
+  String get authPleaseEnterPassword => 'Please enter your password';
+
+  @override
+  String get authForgotPassword => 'Forgot Password?';
+
+  @override
+  String get authLogin => 'Login';
+
+  @override
+  String get authNoAccountPrompt => 'Don\'t have an account?';
+
+  @override
+  String get authRegister => 'Register';
+
+  @override
+  String get authCreateAccount => 'Create Account';
+
+  @override
+  String get authRegisterSubtitle =>
+      'Sign up to get started with Smart Translator';
+
+  @override
+  String get authPleaseEnterFullName => 'Please enter your full name';
+
+  @override
+  String get authFullNameLabel => 'Full Name';
+
+  @override
+  String get authFullNameHint => 'Enter your full name';
+
+  @override
+  String get authCreatePasswordHint => 'Create a password';
+
+  @override
+  String get authConfirmPasswordLabel => 'Confirm Password';
+
+  @override
+  String get authConfirmPasswordHint => 'Confirm your password';
+
+  @override
+  String get authPleaseConfirmPassword => 'Please confirm your password';
+
+  @override
+  String get authPasswordsDoNotMatch =>
+      'Les mots de passe ne correspondent pas';
+
+  @override
+  String get authAccountCreatedSignIn =>
+      'Account created successfully! Please sign in.';
+
+  @override
+  String get authAlreadyHaveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get authForgotPasswordTitle => 'Forgot Password';
+
+  @override
+  String get authForgotPasswordSubtitle =>
+      'Enter your email address and we will send you a 6-digit reset code';
+
+  @override
+  String get authResetCodeSent =>
+      'If an account exists for that email, a 6-digit reset code has been sent.';
+
+  @override
+  String get authSendResetCode => 'Send Reset Code';
+
+  @override
+  String get authResetPasswordTitle => 'Reset Password';
+
+  @override
+  String get authResetPasswordSubtitle =>
+      'Enter the 6-digit code sent to your email and choose a new password';
+
+  @override
+  String get authPleaseEnterResetCode => 'Please enter the 6-digit reset code';
+
+  @override
+  String get authResetCodeLabel => 'Reset Code';
+
+  @override
+  String get authResetCodeHint => '6-digit code';
+
+  @override
+  String get authNewPasswordLabel => 'Nouveau mot de passe';
+
+  @override
+  String get authNewPasswordHint => 'Saisissez un nouveau mot de passe';
+
+  @override
+  String get authPleaseEnterNewPassword =>
+      'Veuillez saisir un nouveau mot de passe';
+
+  @override
+  String get authConfirmNewPasswordLabel => 'Confirmer le nouveau mot de passe';
+
+  @override
+  String get authConfirmNewPasswordHint =>
+      'Saisissez à nouveau le nouveau mot de passe';
+
+  @override
+  String get authPleaseConfirmNewPassword =>
+      'Veuillez confirmer votre nouveau mot de passe';
+
+  @override
+  String get authPasswordResetSuccess =>
+      'Password reset successfully! Please sign in.';
+
+  @override
+  String get authResendResetCode => 'Resend Reset Code';
+
+  @override
+  String authResendCodeCountdown(int seconds) {
+    return 'Resend code in ${seconds}s';
+  }
+
+  @override
+  String get authCreatePasswordEmpty => 'Please create a password';
+
+  @override
+  String get authPasswordMinLength =>
+      'Le mot de passe doit comporter au moins 8 caractères';
+
+  @override
+  String get authPasswordUppercase =>
+      'Le mot de passe doit contenir au moins une majuscule';
+
+  @override
+  String get authPasswordLowercase =>
+      'Le mot de passe doit contenir au moins une minuscule';
+
+  @override
+  String get authPasswordDigit =>
+      'Le mot de passe doit contenir au moins un chiffre';
+
+  @override
+  String get authPasswordSpecial =>
+      'Le mot de passe doit contenir au moins un caractère spécial';
+
+  @override
+  String get authPasswordTooLong =>
+      'Le mot de passe est trop long (72 octets maximum)';
+
+  @override
+  String get authShowPassword => 'Show password';
+
+  @override
+  String get authHidePassword => 'Hide password';
 }

@@ -1,4 +1,7 @@
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/folder_dao.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_dao.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 abstract class FolderLocalDataSource {
@@ -23,40 +26,42 @@ abstract class FolderLocalDataSource {
   });
 }
 
+@LazySingleton(as: FolderLocalDataSource)
 class FolderLocalDataSourceImpl implements FolderLocalDataSource {
-  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
+  new({required this.folderDao, required this.vocabularyDao});
 
-  final AppDatabase _db;
+  final FolderDao folderDao;
+  final VocabularyDao vocabularyDao;
 
   @override
   Future<List<({Folder folder, int termCount})>>
   getAllFoldersWithTermCount() async {
-    return await _db.getAllFoldersWithTermCount();
+    return await folderDao.getAllFoldersWithTermCount();
   }
 
   @override
   Future<List<Folder>> getAllFolders() async {
-    return await _db.getAllFolders();
+    return await folderDao.getAllFolders();
   }
 
   @override
   Future<int> createFolder(String name) async {
-    return await _db.createFolder(name);
+    return await folderDao.createFolder(name);
   }
 
   @override
   Future<bool> renameFolder(int folderId, String newName) async {
-    return await _db.renameFolder(folderId, newName);
+    return await folderDao.renameFolder(folderId, newName);
   }
 
   @override
   Future<void> deleteFolder(int folderId) async {
-    await _db.deleteFolder(folderId);
+    await folderDao.deleteFolder(folderId);
   }
 
   @override
   Future<List<Term>> getTermsByFolderId(int folderId) async {
-    return await _db.getTermsByFolderId(folderId);
+    return await vocabularyDao.getTermsByFolderId(folderId);
   }
 
   @override
@@ -64,7 +69,7 @@ class FolderLocalDataSourceImpl implements FolderLocalDataSource {
     required Term term,
     required int folderId,
   }) async {
-    await _db.saveTermToFolder(term: term, folderId: folderId);
+    await vocabularyDao.saveTermToFolder(term: term, folderId: folderId);
   }
 
   @override
@@ -75,7 +80,7 @@ class FolderLocalDataSourceImpl implements FolderLocalDataSource {
     String? sourceLanguage,
     String? targetLanguage,
   }) async {
-    await _db.removeTermFromFolder(
+    await vocabularyDao.removeTermFromFolder(
       termId: termId,
       folderId: folderId,
       termWord: termWord,
@@ -90,7 +95,7 @@ class FolderLocalDataSourceImpl implements FolderLocalDataSource {
     String? sourceLanguage,
     String? targetLanguage,
   }) async {
-    return await _db.getFolderIdsForTerm(
+    return await vocabularyDao.getFolderIdsForTerm(
       termWord,
       sourceLanguage: sourceLanguage,
       targetLanguage: targetLanguage,

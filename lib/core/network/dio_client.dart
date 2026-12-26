@@ -12,7 +12,6 @@ import 'package:smart_translator_test/core/network/language_interceptor.dart';
 import 'package:smart_translator_test/core/network/network_interceptor.dart';
 import 'package:smart_translator_test/core/network/retry_interceptor.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
 
 import '../config/env.dart';
 import 'network_cubit.dart';
@@ -21,44 +20,83 @@ class DioClient {
   new({
     required SecureStorageService storage,
     NetworkCubit? networkCubit,
-    LocaleCubit? localeCubit,
+    String Function()? getSelectedLanguage,
     void Function()? onUnauthenticated,
     Dio? customDio,
-  }) : dio =
-           customDio ??
-           Dio(
-             BaseOptions(
-               baseUrl: Env.baseUrl,
-               connectTimeout: Env.connectTimeout,
-               receiveTimeout: Env.receiveTimeout,
-               headers: {
-                 'Content-Type': 'application/json',
-                 'Accept': 'application/json',
-               },
-             ),
-           ) {
+  }) : dio = customDio ?? _createDio(),
+       retryDio = _createDio(customDio?.options),
+       refreshDio = _createDio(customDio?.options) {
     configureSslPinning(dio);
+    configureSslPinning(retryDio);
+    configureSslPinning(refreshDio);
 
-    dio.interceptors.add(RetryInterceptor(dio: dio));
-
-    if (networkCubit != null) {
-      dio.interceptors.add(NetworkInterceptor(networkCubit: networkCubit));
-    }
-
-    dio.interceptors.add(
-      LanguageInterceptor(storage: storage, localeCubit: localeCubit),
+    _addRequestInterceptors(
+      retryDio,
+      storage: storage,
+      networkCubit: networkCubit,
+      getSelectedLanguage: getSelectedLanguage,
     );
+    _addDebugLogger(retryDio);
 
+    _addRequestInterceptors(
+      dio,
+      storage: storage,
+      networkCubit: networkCubit,
+      getSelectedLanguage: getSelectedLanguage,
+    );
     dio.interceptors.add(
       AuthInterceptor(
-        dio: dio,
+        retryDio: retryDio,
+        refreshDio: refreshDio,
         storage: storage,
         onUnauthenticated: onUnauthenticated,
       ),
     );
+    _addDebugLogger(dio);
+  }
 
+  final Dio dio;
+  final Dio retryDio;
+  final Dio refreshDio;
+
+  static Dio _createDio([BaseOptions? options]) {
+    return Dio(
+      options ??
+          BaseOptions(
+            baseUrl: Env.baseUrl,
+            connectTimeout: Env.connectTimeout,
+            receiveTimeout: Env.receiveTimeout,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          ),
+    );
+  }
+
+  void _addRequestInterceptors(
+    Dio targetDio, {
+    required SecureStorageService storage,
+    required NetworkCubit? networkCubit,
+    required String Function()? getSelectedLanguage,
+  }) {
+    targetDio.interceptors.add(RetryInterceptor(dio: targetDio));
+    if (networkCubit != null) {
+      targetDio.interceptors.add(
+        NetworkInterceptor(networkCubit: networkCubit),
+      );
+    }
+    targetDio.interceptors.add(
+      LanguageInterceptor(
+        storage: storage,
+        getSelectedLanguage: getSelectedLanguage,
+      ),
+    );
+  }
+
+  void _addDebugLogger(Dio targetDio) {
     if (kDebugMode && Env.isDevelopment) {
-      dio.interceptors.add(
+      targetDio.interceptors.add(
         PrettyDioLogger(
           requestHeader: true,
           requestBody: true,
@@ -71,8 +109,6 @@ class DioClient {
       );
     }
   }
-
-  final Dio dio;
 
   /// Creates an [HttpClient] configured with strict SecurityContext-based
   /// certificate pinning when `SSL_CERT_PEM` or `SSL_FINGERPRINT` is supplied.

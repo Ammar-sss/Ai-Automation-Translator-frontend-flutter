@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/setting/presentation/controller/locale_cubit.dart';
 
 /// Interceptor to automatically attach the `Accept-Language` header to outgoing HTTP requests.
 ///
@@ -9,10 +8,9 @@ import 'package:smart_translator_test/features/setting/presentation/controller/l
 /// - `ar` (Arabic)
 /// - `krd` (Kurdish, matching `messages_krd.properties`)
 class LanguageInterceptor extends Interceptor {
-  new({this.storage, this.localeCubit, this.getSelectedLanguage});
+  new({this.storage, this.getSelectedLanguage});
 
   final SecureStorageService? storage;
-  final LocaleCubit? localeCubit;
   final String Function()? getSelectedLanguage;
 
   /// Normalizes language codes into the backend's expected bundle locale codes.
@@ -52,8 +50,6 @@ class LanguageInterceptor extends Interceptor {
     String? selectedLanguage;
     if (getSelectedLanguage != null) {
       selectedLanguage = getSelectedLanguage!();
-    } else if (localeCubit != null) {
-      selectedLanguage = localeCubit!.state.locale.languageCode;
     } else if (storage != null) {
       selectedLanguage = await storage!.getLocale();
     }

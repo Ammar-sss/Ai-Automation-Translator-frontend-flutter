@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
+import 'package:smart_translator_test/core/widgets/auth_password_field.dart';
 import 'package:smart_translator_test/core/widgets/server_status_indicator.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_footer_prompt.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_header.dart';
-import 'package:smart_translator_test/features/auth/presentation/widgets/auth_password_field.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_submit_button.dart';
 
 class LoginPage extends StatefulWidget {
@@ -45,6 +48,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -76,10 +80,10 @@ class _LoginPageState extends State<LoginPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const AuthHeader(
+                          AuthHeader(
                             icon: Icons.translate_rounded,
-                            title: 'Welcome Back!',
-                            subtitle: 'Sign in to continue exploring languages',
+                            title: l10n.authWelcomeBack,
+                            subtitle: l10n.authSignInSubtitle,
                           ),
                           const SizedBox(height: 32),
                           TextFormField(
@@ -90,37 +94,55 @@ class _LoginPageState extends State<LoginPage> {
                             autocorrect: false,
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
-                                return 'Please enter your email';
+                                return l10n.authPleaseEnterEmail;
                               }
                               return null;
                             },
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'Enter your email',
-                              prefixIcon: Icon(Icons.email_outlined),
+                            decoration: InputDecoration(
+                              labelText: l10n.authEmailLabel,
+                              hintText: l10n.authEmailHint,
+                              prefixIcon: const Icon(Icons.email_outlined),
                             ),
                           ),
                           const SizedBox(height: 16),
                           AuthPasswordField(
                             controller: _passwordController,
-                            labelText: 'Password',
-                            hintText: 'Enter your password',
+                            labelText: l10n.authPasswordLabel,
+                            hintText: l10n.authPasswordHint,
                             textInputAction: TextInputAction.done,
                             autofillHints: const [AutofillHints.password],
                             onSubmitted: (_) => _submit(),
                             validator: (val) {
                               if (val == null || val.isEmpty) {
-                                return 'Please enter your password';
+                                return l10n.authPleaseEnterPassword;
                               }
                               return null;
                             },
                           ),
-                          const SizedBox(height: 24),
-                          AuthSubmitButton(label: 'Login', onPressed: _submit),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                if (GoRouter.maybeOf(context) != null) {
+                                  unawaited(
+                                    context
+                                        .push<void>(AppRoutes.forgotPassword)
+                                        .then<void>((_) {}),
+                                  );
+                                }
+                              },
+                              child: Text(l10n.authForgotPassword),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          AuthSubmitButton(
+                            label: l10n.authLogin,
+                            onPressed: _submit,
+                          ),
                           const SizedBox(height: 16),
                           AuthFooterPrompt(
-                            prompt: "Don't have an account?",
-                            actionLabel: 'Register',
+                            prompt: l10n.authNoAccountPrompt,
+                            actionLabel: l10n.authRegister,
                             onPressed: () => context.go(AppRoutes.register),
                           ),
                         ],

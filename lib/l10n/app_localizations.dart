@@ -732,6 +732,42 @@ abstract class AppLocalizations {
   /// **'Profile updated'**
   String get profileUpdated;
 
+  /// No description provided for @profileChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get profileChangePassword;
+
+  /// No description provided for @profileCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get profileCurrentPassword;
+
+  /// No description provided for @profileCurrentPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password'**
+  String get profileCurrentPasswordHint;
+
+  /// No description provided for @profilePleaseEnterCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your current password'**
+  String get profilePleaseEnterCurrentPassword;
+
+  /// No description provided for @profileUpdatePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Update password'**
+  String get profileUpdatePassword;
+
+  /// No description provided for @profilePasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed successfully'**
+  String get profilePasswordChanged;
+
   /// No description provided for @helpAndSupport.
   ///
   /// In en, this message translates to:
@@ -1133,6 +1169,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to {folderName}'**
   String addToFolderTitle(String folderName);
+
+  /// No description provided for @sourceLanguageTermLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Language (Term)'**
+  String get sourceLanguageTermLabel;
+
+  /// No description provided for @removeDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove definition'**
+  String get removeDefinition;
+
+  /// No description provided for @addDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Add definition'**
+  String get addDefinition;
 
   /// No description provided for @wordRequired.
   ///
@@ -1830,6 +1884,12 @@ abstract class AppLocalizations {
   /// **'{current}/{total} active days'**
   String activeDaysCount(int current, int total);
 
+  /// No description provided for @practiced.
+  ///
+  /// In en, this message translates to:
+  /// **'Practiced'**
+  String get practiced;
+
   /// No description provided for @syncedTermExistsTitle.
   ///
   /// In en, this message translates to:
@@ -1859,6 +1919,684 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The synced term was updated.'**
   String get syncedTermUpdated;
+
+  /// No description provided for @practiceFailedToPlayAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to play audio'**
+  String get practiceFailedToPlayAudio;
+
+  /// No description provided for @practiceCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load flashcards'**
+  String get practiceCouldNotLoad;
+
+  /// No description provided for @practiceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get practiceRetry;
+
+  /// No description provided for @practiceWordAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {word}'**
+  String practiceWordAdded(String word);
+
+  /// No description provided for @practiceDeckIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'DECK INCOMPLETE'**
+  String get practiceDeckIncomplete;
+
+  /// No description provided for @practiceNotEnoughTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough terms yet'**
+  String get practiceNotEnoughTermsTitle;
+
+  /// No description provided for @practiceNotEnoughTermsPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Save at least {requiredCount} terms to practice flashcards. You currently have '**
+  String practiceNotEnoughTermsPrefix(int requiredCount);
+
+  /// No description provided for @practiceNotEnoughTermsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{savedCount} saved'**
+  String practiceNotEnoughTermsSaved(int savedCount);
+
+  /// No description provided for @practiceReadinessMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'Readiness Milestone'**
+  String get practiceReadinessMilestone;
+
+  /// No description provided for @practiceTermsSavedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{savedCount} / {requiredCount} TERMS SAVED'**
+  String practiceTermsSavedProgress(int savedCount, int requiredCount);
+
+  /// No description provided for @practiceMoreToUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} more to unlock practice mode'**
+  String practiceMoreToUnlock(int remaining);
+
+  /// No description provided for @practiceTranslateWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate a Word'**
+  String get practiceTranslateWord;
+
+  /// No description provided for @practiceBrowseVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Vocabulary Library'**
+  String get practiceBrowseVocabulary;
+
+  /// No description provided for @practiceQuickAddRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'QUICK ADD RECOMMENDED'**
+  String get practiceQuickAddRecommended;
+
+  /// No description provided for @practiceProTipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRO TIP'**
+  String get practiceProTipLabel;
+
+  /// No description provided for @practiceProTipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save terms instantly while translating, or import premade packs directly from your word lists to start spaced repetition!'**
+  String get practiceProTipBody;
+
+  /// No description provided for @practiceEndSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this session?'**
+  String get practiceEndSessionTitle;
+
+  /// No description provided for @practiceEndSessionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress in this session won’t be saved.'**
+  String get practiceEndSessionMessage;
+
+  /// No description provided for @practiceKeepPracticing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get practiceKeepPracticing;
+
+  /// No description provided for @practiceEndSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get practiceEndSession;
+
+  /// No description provided for @practiceVocabularyDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'VOCABULARY DRILL'**
+  String get practiceVocabularyDrill;
+
+  /// No description provided for @practiceAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get practiceAgain;
+
+  /// No description provided for @practiceAgainUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'AGAIN'**
+  String get practiceAgainUpper;
+
+  /// No description provided for @practiceGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get practiceGotIt;
+
+  /// No description provided for @practiceGotItUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'GOT IT'**
+  String get practiceGotItUpper;
+
+  /// No description provided for @practiceIntervalOneMin.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 min'**
+  String get practiceIntervalOneMin;
+
+  /// No description provided for @practiceIntervalThreeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days'**
+  String get practiceIntervalThreeDays;
+
+  /// No description provided for @practiceTapToFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to flip definition'**
+  String get practiceTapToFlip;
+
+  /// No description provided for @practiceRevealed.
+  ///
+  /// In en, this message translates to:
+  /// **'REVEALED'**
+  String get practiceRevealed;
+
+  /// No description provided for @practiceTapToFlipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap card to flip back'**
+  String get practiceTapToFlipBack;
+
+  /// No description provided for @practiceExampleInContext.
+  ///
+  /// In en, this message translates to:
+  /// **'EXAMPLE IN CONTEXT'**
+  String get practiceExampleInContext;
+
+  /// No description provided for @practiceHeadlineHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Exemplary Focus!'**
+  String get practiceHeadlineHigh;
+
+  /// No description provided for @practiceHeadlineMid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid Progress!'**
+  String get practiceHeadlineMid;
+
+  /// No description provided for @practiceHeadlineLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Going!'**
+  String get practiceHeadlineLow;
+
+  /// No description provided for @practiceSessionAccomplished.
+  ///
+  /// In en, this message translates to:
+  /// **'SESSION ACCOMPLISHED'**
+  String get practiceSessionAccomplished;
+
+  /// No description provided for @practiceAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCURACY'**
+  String get practiceAccuracy;
+
+  /// No description provided for @practiceStreakExtended.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak Extended!'**
+  String get practiceStreakExtended;
+
+  /// No description provided for @practiceStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} consecutive days learned'**
+  String practiceStreakDays(int days);
+
+  /// No description provided for @practiceToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To Review'**
+  String get practiceToReview;
+
+  /// No description provided for @practiceReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'REVIEWING'**
+  String get practiceReviewing;
+
+  /// No description provided for @practiceTermsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Term} other{{count} Terms}}'**
+  String practiceTermsCount(int count);
+
+  /// No description provided for @practiceDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'DURATION'**
+  String get practiceDuration;
+
+  /// No description provided for @practiceXpEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'XP EARNED'**
+  String get practiceXpEarned;
+
+  /// No description provided for @practiceXpValue.
+  ///
+  /// In en, this message translates to:
+  /// **'+{xp} XP'**
+  String practiceXpValue(int xp);
+
+  /// No description provided for @practiceTrickyTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TRICKY TERMS IN THIS SET'**
+  String get practiceTrickyTermsTitle;
+
+  /// No description provided for @practiceItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String practiceItemsCount(int count);
+
+  /// No description provided for @practiceReviewMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Mistakes'**
+  String get practiceReviewMistakes;
+
+  /// No description provided for @practiceMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get practiceMissed;
+
+  /// No description provided for @practiceSlowTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow ({seconds}s)'**
+  String practiceSlowTag(String seconds);
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sort;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort By'**
+  String get sortBy;
+
+  /// No description provided for @sortOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Format'**
+  String get sortOriginal;
+
+  /// No description provided for @sortAlphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Alphabetical (A-Z)'**
+  String get sortAlphabetical;
+
+  /// No description provided for @sortReverseAlphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Alphabetical (Z-A)'**
+  String get sortReverseAlphabetical;
+
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest First'**
+  String get sortNewest;
+
+  /// No description provided for @sortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest First'**
+  String get sortOldest;
+
+  /// No description provided for @displayFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Format'**
+  String get displayFormat;
+
+  /// No description provided for @originalFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Format'**
+  String get originalFormat;
+
+  /// No description provided for @compactFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact Format'**
+  String get compactFormat;
+
+  /// No description provided for @sortAndFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & Format'**
+  String get sortAndFormat;
+
+  /// No description provided for @authWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome Back!'**
+  String get authWelcomeBack;
+
+  /// No description provided for @authSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue exploring languages'**
+  String get authSignInSubtitle;
+
+  /// No description provided for @authEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailLabel;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get authEmailHint;
+
+  /// No description provided for @authPleaseEnterEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your email'**
+  String get authPleaseEnterEmail;
+
+  /// No description provided for @authPleaseEnterValidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address'**
+  String get authPleaseEnterValidEmail;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get authPasswordHint;
+
+  /// No description provided for @authPleaseEnterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your password'**
+  String get authPleaseEnterPassword;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot Password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Login'**
+  String get authLogin;
+
+  /// No description provided for @authNoAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get authNoAccountPrompt;
+
+  /// No description provided for @authRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get authRegister;
+
+  /// No description provided for @authCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get authCreateAccount;
+
+  /// No description provided for @authRegisterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up to get started with Smart Translator'**
+  String get authRegisterSubtitle;
+
+  /// No description provided for @authPleaseEnterFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your full name'**
+  String get authPleaseEnterFullName;
+
+  /// No description provided for @authFullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get authFullNameLabel;
+
+  /// No description provided for @authFullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get authFullNameHint;
+
+  /// No description provided for @authCreatePasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password'**
+  String get authCreatePasswordHint;
+
+  /// No description provided for @authConfirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get authConfirmPasswordLabel;
+
+  /// No description provided for @authConfirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your password'**
+  String get authConfirmPasswordHint;
+
+  /// No description provided for @authPleaseConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your password'**
+  String get authPleaseConfirmPassword;
+
+  /// No description provided for @authPasswordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get authPasswordsDoNotMatch;
+
+  /// No description provided for @authAccountCreatedSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created successfully! Please sign in.'**
+  String get authAccountCreatedSignIn;
+
+  /// No description provided for @authAlreadyHaveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get authAlreadyHaveAccountPrompt;
+
+  /// No description provided for @authForgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot Password'**
+  String get authForgotPasswordTitle;
+
+  /// No description provided for @authForgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address and we will send you a 6-digit reset code'**
+  String get authForgotPasswordSubtitle;
+
+  /// No description provided for @authResetCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for that email, a 6-digit reset code has been sent.'**
+  String get authResetCodeSent;
+
+  /// No description provided for @authSendResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Code'**
+  String get authSendResetCode;
+
+  /// No description provided for @authResetPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get authResetPasswordTitle;
+
+  /// No description provided for @authResetPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to your email and choose a new password'**
+  String get authResetPasswordSubtitle;
+
+  /// No description provided for @authPleaseEnterResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the 6-digit reset code'**
+  String get authPleaseEnterResetCode;
+
+  /// No description provided for @authResetCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Code'**
+  String get authResetCodeLabel;
+
+  /// No description provided for @authResetCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get authResetCodeHint;
+
+  /// No description provided for @authNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get authNewPasswordLabel;
+
+  /// No description provided for @authNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter new password'**
+  String get authNewPasswordHint;
+
+  /// No description provided for @authPleaseEnterNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a new password'**
+  String get authPleaseEnterNewPassword;
+
+  /// No description provided for @authConfirmNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm New Password'**
+  String get authConfirmNewPasswordLabel;
+
+  /// No description provided for @authConfirmNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter new password'**
+  String get authConfirmNewPasswordHint;
+
+  /// No description provided for @authPleaseConfirmNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your new password'**
+  String get authPleaseConfirmNewPassword;
+
+  /// No description provided for @authPasswordResetSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset successfully! Please sign in.'**
+  String get authPasswordResetSuccess;
+
+  /// No description provided for @authResendResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend Reset Code'**
+  String get authResendResetCode;
+
+  /// No description provided for @authResendCodeCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {seconds}s'**
+  String authResendCodeCountdown(int seconds);
+
+  /// No description provided for @authCreatePasswordEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please create a password'**
+  String get authCreatePasswordEmpty;
+
+  /// No description provided for @authPasswordMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters long'**
+  String get authPasswordMinLength;
+
+  /// No description provided for @authPasswordUppercase.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must contain at least one uppercase letter'**
+  String get authPasswordUppercase;
+
+  /// No description provided for @authPasswordLowercase.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must contain at least one lowercase letter'**
+  String get authPasswordLowercase;
+
+  /// No description provided for @authPasswordDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must contain at least one digit'**
+  String get authPasswordDigit;
+
+  /// No description provided for @authPasswordSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must contain at least one special character'**
+  String get authPasswordSpecial;
+
+  /// No description provided for @authPasswordTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too long (max 72 bytes)'**
+  String get authPasswordTooLong;
+
+  /// No description provided for @authShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// No description provided for @authHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
 }
 
 class _AppLocalizationsDelegate

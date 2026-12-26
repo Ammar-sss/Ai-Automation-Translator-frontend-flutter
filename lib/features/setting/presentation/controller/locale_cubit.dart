@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
@@ -11,7 +13,7 @@ class LocaleCubit extends Cubit<LocaleState> {
   }) : _storageService = storageService,
        super(LocaleState(locale: initialLocale)) {
     if (storageService != null) {
-      _loadSavedLocale();
+      unawaited(_loadSavedLocale());
     }
   }
 
@@ -26,6 +28,7 @@ class LocaleCubit extends Cubit<LocaleState> {
 
   Future<void> _loadSavedLocale() async {
     final savedCode = await _storageService?.getLocale();
+    if (isClosed) return;
     if (savedCode != null && savedCode.isNotEmpty) {
       final newLocale = Locale(savedCode);
       if (state.locale != newLocale) {

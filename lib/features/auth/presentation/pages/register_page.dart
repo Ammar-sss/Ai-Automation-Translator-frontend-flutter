@@ -2,12 +2,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
+import 'package:smart_translator_test/core/util/password_validator.dart';
+import 'package:smart_translator_test/core/widgets/auth_password_field.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_footer_prompt.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_header.dart';
-import 'package:smart_translator_test/features/auth/presentation/widgets/auth_password_field.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_submit_button.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -18,10 +20,6 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  static final RegExp _lowercase = RegExp('[a-z]');
-  static final RegExp _uppercase = RegExp('[A-Z]');
-  static final RegExp _digit = RegExp(r'\d');
-
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -61,22 +59,22 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   String? _validatePassword(String? val) {
-    if (val == null || val.isEmpty) return 'Please create a password';
-    if (val.length < 8) return 'Password must be at least 8 characters';
-    if (!_lowercase.hasMatch(val)) {
-      return 'Password must contain at least one lowercase letter';
-    }
-    if (!_uppercase.hasMatch(val)) {
-      return 'Password must contain at least one uppercase letter';
-    }
-    if (!_digit.hasMatch(val)) {
-      return 'Password must contain at least one number';
-    }
-    return null;
+    final l10n = context.l10n;
+    return PasswordValidator.validate(
+      val,
+      emptyMessage: l10n.authCreatePasswordEmpty,
+      minLengthMessage: l10n.authPasswordMinLength,
+      uppercaseMessage: l10n.authPasswordUppercase,
+      lowercaseMessage: l10n.authPasswordLowercase,
+      digitMessage: l10n.authPasswordDigit,
+      specialCharacterMessage: l10n.authPasswordSpecial,
+      tooLongMessage: l10n.authPasswordTooLong,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -96,13 +94,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 showAppSnackBar(context, state.message, isError: true);
               } else if (state is AuthCodeRequired) {
                 if (GoRouter.maybeOf(context) != null) {
-                  context.go(AppRoutes.verifyCode, extra: state.email);
+                  context.go(
+                    AppRoutes.verifyCode,
+                    extra: {'email': state.email, 'password': state.password},
+                  );
                 }
               } else if (state is AuthRegistrationSuccess) {
-                showAppSnackBar(
-                  context,
-                  'Account created successfully! Please sign in.',
-                );
+                showAppSnackBar(context, l10n.authAccountCreatedSignIn);
                 _goToLogin();
               }
             },
@@ -122,11 +120,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const AuthHeader(
+                          AuthHeader(
                             icon: Icons.person_add_alt_1_rounded,
-                            title: 'Create Account',
-                            subtitle:
-                                'Sign up to get started with Smart Translator',
+                            title: l10n.authCreateAccount,
+                            subtitle: l10n.authRegisterSubtitle,
                           ),
                           const SizedBox(height: 32),
                           TextFormField(
@@ -136,14 +133,14 @@ class _RegisterPageState extends State<RegisterPage> {
                             autofillHints: const [AutofillHints.name],
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
-                                return 'Please enter your full name';
+                                return l10n.authPleaseEnterFullName;
                               }
                               return null;
                             },
-                            decoration: const InputDecoration(
-                              labelText: 'Full Name',
-                              hintText: 'Enter your full name',
-                              prefixIcon: Icon(Icons.person_outline),
+                            decoration: InputDecoration(
+                              labelText: l10n.authFullNameLabel,
+                              hintText: l10n.authFullNameHint,
+                              prefixIcon: const Icon(Icons.person_outline),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -155,24 +152,24 @@ class _RegisterPageState extends State<RegisterPage> {
                             autocorrect: false,
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
-                                return 'Please enter your email';
+                                return l10n.authPleaseEnterEmail;
                               }
                               if (!val.contains('@')) {
-                                return 'Please enter a valid email address';
+                                return l10n.authPleaseEnterValidEmail;
                               }
                               return null;
                             },
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'Enter your email',
-                              prefixIcon: Icon(Icons.email_outlined),
+                            decoration: InputDecoration(
+                              labelText: l10n.authEmailLabel,
+                              hintText: l10n.authEmailHint,
+                              prefixIcon: const Icon(Icons.email_outlined),
                             ),
                           ),
                           const SizedBox(height: 16),
                           AuthPasswordField(
                             controller: _passwordController,
-                            labelText: 'Password',
-                            hintText: 'Create a password',
+                            labelText: l10n.authPasswordLabel,
+                            hintText: l10n.authCreatePasswordHint,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.newPassword],
                             validator: _validatePassword,
@@ -180,30 +177,30 @@ class _RegisterPageState extends State<RegisterPage> {
                           const SizedBox(height: 16),
                           AuthPasswordField(
                             controller: _confirmPasswordController,
-                            labelText: 'Confirm Password',
-                            hintText: 'Confirm your password',
+                            labelText: l10n.authConfirmPasswordLabel,
+                            hintText: l10n.authConfirmPasswordHint,
                             textInputAction: TextInputAction.done,
                             autofillHints: const [AutofillHints.newPassword],
                             onSubmitted: (_) => _submit(),
                             validator: (val) {
                               if (val == null || val.isEmpty) {
-                                return 'Please confirm your password';
+                                return l10n.authPleaseConfirmPassword;
                               }
                               if (val != _passwordController.text) {
-                                return 'Passwords do not match';
+                                return l10n.authPasswordsDoNotMatch;
                               }
                               return null;
                             },
                           ),
                           const SizedBox(height: 24),
                           AuthSubmitButton(
-                            label: 'Register',
+                            label: l10n.authRegister,
                             onPressed: _submit,
                           ),
                           const SizedBox(height: 16),
                           AuthFooterPrompt(
-                            prompt: 'Already have an account?',
-                            actionLabel: 'Login',
+                            prompt: l10n.authAlreadyHaveAccountPrompt,
+                            actionLabel: l10n.authLogin,
                             onPressed: () => context.go(AppRoutes.login),
                           ),
                         ],

@@ -1,27 +1,38 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
+import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart'
-    show Folder;
+import 'package:smart_translator_test/core/services/audio_player_service.dart';
 import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/practice/presentation/controller/practice_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 import '../models/practice_models.dart';
 import 'flashcard_practice_page.dart';
 
 class PracticePage extends StatefulWidget {
-  const new({super.key, this.folder, this.initialTerms});
+  const new({
+    super.key,
+    this.folder,
+    this.initialTerms,
+    this.audioPlayerService,
+    this.streakService,
+  });
 
-  final Folder? folder;
-  final List<Term>? initialTerms;
+  final FolderEntity? folder;
+  final List<TermEntity>? initialTerms;
+  final AudioPlayerService? audioPlayerService;
+  final PracticeStreakService? streakService;
 
   @override
   State<PracticePage> createState() => _PracticePageState();
@@ -33,39 +44,22 @@ class _PracticePageState extends State<PracticePage> {
   bool _loadFailed = false;
 
   late final ElevenLabsService _elevenLabsService;
+  late final AudioPlayerService _audioPlayerService;
+  late final PracticeStreakService _streakService;
 
   @override
   void initState() {
     super.initState();
-    PracticeStreakService.instance.recordPracticeToday();
     try {
       _elevenLabsService = context.read<ElevenLabsService>();
     } on ProviderNotFoundException {
       _elevenLabsService = ElevenLabsService();
     }
-    _loadDeck();
-  }
-
-  Flashcard _mapTermToFlashcard(Term term) {
-    final meaning = term.termDefinitions.isNotEmpty
-        ? term.termDefinitions.first.definition
-        : '';
-    final translations = term.termDefinitions.map((d) => d.definition).toList();
-    final example = term.termExamples.isNotEmpty
-        ? term.termExamples.first.exampleSentence
-        : term.termWord;
-    final exampleTranslation = term.exampleDefinitions.isNotEmpty
-        ? term.exampleDefinitions.first.exampleDefinition
-        : '';
-    final fallback = meaning.isEmpty ? term.termWord : meaning;
-    return Flashcard(
-      term: term.termWord,
-      meaning: meaning.isEmpty ? term.termWord : meaning,
-      translations: [if (translations.isEmpty) fallback, ...translations],
-      example: example,
-      highlight: term.termWord,
-      exampleTranslation: exampleTranslation,
-    );
+    _audioPlayerService =
+        widget.audioPlayerService ?? context.read<AudioPlayerService>();
+    _streakService =
+        widget.streakService ?? context.read<PracticeStreakService>();
+    unawaited(_loadDeck());
   }
 
   Flashcard _mapEntityToFlashcard(TermEntity e) {
@@ -89,25 +83,23 @@ class _PracticePageState extends State<PracticePage> {
     var cards = <Flashcard>[];
     var failed = false;
 
-    if (widget.initialTerms != null && widget.initialTerms!.isNotEmpty) {
-      cards = widget.initialTerms!.map(_mapTermToFlashcard).toList();
+    if (widget.initialTerms != null) {
+      cards = widget.initialTerms!.map(_mapEntityToFlashcard).toList();
     } else if (widget.folder != null) {
       try {
-        final folderCubit = context.read<FolderCubit>();
-        final entities = await folderCubit.folderRepository.getTermsByFolderId(
+        final entities = await context.read<PracticeCubit>().loadFolderTerms(
           widget.folder!.id,
         );
         cards = entities.map(_mapEntityToFlashcard).toList();
-      } catch (e, st) {
+      } on Object catch (_) {
         failed = true;
-        AppLogger.error('PracticePage._loadDeck folder terms failed', e, st);
       }
     } else {
       try {
         final vocabCubit = context.read<VocabularyCubit>();
         await vocabCubit.getAllTerms();
-        cards = vocabCubit.cachedTerms.map(_mapTermToFlashcard).toList();
-      } catch (e, st) {
+        cards = vocabCubit.cachedTerms.map(_mapEntityToFlashcard).toList();
+      } on Object catch (e, st) {
         failed = true;
         AppLogger.error('PracticePage._loadDeck all terms failed', e, st);
       }
@@ -125,50 +117,90 @@ class _PracticePageState extends State<PracticePage> {
   Future<void> _speakWord(String text) async {
     try {
       final code = detectLanguageCode(text) ?? 'en';
-      await _elevenLabsService.textToSpeech(text, languageCode: code);
-    } catch (e, st) {
+      final audioBytes = await _elevenLabsService.textToSpeech(
+        text,
+        languageCode: code,
+      );
+      if (!mounted) return;
+      if (audioBytes != null) {
+        await _audioPlayerService.playBytes(audioBytes);
+      } else {
+        showAppSnackBar(
+          context,
+          context.l10n.practiceFailedToPlayAudio,
+          isError: true,
+        );
+      }
+    } on Object catch (e, st) {
       AppLogger.error('PracticePage._speakWord', e, st);
       if (mounted) {
-        showAppSnackBar(context, 'Failed to play audio');
+        showAppSnackBar(
+          context,
+          context.l10n.practiceFailedToPlayAudio,
+          isError: true,
+        );
       }
     }
   }
 
+  Future<int> _completeSession() async {
+    await _streakService.recordPracticeToday();
+    return await _streakService.getCurrentStreakDays();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final overlayStyle = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    );
+
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyle,
+        child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
     }
 
     if (_loadFailed) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Could not load flashcards'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  setState(() => _isLoading = true);
-                  _loadDeck();
-                },
-                child: const Text('Retry'),
-              ),
-            ],
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyle,
+        child: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.practiceCouldNotLoad),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() => _isLoading = true);
+                    unawaited(_loadDeck());
+                  },
+                  child: Text(l10n.practiceRetry),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return FlashcardPracticePage(
-      savedCards: _flashcards,
-      onTranslate: () => context.go(AppRoutes.translate),
-      onBrowse: () => context.go(AppRoutes.vocabulary),
-      onAddWord: (word) {
-        showAppSnackBar(context, 'Added $word');
-      },
-      onSpeak: _speakWord,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: FlashcardPracticePage(
+        savedCards: _flashcards,
+        onTranslate: () => context.go(AppRoutes.translate),
+        onBrowse: () => context.go(AppRoutes.vocabulary),
+        onAddWord: (word) {
+          showAppSnackBar(context, l10n.practiceWordAdded(word));
+        },
+        onSpeak: _speakWord,
+        onSessionCompleted: _completeSession,
+      ),
     );
   }
 }

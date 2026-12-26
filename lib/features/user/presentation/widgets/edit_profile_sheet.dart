@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
-import 'package:smart_translator_test/features/user/data/models/update_user_profile_request.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 
 class EditProfileSheet extends StatefulWidget {
@@ -42,9 +41,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
       _errorMessage = null;
     });
 
-    final error = await context.read<UserCubit>().updateProfile(
-      UpdateUserProfile(username: trimmedName),
-    );
+    final error = await context.read<UserCubit>().updateProfile(trimmedName);
 
     if (!mounted) return;
     if (error == null) {

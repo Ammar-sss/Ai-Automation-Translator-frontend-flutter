@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
@@ -24,7 +27,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _completeOnboarding(BuildContext context) async {
-    await SecureStorageService().setOnboardingSeen();
+    await context.read<SecureStorageService>().setOnboardingSeen();
     if (context.mounted) {
       if (GoRouter.maybeOf(context) != null) {
         context.go(AppRoutes.login);
@@ -74,7 +77,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
-                        onPressed: () => _completeOnboarding(context),
+                        onPressed: () =>
+                            unawaited(_completeOnboarding(context)),
                         style: TextButton.styleFrom(
                           foregroundColor: scheme.onSurfaceVariant,
                           minimumSize: const Size(64, 48),
@@ -137,7 +141,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 curve: Curves.easeInOutCubic,
                               );
                             } else {
-                              _completeOnboarding(context);
+                              unawaited(_completeOnboarding(context));
                             }
                           },
                           style: ElevatedButton.styleFrom(

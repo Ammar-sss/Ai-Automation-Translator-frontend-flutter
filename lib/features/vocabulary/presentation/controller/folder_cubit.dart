@@ -1,57 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 
 part 'folder_state.dart';
 
+@injectable
 class FolderCubit extends Cubit<FolderState> {
-  new({required this._folderRepository}) : super(const FolderInitial());
+  new({required this.folderRepository}) : super(const FolderInitial());
 
-  final FolderRepository _folderRepository;
-  FolderRepository get folderRepository => _folderRepository;
+  final FolderRepository folderRepository;
+  FolderRepository get _folderRepository => folderRepository;
 
   List<FolderInfo> _cachedFolders = [];
   int? _currentFolderId;
-  List<Term> _currentFolderTerms = [];
-
-  Folder _mapEntityToFolder(FolderEntity e) =>
-      Folder(id: e.id, name: e.name, createdAt: e.createdAt);
-
-  TermEntity _mapTermToEntity(Term t) => TermEntity(
-    id: t.id,
-    termWord: t.termWord,
-    sourceLanguage: t.sourceLanguage,
-    targetLanguage: t.targetLanguage,
-    definitions: t.termDefinitions.map((d) => d.definition).toSet(),
-    examples: t.termExamples.map((e) => e.exampleSentence).toSet(),
-    exampleDefinitions: t.exampleDefinitions
-        .map((ed) => ed.exampleDefinition)
-        .toSet(),
-  );
-
-  Term _mapEntityToTerm(TermEntity e) => Term(
-    id: e.id,
-    termWord: e.termWord,
-    sourceLanguage: e.sourceLanguage,
-    targetLanguage: e.targetLanguage,
-    termDefinitions: e.definitions
-        .map((d) => TermDefinition(id: 0, definition: d))
-        .toSet(),
-    termExamples: e.examples
-        .map((ex) => Example(id: 0, exampleSentence: ex))
-        .toSet(),
-    exampleDefinitions: e.exampleDefinitions
-        .map((ed) => ExampleDefinition(id: 0, exampleDefinition: ed))
-        .toSet(),
-  );
+  List<TermEntity> _currentFolderTerms = [];
 
   // ---------------------------------------------------------------------------
   // Folder operations
@@ -64,16 +30,11 @@ class FolderCubit extends Cubit<FolderState> {
     try {
       final folderData = await _folderRepository.getAllFoldersWithTermCount();
       _cachedFolders = folderData
-          .map(
-            (d) => FolderInfo(
-              folder: _mapEntityToFolder(d.folder),
-              termCount: d.termCount,
-            ),
-          )
+          .map((d) => FolderInfo(folder: d.folder, termCount: d.termCount))
           .toList();
 
       emit(FoldersLoaded(folders: _cachedFolders));
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.error('FolderCubit.loadFolders', e, st);
       emit(FolderFailure(folders: _cachedFolders, message: e.toString()));
     }
@@ -86,7 +47,7 @@ class FolderCubit extends Cubit<FolderState> {
       final folderId = await _folderRepository.createFolder(trimmed);
       await loadFolders();
       return folderId;
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -103,7 +64,7 @@ class FolderCubit extends Cubit<FolderState> {
       if (trimmed.isEmpty) return;
       await _folderRepository.renameFolder(folderId, trimmed);
       await loadFolders();
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -121,7 +82,7 @@ class FolderCubit extends Cubit<FolderState> {
         _currentFolderTerms = [];
       }
       await loadFolders();
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -146,7 +107,7 @@ class FolderCubit extends Cubit<FolderState> {
     );
     try {
       final entities = await _folderRepository.getTermsByFolderId(folderId);
-      _currentFolderTerms = entities.map(_mapEntityToTerm).toList();
+      _currentFolderTerms = entities;
       emit(
         FolderTermsLoaded(
           folders: _cachedFolders,
@@ -154,7 +115,7 @@ class FolderCubit extends Cubit<FolderState> {
           terms: _currentFolderTerms,
         ),
       );
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -167,16 +128,13 @@ class FolderCubit extends Cubit<FolderState> {
   }
 
   Future<void> saveTermToFolder({
-    required Term term,
+    required TermEntity term,
     required int folderId,
   }) async {
     try {
-      await _folderRepository.saveTermToFolder(
-        term: _mapTermToEntity(term),
-        folderId: folderId,
-      );
+      await _folderRepository.saveTermToFolder(term: term, folderId: folderId);
       await loadFolders();
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -204,7 +162,7 @@ class FolderCubit extends Cubit<FolderState> {
       );
       await loadTermsInFolder(folderId);
       await loadFolders();
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         FolderFailure(
           folders: _cachedFolders,
@@ -228,10 +186,9 @@ class FolderCubit extends Cubit<FolderState> {
     );
   }
 
-  Future<Folder?> getFolderById(int id) async {
+  Future<FolderEntity?> getFolderById(int id) async {
     final foldersData = await _folderRepository.getAllFolders();
-    final match = foldersData.where((f) => f.id == id).firstOrNull;
-    return match != null ? _mapEntityToFolder(match) : null;
+    return foldersData.where((f) => f.id == id).firstOrNull;
   }
 
   void reset() {

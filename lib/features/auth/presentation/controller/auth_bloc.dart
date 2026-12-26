@@ -2,19 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
 part 'auth_event.dart';
 part 'auth_state.dart';
 
+@lazySingleton
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   new({required this.authRepository, required this.storageService})
     : super(AuthInitial()) {
@@ -23,6 +21,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthRegisterRequested>(_authRegisterRequested);
     on<AuthVerifyCodeRequested>(_authVerifyCodeRequested);
     on<AuthResendCodeRequested>(_authResendCodeRequested);
+    on<AuthPasswordResetRequested>(_authPasswordResetRequested);
+    on<AuthPasswordResetConfirmed>(_authPasswordResetConfirmed);
     on<AuthLogoutRequested>(_authLogoutRequested);
     on<AuthDeleteMyAccountRequested>(_authDeleteMyAccountRequested);
     on<AuthSessionExpired>(_authSessionExpired);
@@ -32,14 +32,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository authRepository;
   final SecureStorageService storageService;
 
+  @disposeMethod
+  Future<void> dispose() => close();
+
+  String _encodeUserEntity(UserEntity user) => jsonEncode({
+    'id': user.id,
+    'username': user.username,
+    'email': user.email,
+    'enabled': user.enabled,
+  });
+
   Future<void> _clearCachedUserBeforeSwitch() async {
     try {
       await storageService.clearUser();
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.error('AuthBloc.clearUser on account switch', e, st);
       try {
         await storageService.clearToken();
-      } catch (cleanupError, cleanupStack) {
+      } on Object catch (cleanupError, cleanupStack) {
         AppLogger.error(
           'AuthBloc.clearToken after profile cleanup failure',
           cleanupError,
@@ -48,7 +58,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       try {
         await storageService.clearLastUserId();
-      } catch (cleanupError, cleanupStack) {
+      } on Object catch (cleanupError, cleanupStack) {
         AppLogger.error(
           'AuthBloc.clearLastUserId after profile cleanup failure',
           cleanupError,
@@ -77,21 +87,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final response = await authRepository.login(
-        LoginRequest(email: event.email, password: event.password),
+      final result = await authRepository.login(
+        email: event.email,
+        password: event.password,
       );
-      if (response.user != null) {
-        final lastUserId = await storageService.getLastUserId();
-        if (lastUserId != null && lastUserId != response.user!.id) {
-          await _clearCachedUserBeforeSwitch();
-        }
-        await storageService.saveLastUserId(response.user!.id);
-        await storageService.saveUserJson(jsonEncode(response.user!.toJson()));
-      }
-      emit(AuthAuthenticated(user: response.user));
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(AuthFailure(message: error));
+      await result.match<Future<void>>(
+        (failure) async => emit(AuthFailure(message: failure.message)),
+        (response) async {
+          if (response.user != null) {
+            final lastUserId = await storageService.getLastUserId();
+            if (lastUserId != null && lastUserId != response.user!.id) {
+              await _clearCachedUserBeforeSwitch();
+            }
+            await storageService.saveLastUserId(response.user!.id);
+            await storageService.saveUserJson(
+              _encodeUserEntity(response.user!),
+            );
+          }
+          emit(AuthAuthenticated(user: response.user));
+        },
+      );
+    } on Object catch (error) {
+      emit(AuthFailure(message: AppFailure.fromError(error).message));
     }
   }
 
@@ -100,19 +117,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    try {
-      await authRepository.register(
-        RegisterRequest(
-          username: event.username,
-          email: event.email,
-          password: event.password,
-        ),
-      );
-      emit(AuthCodeRequired(email: event.email));
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(AuthFailure(message: error));
-    }
+    final result = await authRepository.register(
+      username: event.username,
+      email: event.email,
+      password: event.password,
+    );
+    result.match(
+      (failure) => emit(AuthFailure(message: failure.message)),
+      (_) =>
+          emit(AuthCodeRequired(email: event.email, password: event.password)),
+    );
   }
 
   Future<void> _authVerifyCodeRequested(
@@ -120,15 +134,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    try {
-      await authRepository.verifyCode(
-        VerifyCodeRequest(email: event.email, code: event.code),
-      );
-      emit(AuthVerificationSuccess());
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(AuthFailure(message: error));
-    }
+    final result = await authRepository.verifyCode(
+      email: event.email,
+      code: event.code,
+      password: event.password,
+    );
+    result.match(
+      (failure) => emit(AuthFailure(message: failure.message)),
+      (_) => emit(AuthVerificationSuccess()),
+    );
   }
 
   Future<void> _authResendCodeRequested(
@@ -136,13 +150,41 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    try {
-      await authRepository.resendCode(ResendCodeRequest(email: event.email));
-      emit(AuthCodeResent());
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(AuthFailure(message: error));
-    }
+    final result = await authRepository.resendCode(email: event.email);
+    result.match(
+      (failure) => emit(AuthFailure(message: failure.message)),
+      (_) => emit(AuthCodeResent()),
+    );
+  }
+
+  Future<void> _authPasswordResetRequested(
+    AuthPasswordResetRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    final result = await authRepository.requestPasswordReset(
+      email: event.email,
+    );
+    result.match(
+      (failure) => emit(AuthFailure(message: failure.message)),
+      (_) => emit(AuthPasswordResetCodeSent(email: event.email)),
+    );
+  }
+
+  Future<void> _authPasswordResetConfirmed(
+    AuthPasswordResetConfirmed event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    final result = await authRepository.resetPassword(
+      email: event.email,
+      code: event.code,
+      newPassword: event.newPassword,
+    );
+    result.match(
+      (failure) => emit(AuthFailure(message: failure.message)),
+      (_) => emit(AuthPasswordResetSuccess()),
+    );
   }
 
   Future<void> _authLogoutRequested(
@@ -153,11 +195,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final refreshToken = await storageService.getRefreshToken();
       if (refreshToken != null && refreshToken.isNotEmpty) {
-        await authRepository.logout(
-          RefreshTokenRequest(refreshToken: refreshToken),
+        final logoutResult = await authRepository.logout(
+          refreshToken: refreshToken,
+        );
+        logoutResult.match(
+          (failure) => AppLogger.warning(
+            'AuthBloc._authLogoutRequested failed',
+            failure,
+          ),
+          (_) {},
         );
       }
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.warning(
         'AuthBloc._authLogoutRequested network logout failed',
         e,
@@ -167,8 +216,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await storageService.clearToken();
       await storageService.clearLastUserId();
       try {
-        await authRepository.clearLocalData();
-      } catch (e, st) {
+        final clearResult = await authRepository.clearLocalData();
+        clearResult.match(
+          (failure) => AppLogger.error(
+            'AuthBloc.clearLocalData on logout',
+            failure,
+            StackTrace.current,
+          ),
+          (_) {},
+        );
+      } on Object catch (e, st) {
         AppLogger.error('AuthBloc.clearLocalData on logout', e, st);
       }
       emit(AuthUnAuthenticated());
@@ -180,18 +237,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     final previousState = state;
-    try {
-      await authRepository.deleteMyAccount();
-      emit(AuthUnAuthenticated());
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
+    final result = await authRepository.deleteMyAccount(
+      password: event.password,
+    );
+    result.match((failure) {
       final user = switch (previousState) {
         AuthAuthenticated(:final user) => user,
         AuthAccountDeletionFailure(:final user) => user,
         _ => null,
       };
-      emit(AuthAccountDeletionFailure(message: error, user: user));
-    }
+      emit(AuthAccountDeletionFailure(message: failure.message, user: user));
+    }, (_) => emit(AuthUnAuthenticated()));
   }
 
   Future<void> _authSessionExpired(
@@ -207,30 +263,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    try {
-      final refreshToken = await storageService.getRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) {
-        await storageService.clearToken();
-        emit(AuthUnAuthenticated());
-        return;
-      }
-      final response = await authRepository.refreshToken(
-        RefreshTokenRequest(refreshToken: refreshToken),
-      );
-      if (response.user != null) {
-        final lastUserId = await storageService.getLastUserId();
-        if (lastUserId != null && lastUserId != response.user!.id) {
-          await _clearCachedUserBeforeSwitch();
-        }
-        await storageService.saveLastUserId(response.user!.id);
-        await storageService.saveUserJson(jsonEncode(response.user!.toJson()));
-      }
-      emit(AuthAuthenticated(user: response.user));
-    } catch (e) {
-      final error = e.toString().replaceAll('Exception: ', '');
-      emit(AuthFailure(message: error));
+    final refreshToken = await storageService.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
       await storageService.clearToken();
       emit(AuthUnAuthenticated());
+      return;
     }
+    final result = await authRepository.refreshToken(
+      refreshToken: refreshToken,
+    );
+    await result.match<Future<void>>(
+      (failure) async {
+        emit(AuthFailure(message: failure.message));
+        await storageService.clearToken();
+        emit(AuthUnAuthenticated());
+      },
+      (response) async {
+        if (response.user != null) {
+          final lastUserId = await storageService.getLastUserId();
+          if (lastUserId != null && lastUserId != response.user!.id) {
+            await _clearCachedUserBeforeSwitch();
+          }
+          await storageService.saveLastUserId(response.user!.id);
+          await storageService.saveUserJson(_encodeUserEntity(response.user!));
+        }
+        emit(AuthAuthenticated(user: response.user));
+      },
+    );
   }
 }

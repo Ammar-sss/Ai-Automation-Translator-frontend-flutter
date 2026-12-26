@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,7 @@ import 'package:smart_translator_test/core/widgets/setting_group.dart';
 import 'package:smart_translator_test/core/widgets/setting_switch.dart';
 import 'package:smart_translator_test/core/widgets/setting_tile.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
+import 'package:smart_translator_test/features/user/presentation/widgets/change_password_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/profile_header.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
@@ -33,8 +36,8 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     // Fetch latest profile status and vocabulary terms when ProfilePage opens
-    context.read<UserCubit>().getProfile(forceRefresh: true);
-    context.read<VocabularyCubit>().getAllTerms();
+    unawaited(context.read<UserCubit>().getProfile(forceRefresh: true));
+    unawaited(context.read<VocabularyCubit>().getAllTerms());
   }
 
   // ----- actions -----------------------------------------------------------
@@ -55,6 +58,27 @@ class _ProfilePageState extends State<ProfilePage> {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             content: Text(context.l10n.profileUpdated),
+          ),
+        );
+    }
+  }
+
+  Future<void> _changePassword() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const ChangePasswordSheet(),
+    );
+    if (changed == true && mounted) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(context.l10n.profilePasswordChanged),
           ),
         );
     }
@@ -125,40 +149,69 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _confirmDeleteAccount() {
     final l10n = context.l10n;
-    showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-        return AlertDialog(
-          icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
-          title: Text(l10n.deleteAccountTitle),
-          content: Text(l10n.deleteAccountMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.error,
-                foregroundColor: scheme.onError,
+    final passwordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    unawaited(
+      showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          final scheme = Theme.of(dialogContext).colorScheme;
+          return AlertDialog(
+            icon: Icon(Icons.delete_forever_rounded, color: scheme.error),
+            title: Text(l10n.deleteAccountTitle),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.deleteAccountMessage),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: passwordController,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Password',
+                      hintText: 'Enter your password to confirm',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    validator: (val) => (val == null || val.isEmpty)
+                        ? 'Please enter your password'
+                        : null,
+                  ),
+                ],
               ),
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text(l10n.deleteAccount),
             ),
-          ],
-        );
-      },
-    ).then((confirmed) {
-      if (confirmed == true && mounted) {
-        _scheduleAccountDeletion();
-      }
-    });
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                ),
+                onPressed: () {
+                  if (formKey.currentState?.validate() == true) {
+                    Navigator.pop(dialogContext, passwordController.text);
+                  }
+                },
+                child: Text(l10n.deleteAccount),
+              ),
+            ],
+          );
+        },
+      ).then<void>((password) {
+        passwordController.dispose();
+        if (password != null && password.isNotEmpty && mounted) {
+          _scheduleAccountDeletion(password);
+        }
+      }),
+    );
   }
 
-  void _scheduleAccountDeletion() {
+  void _scheduleAccountDeletion(String password) {
     const duration = Duration(seconds: 5);
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
@@ -255,7 +308,9 @@ class _ProfilePageState extends State<ProfilePage> {
       _deleteAccountTimer = null;
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
-      context.read<AuthBloc>().add(AuthDeleteMyAccountRequested());
+      context.read<AuthBloc>().add(
+        AuthDeleteMyAccountRequested(password: password),
+      );
     });
   }
 
@@ -283,6 +338,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
 
     return BlocListener<AuthBloc, AuthState>(
@@ -302,6 +358,13 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: isDark
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            ),
             backgroundColor: Colors.transparent,
             title: Text(
               l10n.profile,
@@ -402,6 +465,12 @@ class _ProfilePageState extends State<ProfilePage> {
                                     onTap: () {
                                       context.go(AppRoutes.vocabulary);
                                     },
+                                  ),
+                                  SettingTile(
+                                    icon: Icons.lock_outline_rounded,
+                                    title: 'Change Password',
+                                    subtitle: 'Update your account password',
+                                    onTap: _changePassword,
                                   ),
                                   BlocSelector<ThemeCubit, ThemeState, bool>(
                                     selector: (state) =>

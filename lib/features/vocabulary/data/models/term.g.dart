@@ -15,9 +15,10 @@ Term _$TermFromJson(Map<String, dynamic> json) => Term(
   termExamples: (json['termExamples'] as List<dynamic>)
       .map((e) => Example.fromJson(e as Map<String, dynamic>))
       .toSet(),
-  exampleDefinitions: (json['exampleDefinitions'] as List<dynamic>)
-      .map((e) => ExampleDefinition.fromJson(e as Map<String, dynamic>))
-      .toSet(),
+  exampleDefinitions:
+      (_readExampleTranslations(json, 'exampleDefinitions') as List<dynamic>)
+          .map((e) => ExampleDefinition.fromJson(e as Map<String, dynamic>))
+          .toSet(),
   sourceLanguage: json['sourceLanguage'] as String?,
   targetLanguage: json['targetLanguage'] as String?,
 );

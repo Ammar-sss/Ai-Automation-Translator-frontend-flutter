@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,12 +10,12 @@ import 'package:smart_translator_test/core/services/audio_player_service.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 
 class VocabularyDetail extends StatelessWidget {
   const new({super.key, required this.term, this.elevenLabsService});
 
-  final Term term;
+  final TermEntity term;
   final ElevenLabsService? elevenLabsService;
 
   ElevenLabsService _resolveTtsService(BuildContext context) {
@@ -26,7 +28,7 @@ class VocabularyDetail extends StatelessWidget {
   }
 
   /// Opens the detail as a bottom sheet.
-  static Future<void> show(BuildContext context, Term term) {
+  static Future<void> show(BuildContext context, TermEntity term) {
     ElevenLabsService? ttsService;
     try {
       ttsService = context.read<ElevenLabsService>();
@@ -48,7 +50,7 @@ class VocabularyDetail extends StatelessWidget {
   }
 
   void _copyWord(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: term.termWord));
+    unawaited(Clipboard.setData(ClipboardData(text: term.termWord)));
     showAppSnackBar(context, context.l10n.wordCopied(term.termWord));
   }
 
@@ -66,7 +68,7 @@ class VocabularyDetail extends StatelessWidget {
       } else {
         showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
       }
-    } catch (e) {
+    } on Object catch (e) {
       if (!context.mounted) return;
       showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));
     }
@@ -77,8 +79,8 @@ class VocabularyDetail extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final l10n = context.l10n;
 
-    final definitions = term.termDefinitions.toList(growable: false);
-    final examples = term.termExamples.toList(growable: false);
+    final definitions = term.definitions.toList(growable: false);
+    final examples = term.examples.toList(growable: false);
     final translations = term.exampleDefinitions.toList(growable: false);
     final paired = translations.length == examples.length;
 
@@ -176,8 +178,8 @@ class VocabularyDetail extends StatelessWidget {
                   for (final (i, def) in definitions.indexed)
                     _DefinitionCard(
                       index: i + 1,
-                      definition: def.definition,
-                      onPronounce: () => _speak(context, def.definition),
+                      definition: def,
+                      onPronounce: () => _speak(context, def),
                       isRtl: isRtl,
                     ),
 
@@ -198,11 +200,9 @@ class VocabularyDetail extends StatelessWidget {
                   for (final (i, ex) in examples.indexed)
                     _ExampleCard(
                       index: i + 1,
-                      example: ex.exampleSentence,
-                      translation: paired
-                          ? translations[i].exampleDefinition
-                          : null,
-                      onPronounce: () => _speak(context, ex.exampleSentence),
+                      example: ex,
+                      translation: paired ? translations[i] : null,
+                      onPronounce: () => _speak(context, ex),
                       isRtl: isRtl,
                     ),
                 const SizedBox(height: 16),

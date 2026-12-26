@@ -384,6 +384,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileUpdated => 'تم تحديث الملف الشخصي';
 
   @override
+  String get profileChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get profileCurrentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get profileCurrentPasswordHint => 'أدخل كلمة المرور الحالية';
+
+  @override
+  String get profilePleaseEnterCurrentPassword =>
+      'يرجى إدخال كلمة المرور الحالية';
+
+  @override
+  String get profileUpdatePassword => 'تحديث كلمة المرور';
+
+  @override
+  String get profilePasswordChanged => 'تم تغيير كلمة المرور بنجاح';
+
+  @override
   String get helpAndSupport => 'المساعدة والدعم';
 
   @override
@@ -639,6 +658,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String addToFolderTitle(String folderName) {
     return 'إضافة إلى $folderName';
   }
+
+  @override
+  String get sourceLanguageTermLabel => 'لغة المصدر (الكلمة)';
+
+  @override
+  String get removeDefinition => 'إزالة التعريف';
+
+  @override
+  String get addDefinition => 'إضافة تعريف';
 
   @override
   String get wordRequired => 'الكلمة *';
@@ -1072,6 +1100,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get practiced => 'تم التدريب';
+
+  @override
   String get syncedTermExistsTitle => 'المصطلح موجود بالفعل';
 
   @override
@@ -1086,4 +1117,389 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncedTermUpdated => 'تم تحديث المصطلح المتزامن.';
+
+  @override
+  String get practiceFailedToPlayAudio => 'تعذّر تشغيل الصوت';
+
+  @override
+  String get practiceCouldNotLoad => 'تعذّر تحميل البطاقات التعليمية';
+
+  @override
+  String get practiceRetry => 'إعادة المحاولة';
+
+  @override
+  String practiceWordAdded(String word) {
+    return 'تمت إضافة $word';
+  }
+
+  @override
+  String get practiceDeckIncomplete => 'المجموعة غير مكتملة';
+
+  @override
+  String get practiceNotEnoughTermsTitle => 'لا توجد كلمات كافية بعد';
+
+  @override
+  String practiceNotEnoughTermsPrefix(int requiredCount) {
+    return 'احفظ ما لا يقل عن $requiredCount كلمات للتدرب بالبطاقات التعليمية. لديك حالياً ';
+  }
+
+  @override
+  String practiceNotEnoughTermsSaved(int savedCount) {
+    return '$savedCount محفوظة';
+  }
+
+  @override
+  String get practiceReadinessMilestone => 'مستوى الجاهزية';
+
+  @override
+  String practiceTermsSavedProgress(int savedCount, int requiredCount) {
+    return '$savedCount / $requiredCount كلمات محفوظة';
+  }
+
+  @override
+  String practiceMoreToUnlock(int remaining) {
+    return 'تبقّى $remaining لفتح وضع التدريب';
+  }
+
+  @override
+  String get practiceTranslateWord => 'ترجم كلمة';
+
+  @override
+  String get practiceBrowseVocabulary => 'تصفح مكتبة المفردات';
+
+  @override
+  String get practiceQuickAddRecommended => 'إضافة سريعة مقترحة';
+
+  @override
+  String get practiceProTipLabel => 'نصيحة';
+
+  @override
+  String get practiceProTipBody =>
+      'احفظ الكلمات فوراً أثناء الترجمة، أو استورد مجموعات جاهزة مباشرة من قوائم كلماتك لبدء التكرار المتباعد!';
+
+  @override
+  String get practiceEndSessionTitle => 'إنهاء هذه الجلسة؟';
+
+  @override
+  String get practiceEndSessionMessage => 'لن يتم حفظ تقدمك في هذه الجلسة.';
+
+  @override
+  String get practiceKeepPracticing => 'مواصلة التدريب';
+
+  @override
+  String get practiceEndSession => 'إنهاء الجلسة';
+
+  @override
+  String get practiceVocabularyDrill => 'تدريب المفردات';
+
+  @override
+  String get practiceAgain => 'مرة أخرى';
+
+  @override
+  String get practiceAgainUpper => 'مرة أخرى';
+
+  @override
+  String get practiceGotIt => 'أتقنتها';
+
+  @override
+  String get practiceGotItUpper => 'أتقنتها';
+
+  @override
+  String get practiceIntervalOneMin => '+1 دقيقة';
+
+  @override
+  String get practiceIntervalThreeDays => '3 أيام';
+
+  @override
+  String get practiceTapToFlip => 'اضغط في أي مكان لقلب البطاقة وإظهار المعنى';
+
+  @override
+  String get practiceRevealed => 'مكشوفة';
+
+  @override
+  String get practiceTapToFlipBack => 'اضغط على البطاقة للعودة';
+
+  @override
+  String get practiceExampleInContext => 'مثال في السياق';
+
+  @override
+  String get practiceHeadlineHigh => 'تركيز ممتاز!';
+
+  @override
+  String get practiceHeadlineMid => 'تقدم رائع!';
+
+  @override
+  String get practiceHeadlineLow => 'واصل التقدم!';
+
+  @override
+  String get practiceSessionAccomplished => 'اكتملت الجلسة';
+
+  @override
+  String get practiceAccuracy => 'الدقة';
+
+  @override
+  String get practiceStreakExtended => 'تم تمديد السلسلة!';
+
+  @override
+  String practiceStreakDays(int days) {
+    return '$days أيام متتالية من التعلم';
+  }
+
+  @override
+  String get practiceToReview => 'للمراجعة';
+
+  @override
+  String get practiceReviewing => 'قيد المراجعة';
+
+  @override
+  String practiceTermsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count كلمات',
+      one: 'كلمة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceDuration => 'المدة';
+
+  @override
+  String get practiceXpEarned => 'نقاط الخبرة';
+
+  @override
+  String practiceXpValue(int xp) {
+    return '+$xp XP';
+  }
+
+  @override
+  String get practiceTrickyTermsTitle => 'الكلمات الصعبة في هذه المجموعة';
+
+  @override
+  String practiceItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عناصر',
+      one: 'عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get practiceReviewMistakes => 'مراجعة الأخطاء';
+
+  @override
+  String get practiceMissed => 'فائتة';
+
+  @override
+  String practiceSlowTag(String seconds) {
+    return 'بطيئة ($secondsث)';
+  }
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get sort => 'ترتيب';
+
+  @override
+  String get sortBy => 'الترتيب حسب';
+
+  @override
+  String get sortOriginal => 'النسق الأصلي';
+
+  @override
+  String get sortAlphabetical => 'الأبجدي (أ - ي)';
+
+  @override
+  String get sortReverseAlphabetical => 'الأبجدي (ي - أ)';
+
+  @override
+  String get sortNewest => 'الأحدث أولاً';
+
+  @override
+  String get sortOldest => 'الأقدم أولاً';
+
+  @override
+  String get displayFormat => 'طريقة العرض';
+
+  @override
+  String get originalFormat => 'النسق الأصلي';
+
+  @override
+  String get compactFormat => 'نسق مدمج';
+
+  @override
+  String get sortAndFormat => 'الترتيب والعرض';
+
+  @override
+  String get authWelcomeBack => 'مرحباً بعودتك!';
+
+  @override
+  String get authSignInSubtitle => 'سجّل الدخول لمواصلة استكشاف اللغات';
+
+  @override
+  String get authEmailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get authEmailHint => 'أدخل بريدك الإلكتروني';
+
+  @override
+  String get authPleaseEnterEmail => 'يرجى إدخال بريدك الإلكتروني';
+
+  @override
+  String get authPleaseEnterValidEmail => 'يرجى إدخال عنوان بريد إلكتروني صالح';
+
+  @override
+  String get authPasswordLabel => 'كلمة المرور';
+
+  @override
+  String get authPasswordHint => 'أدخل كلمة المرور';
+
+  @override
+  String get authPleaseEnterPassword => 'يرجى إدخال كلمة المرور';
+
+  @override
+  String get authForgotPassword => 'هل نسيت كلمة المرور؟';
+
+  @override
+  String get authLogin => 'تسجيل الدخول';
+
+  @override
+  String get authNoAccountPrompt => 'ليس لديك حساب؟';
+
+  @override
+  String get authRegister => 'إنشاء حساب';
+
+  @override
+  String get authCreateAccount => 'إنشاء حساب';
+
+  @override
+  String get authRegisterSubtitle => 'سجّل للبدء باستخدام المترجم الذكي';
+
+  @override
+  String get authPleaseEnterFullName => 'يرجى إدخال اسمك الكامل';
+
+  @override
+  String get authFullNameLabel => 'الاسم الكامل';
+
+  @override
+  String get authFullNameHint => 'أدخل اسمك الكامل';
+
+  @override
+  String get authCreatePasswordHint => 'أنشئ كلمة مرور';
+
+  @override
+  String get authConfirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get authConfirmPasswordHint => 'أكّد كلمة المرور';
+
+  @override
+  String get authPleaseConfirmPassword => 'يرجى تأكيد كلمة المرور';
+
+  @override
+  String get authPasswordsDoNotMatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get authAccountCreatedSignIn =>
+      'تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.';
+
+  @override
+  String get authAlreadyHaveAccountPrompt => 'لديك حساب بالفعل؟';
+
+  @override
+  String get authForgotPasswordTitle => 'نسيت كلمة المرور';
+
+  @override
+  String get authForgotPasswordSubtitle =>
+      'أدخل بريدك الإلكتروني وسنرسل إليك رمز إعادة تعيين مكوّناً من 6 أرقام';
+
+  @override
+  String get authResetCodeSent =>
+      'إذا كان هناك حساب مرتبط بهذا البريد، فسيتم إرسال رمز إعادة تعيين مكوّن من 6 أرقام.';
+
+  @override
+  String get authSendResetCode => 'إرسال رمز إعادة التعيين';
+
+  @override
+  String get authResetPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetPasswordSubtitle =>
+      'أدخل الرمز المكوّن من 6 أرقام الذي أُرسل إلى بريدك الإلكتروني واختر كلمة مرور جديدة';
+
+  @override
+  String get authPleaseEnterResetCode =>
+      'يرجى إدخال رمز إعادة التعيين المكوّن من 6 أرقام';
+
+  @override
+  String get authResetCodeLabel => 'رمز إعادة التعيين';
+
+  @override
+  String get authResetCodeHint => 'رمز من 6 أرقام';
+
+  @override
+  String get authNewPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get authNewPasswordHint => 'أدخل كلمة المرور الجديدة';
+
+  @override
+  String get authPleaseEnterNewPassword => 'يرجى إدخال كلمة مرور جديدة';
+
+  @override
+  String get authConfirmNewPasswordLabel => 'تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get authConfirmNewPasswordHint => 'أعد إدخال كلمة المرور الجديدة';
+
+  @override
+  String get authPleaseConfirmNewPassword => 'يرجى تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get authPasswordResetSuccess =>
+      'تمت إعادة تعيين كلمة المرور بنجاح! يرجى تسجيل الدخول.';
+
+  @override
+  String get authResendResetCode => 'إعادة إرسال رمز التعيين';
+
+  @override
+  String authResendCodeCountdown(int seconds) {
+    return 'إعادة إرسال الرمز خلال $seconds ث';
+  }
+
+  @override
+  String get authCreatePasswordEmpty => 'يرجى إنشاء كلمة مرور';
+
+  @override
+  String get authPasswordMinLength => 'يجب ألا تقل كلمة المرور عن 8 أحرف';
+
+  @override
+  String get authPasswordUppercase =>
+      'يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل';
+
+  @override
+  String get authPasswordLowercase =>
+      'يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل';
+
+  @override
+  String get authPasswordDigit =>
+      'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل';
+
+  @override
+  String get authPasswordSpecial =>
+      'يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل';
+
+  @override
+  String get authPasswordTooLong =>
+      'كلمة المرور طويلة جداً (الحد الأقصى 72 بايت)';
+
+  @override
+  String get authShowPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get authHidePassword => 'إخفاء كلمة المرور';
 }
