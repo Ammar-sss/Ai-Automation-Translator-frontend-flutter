@@ -1,4 +1,4 @@
-# Smart Translator (LexiMeaning)
+# Smart Translator
 
 A modern, offline-first Flutter application designed for **meaning-first translation**, idiom recognition, and smart vocabulary learning. Instead of word-for-word dictionary swaps, Smart Translator leverages AI to capture cultural nuance, real speaker intent, and contextual meanings.
 
@@ -32,14 +32,14 @@ A modern, offline-first Flutter application designed for **meaning-first transla
 
 ### 7. 🌐 Offline-First Architecture & Server Health
 - **Full Offline Access:** Saved terms, folders, and flashcards work completely offline using local SQLite persistence.
-- **Cold-Start Auto-Wake:** Monitors cloud backend status (`ServerHealthCubit`) and automatically wakes up hibernating server instances (e.g., Render free tier) with status pill indicators.
+- **Backend Health:** Checks backend availability (`ServerHealthCubit`) and displays server status; a health request can also trigger a sleeping hosted instance to start.
 
 ### 8. 🌍 Multi-Language & RTL Support
 - **Full Localization:** English (`app_en.arb`) and Arabic (`app_ar.arb`) localizations out of the box.
-- **RTL Helper:** Native Right-to-Left layout assistance (`wrapRtl`) for Arabic and Kurdish text rendering.
+- **RTL Helper:** Right-to-left layout assistance (`wrapRtl`) for Arabic and Kurdish text; Kurdish is normalized for backend message headers but is not an app localization bundle.
 
-### 9. 🎨 Adaptive Forest-Green & Sage Material 3 Theme
-- Custom Material 3 color system tuned for both **Light** and **Dark** modes with seamless system theme switching.
+### 9. 🎨 Adaptive Violet & Lavender Material 3 Theme
+- Custom Material 3 color system for **Light** and **Dark** modes, with system theme selection and in-app controls.
 
 ---
 
@@ -81,7 +81,7 @@ A modern, offline-first Flutter application designed for **meaning-first transla
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
 | `audioplayers` | `^6.8.1` | Native audio synthesis and playback |
-| `crypto` | `^3.0.8` | SHA-256 fingerprint hashing for SSL certificate pinning |
+| `crypto` | `^3.0.8` | SHA-256 certificate fingerprint calculation and cryptographic utilities |
 | `intl` | `^0.20.2` | Date/time formatting, plurals, and internationalization |
 
 ### 📊 Observability & Monitoring
@@ -117,7 +117,7 @@ A modern, offline-first Flutter application designed for **meaning-first transla
 [ AuthInterceptor ]     ──> Injects Bearer token; handles 401 token refresh queue
          │
          ▼
-[ SSL Pinning Check ]   ──> Enforces strict SPKI fingerprint / CA certificate validation
+[ TLS Certificate Validation ] ──> Uses platform trust by default; supports optional certificate configuration
          │
          ▼
 [ Spring Boot Server ]
@@ -131,8 +131,8 @@ A modern, offline-first Flutter application designed for **meaning-first transla
    - Extends `QueuedInterceptor` to handle expired access tokens (`401 Unauthorized`).
    - Automatically pauses outgoing requests, invokes `/api/v1/auth/refresh`, updates tokens securely, and retries original requests without session deadlocks or token exposure.
 
-3. **Strict SSL Certificate Pinning (`DioClient`):**
-   - Uses `SecurityContext(withTrustedRoots: false)` in custom HTTP clients to validate server certificates against allowed SHA-256 SPKI fingerprints or intermediate CA PEM certificates, preventing Man-in-the-Middle (MITM) attacks.
+3. **TLS Certificate Configuration (`DioClient`):**
+   - Native HTTP clients use certificate validation by default. Optional `SSL_CERT_PEM` and `SSL_FINGERPRINT` settings configure certificate trust/checking; fingerprints are SHA-256 hashes of the full certificate DER, not SPKI hashes. Do not treat this setting as SPKI pinning.
 
 4. **Localized API Header Interception (`LanguageInterceptor`):**
    - Automatically injects the `Accept-Language` header into outgoing HTTP requests based on the app's selected locale.
@@ -140,6 +140,18 @@ A modern, offline-first Flutter application designed for **meaning-first transla
 
 5. **PII Sanitization & Observability (`AppObservability` & `PiiRedactor`):**
    - Redacts sensitive user information (tokens, authorization headers, emails) before printing logs or transmitting error reports to Sentry.
+
+### Runtime configuration
+
+The API base URL defaults to the hosted translator backend. Override compile-time settings with Flutter `--dart-define` options when running or building the app:
+
+| Define | Purpose |
+|---|---|
+| `BASE_URL` | Backend base URL; defaults to `https://ai-automation-translater-backend.onrender.com`. |
+| `ENV` | Runtime environment label (`development` or `production`); controls development-only logging. |
+| `SSL_CERT_PEM` | Optional PEM certificate input for native TLS configuration. |
+| `SSL_FINGERPRINT` | Optional comma-separated SHA-256 certificate DER fingerprints (hex, colons optional). |
+| `SENTRY_DSN` | Optional Sentry project DSN for error reporting. |
 
 ---
 
@@ -184,11 +196,11 @@ lib/
 
 ## ⚡ Performance Profiling & Production Testing
 
-To test real-world application performance, UI frame rendering speeds, memory usage, and CPU jank without Debug mode overhead, run the app in **Profile Mode**:
+To profile rendering, memory, and CPU behavior without Debug mode overhead, run an Android profile build. The Android `prod` flavor selects the production application variant; set `ENV` separately because the flavor does not set that Dart define:
 
 ```bash
-# Run in Profile Mode against Production configuration
-flutter run --profile --flavor prod
+# Android profile build with production runtime settings
+flutter run --profile --flavor prod --dart-define=ENV=production
 ```
 
 ### Why Profile Mode?
@@ -214,28 +226,20 @@ flutter analyze
 
 ## 🚀 Getting Started
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-username/smart_translator_test.git
-   cd smart_translator_test
-   ```
+Run these commands from the Flutter project root. The app uses the hosted backend by default; pass `BASE_URL` to target another deployment.
 
-2. **Install dependencies:**
+1. **Install dependencies:**
    ```bash
    flutter pub get
    ```
 
-3. **Generate localizations and code files:**
+2. **Generate localizations and code files when needed:**
    ```bash
    flutter gen-l10n
    dart run build_runner build --delete-conflicting-outputs
    ```
 
-4. **Run the application:**
+3. **Run the Android development flavor:**
    ```bash
-   # Development
-   flutter run
-
-   # Performance Profiling (Prod Flavor)
-   flutter run --profile --flavor prod
+   flutter run --flavor dev
    ```

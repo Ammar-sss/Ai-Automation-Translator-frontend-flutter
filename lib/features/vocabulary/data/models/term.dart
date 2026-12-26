@@ -5,6 +5,12 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term_defin
 
 part 'term.g.dart';
 
+Object? _readExampleTranslations(Map<dynamic, dynamic> json, String key) {
+  return json['exampleTranslations'] ??
+      json['exampleDefinitions'] ??
+      const <dynamic>[];
+}
+
 @JsonSerializable()
 class Term {
   new({
@@ -25,6 +31,8 @@ class Term {
   final String? targetLanguage;
   final Set<TermDefinition> termDefinitions;
   final Set<Example> termExamples;
+
+  @JsonKey(readValue: _readExampleTranslations)
   final Set<ExampleDefinition> exampleDefinitions;
   Map<String, dynamic> toJson() => _$TermToJson(this);
 }

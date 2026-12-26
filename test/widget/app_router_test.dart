@@ -4,7 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/route/app_router.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
 class MockAuthBloc extends Mock implements AuthBloc;
 
@@ -28,22 +28,42 @@ void main() {
     expect(redirectLocation, AppRoutes.splash);
   });
 
-  test('keeps splash visible while an unauthenticated app starts', () {
+  test(
+    'sends an unauthenticated app from splash to login after auth check',
+    () {
+      when(() => mockAuthBloc.state).thenReturn(AuthUnAuthenticated());
+      appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
+
+      final redirectLocation = appRouter.handleRedirect(
+        null,
+        GoRouterStateFake(AppRoutes.splash),
+      );
+
+      expect(redirectLocation, AppRoutes.login);
+    },
+  );
+
+  test('sends an unauthenticated first launch from splash to onboarding', () {
     when(() => mockAuthBloc.state).thenReturn(AuthUnAuthenticated());
-    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
+    appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: false);
 
     final redirectLocation = appRouter.handleRedirect(
       null,
       GoRouterStateFake(AppRoutes.splash),
     );
 
-    expect(redirectLocation, isNull);
+    expect(redirectLocation, AppRoutes.onBoarding);
   });
 
-  test('keeps splash visible while an authenticated app starts', () {
+  test('sends an authenticated app from splash to home after auth check', () {
     when(() => mockAuthBloc.state).thenReturn(
       AuthAuthenticated(
-        user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
+        user: const UserEntity(
+          id: 1,
+          username: 'u',
+          email: 'e@e.com',
+          enabled: true,
+        ),
       ),
     );
     appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
@@ -53,7 +73,7 @@ void main() {
       GoRouterStateFake(AppRoutes.splash),
     );
 
-    expect(redirectLocation, isNull);
+    expect(redirectLocation, AppRoutes.home);
   });
 
   test(
@@ -99,7 +119,12 @@ void main() {
   test('redirects authenticated user from /login or /onboarding to /home', () {
     when(() => mockAuthBloc.state).thenReturn(
       AuthAuthenticated(
-        user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
+        user: const UserEntity(
+          id: 1,
+          username: 'u',
+          email: 'e@e.com',
+          enabled: true,
+        ),
       ),
     );
     appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);
@@ -120,7 +145,12 @@ void main() {
   test('allows authenticated user to proceed to /home or /profile', () {
     when(() => mockAuthBloc.state).thenReturn(
       AuthAuthenticated(
-        user: User(id: 1, username: 'u', email: 'e@e.com', enabled: true),
+        user: const UserEntity(
+          id: 1,
+          username: 'u',
+          email: 'e@e.com',
+          enabled: true,
+        ),
       ),
     );
     appRouter = AppRouter(authBloc: mockAuthBloc, hasSeenOnboarding: true);

@@ -1,121 +1,103 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_exception.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_local_datasource.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_remote_datasource.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/data/mappers/term_mapper.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/save_term_request.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
+@LazySingleton(as: VocabularyRepository)
 class VocabularyRepositoryImpl implements VocabularyRepository {
   new({
-    required this._vocabularyRemoteDatasource,
-    VocabularyLocalDataSource? vocabularyLocalDataSource,
-  }) : _vocabularyLocalDataSource =
-           vocabularyLocalDataSource ?? VocabularyLocalDataSourceImpl();
+    required this.vocabularyRemoteDatasource,
+    required this.vocabularyLocalDataSource,
+  });
 
-  final VocabularyRemoteDatasource _vocabularyRemoteDatasource;
-  final VocabularyLocalDataSource _vocabularyLocalDataSource;
+  final VocabularyRemoteDatasource vocabularyRemoteDatasource;
+  final VocabularyLocalDataSource vocabularyLocalDataSource;
+  VocabularyRemoteDatasource get _vocabularyRemoteDatasource =>
+      vocabularyRemoteDatasource;
+  VocabularyLocalDataSource get _vocabularyLocalDataSource =>
+      vocabularyLocalDataSource;
 
-  TermEntity _mapTermToEntity(Term t) => TermEntity(
-    id: t.id,
-    termWord: t.termWord,
-    sourceLanguage: t.sourceLanguage,
-    targetLanguage: t.targetLanguage,
-    definitions: t.termDefinitions.map((d) => d.definition).toSet(),
-    examples: t.termExamples.map((e) => e.exampleSentence).toSet(),
-    exampleDefinitions: t.exampleDefinitions
-        .map((ed) => ed.exampleDefinition)
-        .toSet(),
-  );
-
-  Term _mapEntityToTerm(TermEntity e) => Term(
-    id: e.id,
-    termWord: e.termWord,
-    sourceLanguage: e.sourceLanguage,
-    targetLanguage: e.targetLanguage,
-    termDefinitions: e.definitions
-        .map((d) => TermDefinition(id: 0, definition: d))
-        .toSet(),
-    termExamples: e.examples
-        .map((ex) => Example(id: 0, exampleSentence: ex))
-        .toSet(),
-    exampleDefinitions: e.exampleDefinitions
-        .map((ed) => ExampleDefinition(id: 0, exampleDefinition: ed))
-        .toSet(),
-  );
-
-  @override
-  Future<ApiResponse<TermEntity>> confirmTermSave({
+  SaveTermRequest _toSaveTermRequest({
     required String termWord,
     required String sourceLanguage,
     required String targetLanguage,
     required Set<String> definitions,
     required String exampleSentence,
     required String exampleDefinition,
-  }) async {
-    try {
-      final request = SaveTermRequest(
-        termWord: termWord,
-        sourceLanguage: TranslationLanguage.values.firstWhere(
-          (l) => l.backendValue == sourceLanguage,
-          orElse: () => TranslationLanguage.english,
-        ),
-        targetLanguage: TranslationLanguage.values.firstWhere(
-          (l) => l.backendValue == targetLanguage,
-          orElse: () => TranslationLanguage.arabic,
-        ),
-        termDefinitions: definitions,
-        exampleSentence: exampleSentence.trim().isEmpty
-            ? null
-            : exampleSentence.trim(),
-        exampleDefinition: exampleDefinition.trim().isEmpty
-            ? null
-            : exampleDefinition.trim(),
-      );
-      final res = await _vocabularyRemoteDatasource.confirmTermSave(request);
-      return ApiResponse<TermEntity>(
-        statusCode: res.statusCode,
-        message: res.message,
-        data: res.data != null ? _mapTermToEntity(res.data!) : null,
-      );
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to save the term. Please try again.',
-      );
-    }
-  }
+  }) => SaveTermRequest(
+    termWord: termWord,
+    sourceLanguage: TranslationLanguage.values.firstWhere(
+      (language) => language.backendValue == sourceLanguage,
+      orElse: () => TranslationLanguage.english,
+    ),
+    targetLanguage: TranslationLanguage.values.firstWhere(
+      (language) => language.backendValue == targetLanguage,
+      orElse: () => TranslationLanguage.arabic,
+    ),
+    termDefinitions: definitions,
+    exampleSentence: exampleSentence.trim().isEmpty
+        ? null
+        : exampleSentence.trim(),
+    exampleDefinition: exampleDefinition.trim().isEmpty
+        ? null
+        : exampleDefinition.trim(),
+  );
 
   @override
-  Future<TermEntity?> findSyncedTerm({
+  Future<Either<AppFailure, TermEntity>> confirmTermSave({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+    required Set<String> definitions,
+    required String exampleSentence,
+    required String exampleDefinition,
+  }) => captureAppResult(() async {
+    final request = _toSaveTermRequest(
+      termWord: termWord,
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      definitions: definitions,
+      exampleSentence: exampleSentence,
+      exampleDefinition: exampleDefinition,
+    );
+    final res = await _vocabularyRemoteDatasource.confirmTermSave(request);
+    if (res.data != null) {
+      return TermMapper.toEntity(res.data!);
+    }
+    throw AppException(res.message, statusCode: res.statusCode);
+  }, fallback: 'Failed to save the term. Please try again.');
+
+  @override
+  Future<Either<AppFailure, TermEntity?>> findSyncedTerm({
     required String termWord,
     required String sourceLanguage,
     required String targetLanguage,
   }) async {
-    try {
+    final result = await captureAppResult<TermEntity?>(() async {
       final response = await _vocabularyRemoteDatasource.findTermByKey(
         termWord,
         sourceLanguage,
         targetLanguage,
       );
-      return response.data != null ? _mapTermToEntity(response.data!) : null;
-    } catch (e) {
-      final appException = ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to find the synced term. Please try again.',
-      );
-      if (appException.statusCode == 404) return null;
-      throw appException;
-    }
+      return response.data != null ? TermMapper.toEntity(response.data!) : null;
+    }, fallback: 'Failed to find the synced term. Please try again.');
+    return await result.match(
+      (failure) => failure.statusCode == 404
+          ? const Right<AppFailure, TermEntity?>(null)
+          : Left<AppFailure, TermEntity?>(failure),
+      Right<AppFailure, TermEntity?>.new,
+    );
   }
 
   @override
-  Future<ApiResponse<TermEntity>> updateSyncedTerm({
+  Future<Either<AppFailure, TermEntity>> updateSyncedTerm({
     required int id,
     required String termWord,
     required String sourceLanguage,
@@ -123,138 +105,111 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     required Set<String> definitions,
     required String exampleSentence,
     required String exampleDefinition,
-  }) async {
-    try {
-      final request = SaveTermRequest(
-        termWord: termWord,
-        sourceLanguage: TranslationLanguage.values.firstWhere(
-          (language) => language.backendValue == sourceLanguage,
-          orElse: () => TranslationLanguage.english,
-        ),
-        targetLanguage: TranslationLanguage.values.firstWhere(
-          (language) => language.backendValue == targetLanguage,
-          orElse: () => TranslationLanguage.arabic,
-        ),
-        termDefinitions: definitions,
-        exampleSentence: exampleSentence.trim().isEmpty
-            ? null
-            : exampleSentence.trim(),
-        exampleDefinition: exampleDefinition.trim().isEmpty
-            ? null
-            : exampleDefinition.trim(),
-      );
-      final response = await _vocabularyRemoteDatasource.updateTermById(
-        id,
-        request,
-      );
-      return ApiResponse<TermEntity>(
-        statusCode: response.statusCode,
-        message: response.message,
-        data: response.data != null ? _mapTermToEntity(response.data!) : null,
-      );
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to update the synced term. Please try again.',
-      );
+  }) => captureAppResult(() async {
+    final request = _toSaveTermRequest(
+      termWord: termWord,
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      definitions: definitions,
+      exampleSentence: exampleSentence,
+      exampleDefinition: exampleDefinition,
+    );
+    final response = await _vocabularyRemoteDatasource.updateTermById(
+      id,
+      request,
+    );
+    if (response.data != null) {
+      return TermMapper.toEntity(response.data!);
     }
-  }
+    throw AppException(response.message, statusCode: response.statusCode);
+  }, fallback: 'Failed to update the synced term. Please try again.');
 
   @override
-  Future<ApiResponse<void>> deleteTermById(int id) async {
-    try {
-      return await _vocabularyRemoteDatasource.deleteTermById(id);
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to delete the term. Please try again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, Unit>> deleteTermById(int id) =>
+      captureAppResult(() async {
+        await _vocabularyRemoteDatasource.deleteTermById(id);
+        return unit;
+      }, fallback: 'Failed to delete the term. Please try again.');
 
   @override
-  Future<ApiResponse<List<TermEntity>>> getAllTerms() async {
-    try {
-      final res = await _vocabularyRemoteDatasource.getAllTerms();
-      final terms = res.data == null ? null : parseVocabularyTerms(res.data);
-      return ApiResponse<List<TermEntity>>(
-        statusCode: res.statusCode,
-        message: res.message,
-        data: terms?.map(_mapTermToEntity).toList(),
-      );
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to retrieve all terms. Please try again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, List<TermEntity>>> getAllTerms() =>
+      captureAppResult(() async {
+        final res = await _vocabularyRemoteDatasource.getAllTerms();
+        final terms = res.data == null ? null : parseVocabularyTerms(res.data);
+        return terms?.map(TermMapper.toEntity).toList() ?? const [];
+      }, fallback: 'Failed to retrieve all terms. Please try again.');
 
   @override
-  Future<ApiResponse<TermEntity>> getTermById(int id) async {
-    try {
-      final res = await _vocabularyRemoteDatasource.getTermById(id);
-      return ApiResponse<TermEntity>(
-        statusCode: res.statusCode,
-        message: res.message,
-        data: res.data != null ? _mapTermToEntity(res.data!) : null,
-      );
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to retrieve term by id. Please try again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, TermEntity>> getTermById(int id) =>
+      captureAppResult(() async {
+        final res = await _vocabularyRemoteDatasource.getTermById(id);
+        if (res.data != null) {
+          return TermMapper.toEntity(res.data!);
+        }
+        throw AppException(res.message, statusCode: res.statusCode);
+      }, fallback: 'Failed to retrieve term by id. Please try again.');
 
   @override
-  Future<void> updateLocalTerm(TermEntity term) async {
-    await _vocabularyLocalDataSource.updateTerm(_mapEntityToTerm(term));
-  }
+  Future<Either<AppFailure, Unit>> updateLocalTerm(TermEntity term) =>
+      captureAppResult(() async {
+        await _vocabularyLocalDataSource.updateTerm(TermMapper.toModel(term));
+        return unit;
+      });
 
   @override
-  Future<void> updateLocalTermInFolder(
+  Future<Either<AppFailure, Unit>> updateLocalTermInFolder(
     TermEntity term, {
     required int folderId,
-  }) async {
+  }) => captureAppResult(() async {
     await _vocabularyLocalDataSource.updateTermInFolder(
-      _mapEntityToTerm(term),
+      TermMapper.toModel(term),
       folderId: folderId,
     );
-  }
+    return unit;
+  });
 
   @override
-  Future<void> updateLocalTerms(List<TermEntity> terms) async {
-    await _vocabularyLocalDataSource.updateTerms(
-      terms.map(_mapEntityToTerm).toList(),
-    );
-  }
+  Future<Either<AppFailure, Unit>> updateLocalTerms(List<TermEntity> terms) =>
+      captureAppResult(() async {
+        await _vocabularyLocalDataSource.updateTerms(
+          terms.map(TermMapper.toModel).toList(),
+        );
+        return unit;
+      });
 
   @override
-  Future<void> resetLocalTermCloudStatus(int id) async {
-    await _vocabularyLocalDataSource.resetTermCloudStatus(id);
-  }
+  Future<Either<AppFailure, Unit>> resetLocalTermCloudStatus(int id) =>
+      captureAppResult(() async {
+        await _vocabularyLocalDataSource.resetTermCloudStatus(id);
+        return unit;
+      });
 
   @override
-  Future<List<TermEntity>> getLocalRecentTerms({int limit = 5}) async {
+  Future<Either<AppFailure, List<TermEntity>>> getLocalRecentTerms({
+    int limit = 5,
+  }) => captureAppResult(() async {
     final terms = await _vocabularyLocalDataSource.getRecentTerms(limit: limit);
-    return terms.map(_mapTermToEntity).toList();
-  }
+    return terms.map(TermMapper.toEntity).toList();
+  });
 
   @override
-  Future<TermEntity?> getLocalWordOfTheDay() async {
-    final term = await _vocabularyLocalDataSource.getWordOfTheDay();
-    return term != null ? _mapTermToEntity(term) : null;
-  }
+  Future<Either<AppFailure, TermEntity?>> getLocalWordOfTheDay() =>
+      captureAppResult(() async {
+        final term = await _vocabularyLocalDataSource.getWordOfTheDay();
+        return term != null ? TermMapper.toEntity(term) : null;
+      });
 
   @override
-  Future<List<TermEntity>> getLocalTerms() async {
-    final terms = await _vocabularyLocalDataSource.getAllTerms();
-    return terms.map(_mapTermToEntity).toList();
-  }
+  Future<Either<AppFailure, List<TermEntity>>> getLocalTerms() =>
+      captureAppResult(() async {
+        final terms = await _vocabularyLocalDataSource.getAllTerms();
+        return terms.map(TermMapper.toEntity).toList();
+      });
 
   @override
-  Future<void> deleteLocalTerm(TermEntity term) async {
-    await _vocabularyLocalDataSource.deleteTerm(_mapEntityToTerm(term));
-  }
+  Future<Either<AppFailure, Unit>> deleteLocalTerm(TermEntity term) =>
+      captureAppResult(() async {
+        await _vocabularyLocalDataSource.deleteTerm(TermMapper.toModel(term));
+        return unit;
+      });
 }

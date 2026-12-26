@@ -4,7 +4,7 @@ part of 'folder_cubit.dart';
 class FolderInfo {
   const new({required this.folder, required this.termCount});
 
-  final Folder folder;
+  final FolderEntity folder;
   final int termCount;
 }
 
@@ -20,7 +20,7 @@ sealed class FolderState {
 
   final List<FolderInfo> folders;
   final int? currentFolderId;
-  final List<Term> currentFolderTerms;
+  final List<TermEntity> currentFolderTerms;
   final bool isLoading;
   final String? message;
 }
@@ -68,7 +68,7 @@ final class FolderTermsLoaded extends FolderState {
        );
 
   final int folderId;
-  final List<Term> terms;
+  final List<TermEntity> terms;
 }
 
 final class FolderFailure extends FolderState {

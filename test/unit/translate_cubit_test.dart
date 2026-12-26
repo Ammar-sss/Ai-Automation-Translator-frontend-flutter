@@ -1,25 +1,15 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
-import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
-import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
+import 'package:smart_translator_test/features/translate/domain/entities/translation_entity.dart';
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
+
+import '../support/either_test_helpers.dart';
 
 class MockTranslateRepository extends Mock implements TranslateRepository;
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(
-      TranslateRequest(
-        termWord: 'hello',
-        sourceLanguage: 'ENGLISH',
-        targetLanguage: 'SPANISH',
-      ),
-    );
-  });
-
   late MockTranslateRepository mockTranslateRepository;
   late TranslateCubit translateCubit;
 
@@ -30,8 +20,8 @@ void main() {
     );
   });
 
-  tearDown(() {
-    translateCubit.close();
+  tearDown(() async {
+    await translateCubit.close();
   });
 
   test('initial state is TranslateInitial', () {
@@ -39,35 +29,34 @@ void main() {
   });
 
   group('translate', () {
-    final aiResponse = AiResponse(
+    const translation = TranslationEntity(
       termWord: 'hello',
       exampleSentence: 'Hello world',
       termDefinitions: {'hola'},
       exampleDefinition: 'Hola mundo',
     );
-    final request = TranslateRequest(
-      termWord: 'hello',
-      sourceLanguage: 'ENGLISH',
-      targetLanguage: 'SPANISH',
-    );
 
     blocTest<TranslateCubit, TranslateState>(
       'emits [TranslateLoading, TranslateLoaded] on success',
       build: () {
-        when(() => mockTranslateRepository.translate(any())).thenAnswer(
-          (_) async => ApiResponse<AiResponse>(
-            data: aiResponse,
-            message: 'Success',
-            statusCode: 200,
+        when(
+          () => mockTranslateRepository.translate(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
           ),
-        );
+        ).thenAnswer((_) async => right(translation));
         return translateCubit;
       },
-      act: (cubit) => cubit.translate(request),
+      act: (cubit) => cubit.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
       expect: () => [
         isA<TranslateLoading>(),
         isA<TranslateLoaded>().having(
-          (s) => s.aiResponse.termWord,
+          (s) => s.translation.termWord,
           'termWord',
           'hello',
         ),
@@ -75,18 +64,22 @@ void main() {
     );
 
     blocTest<TranslateCubit, TranslateState>(
-      'emits [TranslateLoading, TranslateFailure] when API returns null data',
+      'emits [TranslateLoading, TranslateFailure] when repository fails',
       build: () {
-        when(() => mockTranslateRepository.translate(any())).thenAnswer(
-          (_) async => ApiResponse<AiResponse>(
-            data: null,
-            message: 'Translation failed',
-            statusCode: 400,
+        when(
+          () => mockTranslateRepository.translate(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
           ),
-        );
+        ).thenAnswer((_) async => left('Translation failed'));
         return translateCubit;
       },
-      act: (cubit) => cubit.translate(request),
+      act: (cubit) => cubit.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
       expect: () => [
         isA<TranslateLoading>(),
         isA<TranslateFailure>().having(
@@ -100,11 +93,20 @@ void main() {
     blocTest<TranslateCubit, TranslateState>(
       'emits [TranslateLoading, TranslateFailure] on repository error',
       build: () {
-        when(() => mockTranslateRepository.translate(any()))
-            .thenThrow(Exception('Network error'));
+        when(
+          () => mockTranslateRepository.translate(
+            termWord: any(named: 'termWord'),
+            sourceLanguage: any(named: 'sourceLanguage'),
+            targetLanguage: any(named: 'targetLanguage'),
+          ),
+        ).thenAnswer((_) async => left('Network error'));
         return translateCubit;
       },
-      act: (cubit) => cubit.translate(request),
+      act: (cubit) => cubit.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
       expect: () => [
         isA<TranslateLoading>(),
         isA<TranslateFailure>().having(
@@ -119,5 +121,28 @@ void main() {
   test('reset emits TranslateInitial', () {
     translateCubit.reset();
     expect(translateCubit.state, isA<TranslateInitial>());
+  });
+
+  test('converts a translation into a vocabulary domain entity', () {
+    const translation = TranslationEntity(
+      termWord: 'hello',
+      exampleSentence: 'Hello world',
+      termDefinitions: {'greeting'},
+      exampleDefinition: 'A greeting',
+    );
+
+    final term = translateCubit.toTermEntity(
+      translation: translation,
+      sourceLanguage: 'ENGLISH',
+      targetLanguage: 'SPANISH',
+    );
+
+    expect(term.id, 0);
+    expect(term.termWord, 'hello');
+    expect(term.sourceLanguage, 'ENGLISH');
+    expect(term.targetLanguage, 'SPANISH');
+    expect(term.definitions, {'greeting'});
+    expect(term.examples, {'Hello world'});
+    expect(term.exampleDefinitions, {'A greeting'});
   });
 }

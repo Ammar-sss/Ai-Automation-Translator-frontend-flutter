@@ -3,79 +3,110 @@ import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide left, right;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
-import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
+import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
-import 'package:smart_translator_test/features/user/data/models/user.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/folder_dao.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_dao.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart'
     as models;
 import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+
+import '../support/either_test_helpers.dart';
 
 class FakeAuthRepository implements AuthRepository {
   new({this.db, this.loginUser, this.refreshUser});
 
   final AppDatabase? db;
-  final User? loginUser;
-  final User? refreshUser;
+  final UserEntity? loginUser;
+  final UserEntity? refreshUser;
   bool logoutCalled = false;
 
   @override
-  Future<void> clearLocalData() async {
+  Future<Either<AppFailure, Unit>> clearLocalData() async {
     if (db != null) {
       await db!.clearAllData();
     }
+    return rightUnit();
   }
 
   @override
-  Future<void> deleteMyAccount() async {}
+  Future<Either<AppFailure, Unit>> deleteMyAccount({
+    required String password,
+  }) async => rightUnit();
 
   @override
-  Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
-    token: 'token',
-    refreshToken: 'refresh',
-    expiresIn: 3600,
-    refreshExpiresIn: 7200,
-    user: loginUser,
-    roles: [],
+  Future<Either<AppFailure, Unit>> requestPasswordReset({
+    required String email,
+  }) async => rightUnit();
+
+  @override
+  Future<Either<AppFailure, Unit>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async => rightUnit();
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> login({
+    required String email,
+    required String password,
+  }) async => right(
+    AuthSessionEntity(
+      token: 'token',
+      refreshToken: 'refresh',
+      expiresIn: 3600,
+      refreshExpiresIn: 7200,
+      user: loginUser,
+      roles: const [],
+    ),
   );
 
   @override
-  Future<void> logout(RefreshTokenRequest request) async {
+  Future<Either<AppFailure, Unit>> logout({
+    required String refreshToken,
+  }) async {
     logoutCalled = true;
+    return rightUnit();
   }
 
   @override
-  Future<LoginResponse> refreshToken(RefreshTokenRequest request) async =>
-      LoginResponse(
-        token: 'token2',
-        refreshToken: 'refresh2',
-        expiresIn: 3600,
-        refreshExpiresIn: 7200,
-        user: refreshUser,
-        roles: [],
-      );
+  Future<Either<AppFailure, AuthSessionEntity>> refreshToken({
+    required String refreshToken,
+  }) async => right(
+    AuthSessionEntity(
+      token: 'token2',
+      refreshToken: 'refresh2',
+      expiresIn: 3600,
+      refreshExpiresIn: 7200,
+      user: refreshUser,
+      roles: const [],
+    ),
+  );
 
   @override
-  Future<void> register(RegisterRequest request) async {}
+  Future<Either<AppFailure, Unit>> register({
+    required String username,
+    required String email,
+    required String password,
+  }) async => rightUnit();
 
   @override
-  Future<void> resendCode(ResendCodeRequest request) {
-    // TODO(developer): implement resendCode
-    throw UnimplementedError();
-  }
+  Future<Either<AppFailure, Unit>> resendCode({required String email}) async =>
+      rightUnit();
 
   @override
-  Future<void> verifyCode(VerifyCodeRequest request) {
-    // TODO(developer): implement verifyCode
-    throw UnimplementedError();
-  }
+  Future<Either<AppFailure, Unit>> verifyCode({
+    required String email,
+    required String code,
+    String password = '',
+  }) async => rightUnit();
 }
 
 class FakeSecureStorage extends Fake implements FlutterSecureStorage {
@@ -129,12 +160,19 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late AppDatabase db;
+  late FolderDao folderDao;
+  late VocabularyDao vocabularyDao;
   late FakeAuthRepository authRepository;
   late SecureStorageService storageService;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     db = AppDatabase(executor: NativeDatabase.memory());
+    folderDao = FolderDao(db);
+    vocabularyDao = VocabularyDao(db);
     authRepository = FakeAuthRepository(db: db);
     storageService = SecureStorageService(storage: FakeSecureStorage());
   });
@@ -147,8 +185,8 @@ void main() {
     test(
       'AuthLogoutRequested clears all SQLite tables and user tokens',
       () async {
-        final folderId = await db.createFolder('User A Folder');
-        await db.saveTermToFolder(
+        final folderId = await folderDao.createFolder('User A Folder');
+        await vocabularyDao.saveTermToFolder(
           term: models.Term(
             id: 1,
             termWord: 'apple',
@@ -162,8 +200,8 @@ void main() {
         );
 
         // Confirm data exists prior to logout
-        expect(await db.getTermsCount(), equals(1));
-        final initialFolders = await db.getAllFoldersWithTermCount();
+        expect(await vocabularyDao.getTermsCount(), equals(1));
+        final initialFolders = await folderDao.getAllFoldersWithTermCount();
         expect(initialFolders.length, equals(1));
 
         final authBloc = AuthBloc(
@@ -178,16 +216,16 @@ void main() {
         );
 
         // Verify DB cleared
-        expect(await db.getTermsCount(), equals(0));
-        final postLogoutFolders = await db.getAllFoldersWithTermCount();
+        expect(await vocabularyDao.getTermsCount(), equals(0));
+        final postLogoutFolders = await folderDao.getAllFoldersWithTermCount();
         expect(postLogoutFolders, isEmpty);
         expect(authRepository.logoutCalled, isTrue);
       },
     );
 
     test('switching accounts preserves terms and replaces cached user profile', () async {
-      final folderId = await db.createFolder('Shared Folder');
-      await db.saveTermToFolder(
+      final folderId = await folderDao.createFolder('Shared Folder');
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'apple',
@@ -205,7 +243,7 @@ void main() {
       storageService = SecureStorageService(storage: fakeStorage);
       authRepository = FakeAuthRepository(
         db: db,
-        loginUser: User(
+        loginUser: const UserEntity(
           id: 2,
           username: 'new_user',
           email: 'new@example.com',
@@ -225,8 +263,8 @@ void main() {
         emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
       );
 
-      expect(await db.getTermsCount(), 1);
-      expect((await db.getAllTerms()).single.termWord, 'apple');
+      expect(await vocabularyDao.getTermsCount(), 1);
+      expect((await vocabularyDao.getAllTerms()).single.termWord, 'apple');
       final savedUser =
           jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
       expect(savedUser['username'], 'new_user');
@@ -245,7 +283,7 @@ void main() {
         await storageService.saveToken('new_access', 'new_refresh');
         authRepository = FakeAuthRepository(
           db: db,
-          loginUser: User(
+          loginUser: const UserEntity(
             id: 2,
             username: 'new_user',
             email: 'new@example.com',
@@ -273,8 +311,8 @@ void main() {
     );
 
     test('refresh account switch preserves terms and replaces cached profile', () async {
-      final folderId = await db.createFolder('Shared Folder');
-      await db.saveTermToFolder(
+      final folderId = await folderDao.createFolder('Shared Folder');
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'apple',
@@ -292,7 +330,7 @@ void main() {
       storageService = SecureStorageService(storage: fakeStorage);
       authRepository = FakeAuthRepository(
         db: db,
-        refreshUser: User(
+        refreshUser: const UserEntity(
           id: 2,
           username: 'new_user',
           email: 'new@example.com',
@@ -310,8 +348,8 @@ void main() {
         emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
       );
 
-      expect(await db.getTermsCount(), 1);
-      expect((await db.getAllTerms()).single.termWord, 'apple');
+      expect(await vocabularyDao.getTermsCount(), 1);
+      expect((await vocabularyDao.getAllTerms()).single.termWord, 'apple');
       final savedUser =
           jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
       expect(savedUser['username'], 'new_user');
@@ -320,8 +358,8 @@ void main() {
     });
 
     test('AuthSessionExpired clears tokens but preserves local SQLite database data', () async {
-      final folderId = await db.createFolder('Local Unsynced Folder');
-      await db.saveTermToFolder(
+      final folderId = await folderDao.createFolder('Local Unsynced Folder');
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'local_word',
@@ -334,7 +372,7 @@ void main() {
         folderId: folderId,
       );
 
-      expect(await db.getTermsCount(), equals(1));
+      expect(await vocabularyDao.getTermsCount(), equals(1));
 
       final authBloc = AuthBloc(
         authRepository: authRepository,
@@ -348,8 +386,8 @@ void main() {
       );
 
       // Verify DB data is preserved for local-first sync
-      expect(await db.getTermsCount(), equals(1));
-      final folders = await db.getAllFoldersWithTermCount();
+      expect(await vocabularyDao.getTermsCount(), equals(1));
+      final folders = await folderDao.getAllFoldersWithTermCount();
       expect(folders.length, equals(1));
     });
   });

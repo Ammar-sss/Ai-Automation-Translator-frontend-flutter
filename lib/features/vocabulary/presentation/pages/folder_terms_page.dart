@@ -1,19 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
-import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/add_term_dialog.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_term_tile.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/widgets/term_sort_control.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/term_tile.dart';
 
 import '../../../../app_snackbar.dart';
@@ -22,18 +24,22 @@ import '../../../../app_snackbar.dart';
 class FolderTermsPage extends StatefulWidget {
   const new({super.key, required this.folder});
 
-  final Folder folder;
+  final FolderEntity folder;
 
   @override
   State<FolderTermsPage> createState() => _FolderTermsPageState();
 }
 
 class _FolderTermsPageState extends State<FolderTermsPage> {
+  TermSortOption _sortOption = TermSortOption.original;
+  TermFormatMode _formatMode = TermFormatMode.original;
   @override
   void initState() {
     super.initState();
-    context.read<FolderTermsCubit>().loadTermsInFolder(widget.folder.id);
-    context.read<VocabularyCubit>().getAllTerms();
+    unawaited(
+      context.read<FolderTermsCubit>().loadTermsInFolder(widget.folder.id),
+    );
+    unawaited(context.read<VocabularyCubit>().getAllTerms());
   }
 
   Future<void> _showAddTermDialog() async {
@@ -42,18 +48,19 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
       folderName: widget.folder.name,
     );
     if (term != null && mounted) {
-      context.read<FolderTermsCubit>().saveTermToFolder(
+      await context.read<FolderTermsCubit>().saveTermToFolder(
         term: term,
         folderId: widget.folder.id,
       );
     }
   }
 
-  void _startPractice(List<Term> terms) {
-    PracticeStreakService.instance.recordPracticeToday();
-    context.push(
-      AppRoutes.practice,
-      extra: {'folder': widget.folder, 'terms': terms},
+  void _startPractice(List<TermEntity> terms) {
+    unawaited(
+      context.push(
+        AppRoutes.practice,
+        extra: {'folder': widget.folder, 'terms': terms},
+      ),
     );
   }
 
@@ -93,7 +100,7 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
                       builder: (context, state) {
                         final terms = state is FolderTermsLoaded
                             ? state.terms
-                            : <Term>[];
+                            : <TermEntity>[];
                         if (terms.isEmpty) return const SizedBox.shrink();
                         final l10n = context.l10n;
                         return FilledButton.tonalIcon(
@@ -168,9 +175,15 @@ class _FolderTermsPageState extends State<FolderTermsPage> {
                           ),
                         FolderTermsLoaded(:final terms) => _TermList(
                           folder: widget.folder,
-                          terms: terms,
+                          terms: _sortOption.sort(terms),
                           folderId: widget.folder.id,
-                          onPractice: () => _startPractice(terms),
+                          sortOption: _sortOption,
+                          formatMode: _formatMode,
+                          onSortChanged: (s) => setState(() => _sortOption = s),
+                          onFormatChanged: (f) =>
+                              setState(() => _formatMode = f),
+                          onPractice: () =>
+                              _startPractice(_sortOption.sort(terms)),
                         ),
                         _ => const SizedBox.shrink(),
                       },
@@ -202,7 +215,7 @@ class _PracticeHeaderCard extends StatelessWidget {
     required this.onPractice,
   });
 
-  final Folder folder;
+  final FolderEntity folder;
   final int termCount;
   final VoidCallback onPractice;
 
@@ -285,18 +298,30 @@ class _TermList extends StatelessWidget {
     required this.folderId,
     this.scrollable = true,
     this.onPractice,
+    this.sortOption = TermSortOption.original,
+    this.formatMode = TermFormatMode.original,
+    this.onSortChanged,
+    this.onFormatChanged,
   });
 
-  final Folder folder;
-  final List<Term> terms;
+  final FolderEntity folder;
+  final List<TermEntity> terms;
   final int folderId;
   final bool scrollable;
   final VoidCallback? onPractice;
+  final TermSortOption sortOption;
+  final TermFormatMode formatMode;
+  final ValueChanged<TermSortOption>? onSortChanged;
+  final ValueChanged<TermFormatMode>? onFormatChanged;
 
   @override
   Widget build(BuildContext context) {
-    final showHeader = onPractice != null && terms.isNotEmpty;
-    final totalCount = showHeader ? terms.length + 1 : terms.length;
+    final showPracticeHeader = onPractice != null && terms.isNotEmpty;
+    final showSortControl =
+        onSortChanged != null && onFormatChanged != null && terms.isNotEmpty;
+    final headerCount =
+        (showPracticeHeader ? 1 : 0) + (showSortControl ? 1 : 0);
+    final totalCount = headerCount + terms.length;
 
     return ListView.separated(
       physics: scrollable
@@ -305,8 +330,8 @@ class _TermList extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       itemCount: totalCount,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (_, i) {
-        if (showHeader && i == 0) {
+      itemBuilder: (context, i) {
+        if (showPracticeHeader && i == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: _PracticeHeaderCard(
@@ -316,8 +341,37 @@ class _TermList extends StatelessWidget {
             ),
           );
         }
-        final termIndex = showHeader ? i - 1 : i;
-        return FolderTermTile(term: terms[termIndex], folderId: folderId);
+        final sortIndex = showPracticeHeader ? 1 : 0;
+        if (showSortControl && i == sortIndex) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+            child: Row(
+              children: [
+                Text(
+                  context.l10n.termCount(terms.length),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                TermSortFormatButton(
+                  sortOption: sortOption,
+                  formatMode: formatMode,
+                  onSortChanged: onSortChanged!,
+                  onFormatChanged: onFormatChanged!,
+                ),
+              ],
+            ),
+          );
+        }
+        final termIndex = i - headerCount;
+        return FolderTermTile(
+          term: terms[termIndex],
+          folderId: folderId,
+          isOriginalFormat: formatMode.isOriginal,
+        );
       },
     );
   }

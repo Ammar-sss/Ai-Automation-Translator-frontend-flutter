@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage;
@@ -11,6 +12,7 @@ void main() {
     late SecureStorageService secureStorageService;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       mockStorage = MockFlutterSecureStorage();
       secureStorageService = SecureStorageService(storage: mockStorage);
     });
@@ -46,6 +48,8 @@ void main() {
     );
 
     test('clearToken securely wipes tokens and user sessions', () async {
+      when(() => mockStorage.read(key: any(named: 'key')))
+          .thenAnswer((_) async => null);
       when(() => mockStorage.delete(key: any(named: 'key')))
           .thenAnswer((_) async {});
 

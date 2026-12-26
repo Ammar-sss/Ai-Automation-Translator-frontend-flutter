@@ -36,7 +36,7 @@ class PracticeProgressBar extends StatelessWidget {
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeOutCubic,
             builder: (context, v, _) => Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: FractionallySizedBox(
                 widthFactor: v,
                 child: DecoratedBox(

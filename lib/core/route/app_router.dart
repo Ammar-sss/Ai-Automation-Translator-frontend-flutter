@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/core/widgets/main_shell.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
+import 'package:smart_translator_test/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/login_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/register_page.dart';
+import 'package:smart_translator_test/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/splash_page.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
 import 'package:smart_translator_test/features/home/presentation/pages/home.dart';
@@ -15,7 +16,8 @@ import 'package:smart_translator_test/features/onboarding/presentation/pages/onb
 import 'package:smart_translator_test/features/setting/presentation/pages/setting_page.dart';
 import 'package:smart_translator_test/features/translate/presentation/pages/translate_page.dart';
 import 'package:smart_translator_test/features/user/presentation/pages/profile_page.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/folder_terms_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/synced_vocabulary_page.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/pages/vocabulary_page.dart';
@@ -32,7 +34,7 @@ class OnRouterRefreshStream extends ChangeNotifier {
 
   @override
   void dispose() {
-    _subscription.cancel();
+    unawaited(_subscription.cancel());
     super.dispose();
   }
 }
@@ -49,7 +51,7 @@ class AppRouter {
     final authState = authBloc.state;
     final currentLocation = state.matchedLocation;
 
-    if (currentLocation == AppRoutes.splash) {
+    if (authState is AuthInitial && currentLocation == AppRoutes.splash) {
       return null;
     }
 
@@ -60,6 +62,8 @@ class AppRouter {
     final isLoggingIn = currentLocation == AppRoutes.login;
     final isRegistering = currentLocation == AppRoutes.register;
     final isVerifyingCode = currentLocation == AppRoutes.verifyCode;
+    final isForgotPassword = currentLocation == AppRoutes.forgotPassword;
+    final isResetPassword = currentLocation == AppRoutes.resetPassword;
     final isOnBoarding = currentLocation == AppRoutes.onBoarding;
     final isSplash = currentLocation == AppRoutes.splash;
     final isAuthenticated =
@@ -70,6 +74,8 @@ class AppRouter {
         !isLoggingIn &&
         !isRegistering &&
         !isVerifyingCode &&
+        !isForgotPassword &&
+        !isResetPassword &&
         !isOnBoarding) {
       return hasSeenOnboarding ? AppRoutes.login : AppRoutes.onBoarding;
     }
@@ -79,7 +85,9 @@ class AppRouter {
           isOnBoarding ||
           isLoggingIn ||
           isRegistering ||
-          isVerifyingCode) {
+          isVerifyingCode ||
+          isForgotPassword ||
+          isResetPassword) {
         return AppRoutes.home;
       }
     }
@@ -111,8 +119,26 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.verifyCode,
         builder: (context, state) {
-          final email = state.extra as String? ?? '';
+          final extra = state.extra;
+          if (extra is Map<String, dynamic>) {
+            return VerifyCodePage(
+              email: extra['email'] as String? ?? '',
+              password: extra['password'] as String? ?? '',
+            );
+          }
+          final email = extra as String? ?? '';
           return VerifyCodePage(email: email);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (context, state) {
+          final email = state.extra as String? ?? '';
+          return ResetPasswordPage(email: email);
         },
       ),
       GoRoute(
@@ -130,7 +156,7 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.folderTerms,
         builder: (context, state) {
-          final folder = state.extra as Folder?;
+          final folder = state.extra as FolderEntity?;
           if (folder == null) {
             return const Scaffold(
               body: Center(child: Text('Folder not found')),
@@ -143,14 +169,14 @@ class AppRouter {
         path: AppRoutes.practice,
         builder: (context, state) {
           final extra = state.extra;
-          if (extra is Folder) {
+          if (extra is FolderEntity) {
             return PracticePage(folder: extra);
-          } else if (extra is List<Term>) {
+          } else if (extra is List<TermEntity>) {
             return PracticePage(initialTerms: extra);
           } else if (extra is Map<String, dynamic>) {
             return PracticePage(
-              folder: extra['folder'] as Folder?,
-              initialTerms: extra['terms'] as List<Term>?,
+              folder: extra['folder'] as FolderEntity?,
+              initialTerms: extra['terms'] as List<TermEntity>?,
             );
           }
           return const PracticePage();

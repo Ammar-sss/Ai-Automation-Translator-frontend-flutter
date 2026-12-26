@@ -1,7 +1,12 @@
-import '../../../../core/util/api_response.dart';
-import '../../data/models/ai_response.dart';
-import '../../data/models/translate_request.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
+
+import '../entities/translation_entity.dart';
 
 abstract class TranslateRepository {
-  Future<ApiResponse<AiResponse>> translate(TranslateRequest translateRequest);
+  Future<Either<AppFailure, TranslationEntity>> translate({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+  });
 }

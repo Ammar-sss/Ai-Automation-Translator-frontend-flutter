@@ -19,12 +19,17 @@ class SettingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: IconBadge(icon),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle),
-      trailing: Icon(Icons.chevron_right_rounded, color: scheme.outline),
+      trailing: Transform.scale(
+        scaleX: isRtl ? -1 : 1,
+        child: Icon(Icons.chevron_right_rounded, color: scheme.outline),
+      ),
       onTap: onTap,
     );
   }

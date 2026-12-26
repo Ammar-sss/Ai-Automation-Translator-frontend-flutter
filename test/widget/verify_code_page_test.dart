@@ -1,62 +1,94 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide left, right;
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
-import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
-import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
+import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 import 'package:smart_translator_test/features/auth/presentation/pages/verify_code_page.dart';
 
+import '../support/either_test_helpers.dart';
 import 'localized_test_app.dart';
 
 class _FakeAuthRepository implements AuthRepository {
-  VerifyCodeRequest? verifiedRequest;
+  ({String email, String code, String password})? verifiedRequest;
 
   @override
-  Future<void> clearLocalData() async {}
+  Future<Either<AppFailure, Unit>> clearLocalData() async => rightUnit();
 
   @override
-  Future<void> deleteMyAccount() async {}
+  Future<Either<AppFailure, Unit>> deleteMyAccount({
+    required String password,
+  }) async => rightUnit();
 
   @override
-  Future<LoginResponse> login(LoginRequest request) async => LoginResponse(
-    token: 'token',
-    refreshToken: 'refresh',
-    expiresIn: 3600,
-    refreshExpiresIn: 7200,
-    user: null,
-    roles: [],
+  Future<Either<AppFailure, Unit>> requestPasswordReset({
+    required String email,
+  }) async => rightUnit();
+
+  @override
+  Future<Either<AppFailure, Unit>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async => rightUnit();
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> login({
+    required String email,
+    required String password,
+  }) async => right(
+    const AuthSessionEntity(
+      token: 'token',
+      refreshToken: 'refresh',
+      expiresIn: 3600,
+      refreshExpiresIn: 7200,
+      user: null,
+      roles: [],
+    ),
   );
 
   @override
-  Future<void> logout(RefreshTokenRequest request) async {}
+  Future<Either<AppFailure, Unit>> logout({
+    required String refreshToken,
+  }) async => rightUnit();
 
   @override
-  Future<LoginResponse> refreshToken(RefreshTokenRequest request) async =>
-      LoginResponse(
-        token: 'token2',
-        refreshToken: 'refresh2',
-        expiresIn: 3600,
-        refreshExpiresIn: 7200,
-        user: null,
-        roles: [],
-      );
+  Future<Either<AppFailure, AuthSessionEntity>> refreshToken({
+    required String refreshToken,
+  }) async => right(
+    const AuthSessionEntity(
+      token: 'token2',
+      refreshToken: 'refresh2',
+      expiresIn: 3600,
+      refreshExpiresIn: 7200,
+      user: null,
+      roles: [],
+    ),
+  );
 
   @override
-  Future<void> register(RegisterRequest request) async {}
+  Future<Either<AppFailure, Unit>> register({
+    required String username,
+    required String email,
+    required String password,
+  }) async => rightUnit();
 
   @override
-  Future<void> resendCode(ResendCodeRequest request) async {}
+  Future<Either<AppFailure, Unit>> resendCode({required String email}) async =>
+      rightUnit();
 
   @override
-  Future<void> verifyCode(VerifyCodeRequest request) async {
-    verifiedRequest = request;
+  Future<Either<AppFailure, Unit>> verifyCode({
+    required String email,
+    required String code,
+    String password = '',
+  }) async {
+    verifiedRequest = (email: email, code: code, password: password);
+    return rightUnit();
   }
 }
 

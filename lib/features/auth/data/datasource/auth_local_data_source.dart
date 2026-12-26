@@ -1,16 +1,18 @@
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 
 abstract class AuthLocalDataSource {
   Future<void> clearAllData();
 }
 
+@LazySingleton(as: AuthLocalDataSource)
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
-  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
+  new({required this.db});
 
-  final AppDatabase _db;
+  final AppDatabase db;
 
   @override
   Future<void> clearAllData() async {
-    await _db.clearAllData();
+    await db.clearAllData();
   }
 }

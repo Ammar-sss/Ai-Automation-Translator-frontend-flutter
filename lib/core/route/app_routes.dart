@@ -5,6 +5,8 @@ class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String verifyCode = '/verify-code';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String vocabulary = '/vocabulary';
   static const String vocabularySynced = '/vocabulary_synced';
   static const String translate = '/translate';

@@ -14,6 +14,9 @@ class _SequenceServerHealthService implements ServerHealthService {
     requestCount++;
     return responses.isNotEmpty && responses.removeAt(0);
   }
+
+  @override
+  void dispose() {}
 }
 
 void main() {

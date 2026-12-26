@@ -5,11 +5,14 @@ class ApiEndpoint {
   static const String login = '$_v1/auth/login';
   static const String register = '$_v1/auth/register';
   static const String verifyCode = '$_v1/auth/verify-email';
-  static const String resendCode = '$_v1/auth/resend-email';
+  static const String resendCode = '$_v1/auth/resend-verification';
+  static const String forgotPassword = '$_v1/auth/password/forgot';
+  static const String resetPassword = '$_v1/auth/password/reset';
   static const String logout = '$_v1/auth/logout';
   static const String refresh = '$_v1/auth/refresh';
 
   static const String profile = '$_v1/users/me';
+  static const String changePassword = '$_v1/users/me/password';
 
   static const String translate = '$_v1/translate';
   static const String tts = '$_v1/tts/synthesize';

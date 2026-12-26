@@ -1,30 +1,36 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide left, right;
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
+import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/features/practice/presentation/pages/practice_page.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 import 'package:smart_translator_test/features/user/domain/repositories/user_repository.dart';
 import 'package:smart_translator_test/features/user/presentation/controller/user_cubit.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 
+import '../support/either_test_helpers.dart';
 import 'localized_test_app.dart';
+
+class _MockAudioPlayerService extends Mock implements AudioPlayerService;
+
+class _MockPracticeStreakService extends Mock implements PracticeStreakService;
 
 class _FakeUserRepository implements UserRepository {
   bool shouldFail = false;
   String? updatedUsername;
 
   @override
-  Future<ApiResponse<UserEntity>> getProfile({
+  Future<Either<AppFailure, UserEntity>> getProfile({
     bool forceRefresh = false,
   }) async {
-    return ApiResponse(
-      statusCode: 200,
-      message: 'OK',
-      data: UserEntity(
+    return right(
+      UserEntity(
         id: 1,
         username: updatedUsername ?? 'Original Name',
         email: 'user@example.com',
@@ -34,18 +40,16 @@ class _FakeUserRepository implements UserRepository {
   }
 
   @override
-  Future<ApiResponse<UserEntity>> updateProfile({
+  Future<Either<AppFailure, UserEntity>> updateProfile({
     required String username,
     String? email,
   }) async {
     if (shouldFail) {
-      throw Exception('Failed to update profile');
+      return left('Failed to update profile');
     }
     updatedUsername = username;
-    return ApiResponse(
-      statusCode: 200,
-      message: 'Updated',
-      data: UserEntity(
+    return right(
+      UserEntity(
         id: 1,
         username: username,
         email: 'user@example.com',
@@ -55,9 +59,15 @@ class _FakeUserRepository implements UserRepository {
   }
 
   @override
-  Future<ApiResponse<void>> deleteAccount() async {
-    return ApiResponse(statusCode: 200, message: 'Deleted', data: null);
-  }
+  Future<Either<AppFailure, Unit>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async => rightUnit();
+
+  @override
+  Future<Either<AppFailure, Unit>> deleteAccount({
+    required String password,
+  }) async => rightUnit();
 }
 
 void main() {
@@ -176,30 +186,38 @@ void main() {
         });
 
         final localTerms = [
-          Term(
+          const TermEntity(
             id: 0,
             termWord: 'alpha',
             sourceLanguage: 'ENGLISH',
             targetLanguage: 'ARABIC',
-            termDefinitions: {const TermDefinition(id: 0, definition: 'First')},
-            termExamples: {},
+            definitions: {'First'},
+            examples: {},
             exampleDefinitions: {},
           ),
-          Term(
+          const TermEntity(
             id: 0,
             termWord: 'beta',
             sourceLanguage: 'ENGLISH',
             targetLanguage: 'ARABIC',
-            termDefinitions: {
-              const TermDefinition(id: 0, definition: 'Second'),
-            },
-            termExamples: {},
+            definitions: {'Second'},
+            examples: {},
             exampleDefinitions: {},
           ),
         ];
 
+        final streakService = _MockPracticeStreakService();
+        when(streakService.recordPracticeToday).thenAnswer((_) async {});
+        when(streakService.getCurrentStreakDays).thenAnswer((_) async => 19);
+
         await tester.pumpWidget(
-          LocalizedTestApp(home: PracticePage(initialTerms: localTerms)),
+          LocalizedTestApp(
+            home: PracticePage(
+              initialTerms: localTerms,
+              audioPlayerService: _MockAudioPlayerService(),
+              streakService: streakService,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 

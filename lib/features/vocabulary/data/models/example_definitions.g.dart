@@ -9,7 +9,8 @@ part of 'example_definitions.dart';
 ExampleDefinition _$ExampleDefinitionFromJson(Map<String, dynamic> json) =>
     ExampleDefinition(
       id: (json['id'] as num).toInt(),
-      exampleDefinition: json['exampleDefinition'] as String,
+      exampleDefinition:
+          _readExampleTranslation(json, 'exampleDefinition') as String,
     );
 
 Map<String, dynamic> _$ExampleDefinitionToJson(ExampleDefinition instance) =>

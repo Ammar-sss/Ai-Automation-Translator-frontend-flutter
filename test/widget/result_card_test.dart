@@ -1,24 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide left, right;
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
-import 'package:smart_translator_test/features/translate/data/models/ai_response.dart';
-import 'package:smart_translator_test/features/translate/data/models/translate_request.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
+import 'package:smart_translator_test/features/translate/domain/entities/translation_entity.dart';
 import 'package:smart_translator_test/features/translate/domain/repositories/translate_repository.dart';
 import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/result_card.dart';
 
+import '../support/either_test_helpers.dart';
 import 'localized_test_app.dart';
 
 class FakeTranslateRepository implements TranslateRepository {
   @override
-  Future<ApiResponse<AiResponse>> translate(
-    TranslateRequest translateRequest,
-  ) async {
-    return ApiResponse(
-      statusCode: 200,
-      message: 'Success',
-      data: AiResponse(
-        termWord: translateRequest.termWord,
+  Future<Either<AppFailure, TranslationEntity>> translate({
+    required String termWord,
+    required String sourceLanguage,
+    required String targetLanguage,
+  }) async {
+    return right(
+      TranslationEntity(
+        termWord: termWord,
         termDefinitions: {'A translation meaning'},
         exampleSentence: 'Example sentence here.',
         exampleDefinition: 'Example definition translation.',
@@ -42,7 +43,7 @@ void main() {
     testWidgets('ResultCard renders correctly with translation data', (
       tester,
     ) async {
-      final aiResponse = AiResponse(
+      const translation = TranslationEntity(
         termWord: 'Hello',
         exampleSentence: 'Hello, how are you?',
         termDefinitions: {'A greeting', 'An expression of welcome'},
@@ -53,7 +54,7 @@ void main() {
         LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
-              state: TranslateLoaded(aiResponse: aiResponse),
+              state: TranslateLoaded(translation: translation),
               isSaving: isSaving,
               onSave: () {},
               targetLanguageCode: 'es',
@@ -79,7 +80,7 @@ void main() {
     });
 
     testWidgets('ResultCard shows loading state when saving', (tester) async {
-      final aiResponse = AiResponse(
+      const translation = TranslationEntity(
         termWord: 'Test',
         exampleSentence: 'Test sentence.',
         termDefinitions: {'Test definition'},
@@ -90,7 +91,7 @@ void main() {
         LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
-              state: TranslateLoaded(aiResponse: aiResponse),
+              state: TranslateLoaded(translation: translation),
               isSaving: isSaving,
               onSave: () {},
               targetLanguageCode: 'es',
@@ -115,7 +116,7 @@ void main() {
     testWidgets('ResultCard calls onSave when save button tapped', (
       tester,
     ) async {
-      final aiResponse = AiResponse(
+      const translation = TranslationEntity(
         termWord: 'SaveTest',
         exampleSentence: 'Save this.',
         termDefinitions: {'To store'},
@@ -128,7 +129,7 @@ void main() {
         LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
-              state: TranslateLoaded(aiResponse: aiResponse),
+              state: TranslateLoaded(translation: translation),
               isSaving: isSaving,
               onSave: () => saveCalled = true,
               targetLanguageCode: 'es',
@@ -147,7 +148,7 @@ void main() {
     testWidgets('ResultCard does not call onSave when already saving', (
       tester,
     ) async {
-      final aiResponse = AiResponse(
+      const translation = TranslationEntity(
         termWord: 'SaveTest',
         exampleSentence: 'Save this.',
         termDefinitions: {'To store'},
@@ -161,7 +162,7 @@ void main() {
         LocalizedTestApp(
           home: Scaffold(
             body: ResultCard(
-              state: TranslateLoaded(aiResponse: aiResponse),
+              state: TranslateLoaded(translation: translation),
               isSaving: isSaving,
               onSave: () => saveCalled = true,
               targetLanguageCode: 'es',

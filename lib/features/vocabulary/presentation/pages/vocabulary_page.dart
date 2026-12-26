@@ -1,11 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
-import 'package:smart_translator_test/core/storage/app_database.dart';
-import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/empty_message.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_grid.dart';
@@ -15,11 +16,12 @@ import 'package:smart_translator_test/features/vocabulary/presentation/widgets/v
 class VocabularyPage extends StatelessWidget {
   const new({super.key});
 
-  void _practiceFolder(BuildContext context, Folder folder) {
-    PracticeStreakService.instance.recordPracticeToday();
-    context.push(AppRoutes.practice, extra: folder).then((_) {
-      if (context.mounted) context.read<FolderCubit>().loadFolders();
-    });
+  void _practiceFolder(BuildContext context, FolderEntity folder) {
+    unawaited(
+      context.push(AppRoutes.practice, extra: folder).then<void>((_) async {
+        if (context.mounted) await context.read<FolderCubit>().loadFolders();
+      }),
+    );
   }
 
   Future<void> _showCreateFolderDialog(BuildContext context) async {
@@ -31,13 +33,13 @@ class VocabularyPage extends StatelessWidget {
       ),
     );
     if (name != null && context.mounted) {
-      context.read<FolderCubit>().createFolder(name);
+      await context.read<FolderCubit>().createFolder(name);
     }
   }
 
   Future<void> _showRenameFolderDialog(
     BuildContext context,
-    Folder folder,
+    FolderEntity folder,
   ) async {
     final newName = await showDialog<String>(
       context: context,
@@ -48,11 +50,14 @@ class VocabularyPage extends StatelessWidget {
       ),
     );
     if (newName != null && context.mounted) {
-      context.read<FolderCubit>().renameFolder(folder.id, newName);
+      await context.read<FolderCubit>().renameFolder(folder.id, newName);
     }
   }
 
-  Future<void> _confirmDeleteFolder(BuildContext context, Folder folder) async {
+  Future<void> _confirmDeleteFolder(
+    BuildContext context,
+    FolderEntity folder,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) {
@@ -78,15 +83,17 @@ class VocabularyPage extends StatelessWidget {
       },
     );
     if (confirmed == true && context.mounted) {
-      context.read<FolderCubit>().deleteFolder(folder.id);
+      await context.read<FolderCubit>().deleteFolder(folder.id);
     }
   }
 
-  void _openFolder(BuildContext context, Folder folder) {
+  void _openFolder(BuildContext context, FolderEntity folder) {
     // FolderTermsPage loads its own terms in initState.
-    context.push(AppRoutes.folderTerms, extra: folder).then((_) {
-      if (context.mounted) context.read<FolderCubit>().loadFolders();
-    });
+    unawaited(
+      context.push(AppRoutes.folderTerms, extra: folder).then<void>((_) async {
+        if (context.mounted) await context.read<FolderCubit>().loadFolders();
+      }),
+    );
   }
 
   /// Completes when the reload finishes so the pull-to-refresh spinner
@@ -96,7 +103,7 @@ class VocabularyPage extends StatelessWidget {
     final done = cubit.stream.firstWhere(
       (s) => s is FoldersLoaded || s is FolderFailure,
     );
-    cubit.loadFolders();
+    unawaited(cubit.loadFolders());
     await done.timeout(
       const Duration(seconds: 5),
       onTimeout: () => cubit.state,

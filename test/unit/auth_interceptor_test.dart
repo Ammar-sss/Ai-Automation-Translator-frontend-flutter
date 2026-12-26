@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/network/auth_interceptor.dart';
+import 'package:smart_translator_test/core/network/dio_client.dart';
+import 'package:smart_translator_test/core/network/language_interceptor.dart';
+import 'package:smart_translator_test/core/network/retry_interceptor.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
 class MockDio extends Mock implements Dio;
@@ -17,21 +20,57 @@ class MockErrorInterceptorHandler extends Mock
 
 void main() {
   late MockDio mockDio;
+  late MockDio mockRefreshDio;
   late MockSecureStorageService mockStorage;
   late AuthInterceptor interceptor;
   late bool unauthenticatedCalled;
 
   setUp(() {
     mockDio = MockDio();
+    mockRefreshDio = MockDio();
     mockStorage = MockSecureStorageService();
     unauthenticatedCalled = false;
 
     interceptor = AuthInterceptor(
-      dio: mockDio,
+      retryDio: mockDio,
+      refreshDio: mockRefreshDio,
       storage: mockStorage,
       onUnauthenticated: () {
         unauthenticatedCalled = true;
       },
+    );
+  });
+
+  test('configures persistent replay and refresh clients', () {
+    final client = DioClient(storage: mockStorage);
+    addTearDown(() {
+      client.dio.close(force: true);
+      client.retryDio.close(force: true);
+      client.refreshDio.close(force: true);
+    });
+
+    expect(client.retryDio, isNot(same(client.dio)));
+    expect(client.refreshDio, isNot(same(client.dio)));
+    expect(
+      client.retryDio.interceptors.whereType<RetryInterceptor>(),
+      hasLength(1),
+    );
+    expect(
+      client.retryDio.interceptors.whereType<LanguageInterceptor>(),
+      hasLength(1),
+    );
+    expect(client.retryDio.interceptors.whereType<AuthInterceptor>(), isEmpty);
+    expect(
+      client.refreshDio.interceptors.whereType<AuthInterceptor>(),
+      isEmpty,
+    );
+    expect(
+      client.refreshDio.interceptors.whereType<RetryInterceptor>(),
+      isEmpty,
+    );
+    expect(
+      client.refreshDio.interceptors.whereType<LanguageInterceptor>(),
+      isEmpty,
     );
   });
 
@@ -42,8 +81,7 @@ void main() {
       final options = RequestOptions(path: '/api/v1/translate');
       final handler = MockRequestInterceptorHandler();
 
-      interceptor.onRequest(options, handler);
-      await Future<void>.delayed(Duration.zero);
+      await interceptor.onRequest(options, handler);
 
       expect(options.headers['Authorization'], 'Bearer valid_access_token');
       verify(() => handler.next(options)).called(1);
@@ -57,8 +95,7 @@ void main() {
         final options = RequestOptions(path: ApiEndpoint.login);
         final handler = MockRequestInterceptorHandler();
 
-        interceptor.onRequest(options, handler);
-        await Future<void>.delayed(Duration.zero);
+        await interceptor.onRequest(options, handler);
 
         expect(options.headers['Authorization'], isNull);
         verify(() => handler.next(options)).called(1);
@@ -67,6 +104,63 @@ void main() {
   });
 
   group('onError 401 refresh handling', () {
+    test(
+      'refreshes the token and retries through the injected clients',
+      () async {
+        final requestOptions = RequestOptions(path: '/api/v1/user/profile');
+        final refreshRequestOptions = RequestOptions(path: ApiEndpoint.refresh);
+        final dioException = DioException(
+          requestOptions: requestOptions,
+          response: Response(requestOptions: requestOptions, statusCode: 401),
+        );
+        final refreshResponse = Response<Map<String, dynamic>>(
+          requestOptions: refreshRequestOptions,
+          statusCode: 200,
+          data: {
+            'data': {
+              'token': 'new_access_token',
+              'refreshToken': 'new_refresh_token',
+            },
+          },
+        );
+        final retryResponse = Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 200,
+        );
+        final handler = MockErrorInterceptorHandler();
+
+        when(() => mockStorage.getRefreshToken())
+            .thenAnswer((_) async => 'refresh_token');
+        when(
+          () => mockRefreshDio.post<Map<String, dynamic>>(
+            ApiEndpoint.refresh,
+            data: any(named: 'data'),
+          ),
+        ).thenAnswer((_) async => refreshResponse);
+        when(
+          () => mockStorage.saveToken('new_access_token', 'new_refresh_token'),
+        ).thenAnswer((_) async {});
+        when(() => mockDio.fetch<dynamic>(requestOptions))
+            .thenAnswer((_) async => retryResponse);
+
+        await interceptor.onError(dioException, handler);
+
+        expect(
+          requestOptions.headers['Authorization'],
+          'Bearer new_access_token',
+        );
+        verify(
+          () => mockRefreshDio.post<Map<String, dynamic>>(
+            ApiEndpoint.refresh,
+            data: {'refreshToken': 'refresh_token'},
+          ),
+        ).called(1);
+        verify(() => mockDio.fetch<dynamic>(requestOptions)).called(1);
+        verify(() => handler.resolve(retryResponse)).called(1);
+        expect(unauthenticatedCalled, isFalse);
+      },
+    );
+
     test('does not expire the session for a rejected login', () async {
       final requestOptions = RequestOptions(path: ApiEndpoint.login);
       final dioException = DioException(
@@ -75,8 +169,7 @@ void main() {
       );
       final handler = MockErrorInterceptorHandler();
 
-      interceptor.onError(dioException, handler);
-      await Future<void>.delayed(Duration.zero);
+      await interceptor.onError(dioException, handler);
 
       expect(unauthenticatedCalled, isFalse);
       verifyNever(() => mockStorage.clearToken());
@@ -93,8 +186,7 @@ void main() {
 
       when(() => mockStorage.clearToken()).thenAnswer((_) async {});
 
-      interceptor.onError(dioException, handler);
-      await Future<void>.delayed(Duration.zero);
+      await interceptor.onError(dioException, handler);
 
       expect(unauthenticatedCalled, isTrue);
       verify(() => mockStorage.clearToken()).called(1);
@@ -114,8 +206,7 @@ void main() {
         when(() => mockStorage.getRefreshToken()).thenAnswer((_) async => null);
         when(() => mockStorage.clearToken()).thenAnswer((_) async {});
 
-        interceptor.onError(dioException, handler);
-        await Future<void>.delayed(Duration.zero);
+        await interceptor.onError(dioException, handler);
 
         expect(unauthenticatedCalled, isTrue);
         verify(() => mockStorage.clearToken()).called(1);

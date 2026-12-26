@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 
 import 'network_cubit.dart';
 import 'server_health_service.dart';
@@ -20,7 +21,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
     WidgetsBinding.instance.addObserver(this);
     _listenToNetwork();
     _startHealthTimer();
-    wakeServer(force: true);
+    unawaited(wakeServer(force: true));
   }
 
   final ServerHealthService service;
@@ -41,7 +42,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
     _networkSubscription = cubit.stream.listen((networkState) {
       if (networkState is NetworkConnected) {
         // Automatically re-check server when network reconnects
-        wakeServer(force: true);
+        unawaited(wakeServer(force: true));
       }
     });
   }
@@ -50,7 +51,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startHealthTimer();
-      wakeServer(force: true);
+      unawaited(wakeServer(force: true));
     } else if (state == AppLifecycleState.paused) {
       _stopHealthTimer();
     }
@@ -59,7 +60,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
   void _startHealthTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(_checkInterval, (_) {
-      wakeServer();
+      unawaited(wakeServer());
     });
   }
 
@@ -68,6 +69,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
   }
 
   Future<void> wakeServer({bool force = false}) async {
+    if (isClosed) return;
     if (state is ServerWakingUp && !force) return;
 
     // Cancel any previous hanging request
@@ -82,7 +84,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
     while (!cancelToken.isCancelled && stopwatch.elapsed < wakeTimeout) {
       final isAlive = await service.isServerAlive(cancelToken: cancelToken);
 
-      if (cancelToken.isCancelled) return;
+      if (isClosed || cancelToken.isCancelled) return;
 
       if (isAlive) {
         emit(ServerAwake());
@@ -94,14 +96,16 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
       await Future<void>.delayed(
         remaining < wakeRetryInterval ? remaining : wakeRetryInterval,
       );
+      if (isClosed || cancelToken.isCancelled) return;
     }
 
-    if (!cancelToken.isCancelled) emit(ServerSleeping());
+    if (!isClosed && !cancelToken.isCancelled) emit(ServerSleeping());
   }
 
   @override
+  @disposeMethod
   Future<void> close() {
-    _networkSubscription?.cancel();
+    unawaited(_networkSubscription?.cancel());
     _cancelToken?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _stopHealthTimer();

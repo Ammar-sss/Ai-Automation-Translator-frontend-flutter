@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/network/retry_interceptor.dart';
 
@@ -10,6 +11,9 @@ class ServerHealthService {
   new({Dio? dio}) : _dio = dio ?? _createDefaultDio();
 
   final Dio _dio;
+
+  @disposeMethod
+  void dispose() => _dio.close();
 
   static Dio _createDefaultDio() {
     final dio = Dio(

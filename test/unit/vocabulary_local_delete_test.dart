@@ -1,6 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/folder_dao.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_dao.dart';
 import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_local_datasource.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
@@ -10,11 +12,17 @@ import 'package:smart_translator_test/features/vocabulary/data/models/term_defin
 
 void main() {
   late AppDatabase database;
+  late FolderDao folderDao;
+  late VocabularyDao vocabularyDao;
   late VocabularyLocalDataSourceImpl localDataSource;
 
   setUp(() {
     database = AppDatabase(executor: NativeDatabase.memory());
-    localDataSource = VocabularyLocalDataSourceImpl(db: database);
+    folderDao = FolderDao(database);
+    vocabularyDao = VocabularyDao(database);
+    localDataSource = VocabularyLocalDataSourceImpl(
+      dao: VocabularyDao(database),
+    );
   });
 
   tearDown(() async {
@@ -24,9 +32,9 @@ void main() {
   test(
     'deletes by term identity, not a colliding cloud ID/local row ID',
     () async {
-      final folderId = await database.createFolder('Test folder');
+      final folderId = await folderDao.createFolder('Test folder');
 
-      await database.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 0,
           termWord: 'unrelated',
@@ -42,7 +50,7 @@ void main() {
         ),
         folderId: folderId,
       );
-      await database.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'apple',
@@ -69,7 +77,7 @@ void main() {
         ),
       );
 
-      final remainingTerms = await database.getTermsByFolderId(folderId);
+      final remainingTerms = await vocabularyDao.getTermsByFolderId(folderId);
       expect(remainingTerms.map((term) => term.termWord), ['unrelated']);
     },
   );
@@ -77,9 +85,9 @@ void main() {
   test(
     'removing a synced term from a folder deletes only its local row',
     () async {
-      final folderId = await database.createFolder('Test folder');
+      final folderId = await folderDao.createFolder('Test folder');
 
-      await database.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 0,
           termWord: 'unrelated',
@@ -91,7 +99,7 @@ void main() {
         ),
         folderId: folderId,
       );
-      await database.saveTermToFolder(
+      await vocabularyDao.saveTermToFolder(
         term: models.Term(
           id: 1,
           termWord: 'apple',
@@ -104,7 +112,7 @@ void main() {
         folderId: folderId,
       );
 
-      await database.removeTermFromFolder(
+      await vocabularyDao.removeTermFromFolder(
         termId: 1,
         folderId: folderId,
         termWord: 'apple',
@@ -112,8 +120,91 @@ void main() {
         targetLanguage: 'ARABIC',
       );
 
-      final remainingTerms = await database.getTermsByFolderId(folderId);
+      final remainingTerms = await vocabularyDao.getTermsByFolderId(folderId);
       expect(remainingTerms.map((term) => term.termWord), ['unrelated']);
+    },
+  );
+
+  test(
+    'removing a term from one folder preserves it in other folders',
+    () async {
+      final firstFolderId = await folderDao.createFolder('First');
+      final secondFolderId = await folderDao.createFolder('Second');
+      final sharedTerm = models.Term(
+        id: 12,
+        termWord: 'shared',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        termDefinitions: {
+          const TermDefinition(id: 0, definition: 'Shared meaning'),
+        },
+        termExamples: {},
+        exampleDefinitions: {},
+      );
+
+      await vocabularyDao.saveTermToFolder(
+        term: sharedTerm,
+        folderId: firstFolderId,
+      );
+      await vocabularyDao.saveTermToFolder(
+        term: sharedTerm,
+        folderId: secondFolderId,
+      );
+
+      await vocabularyDao.removeTermFromFolder(
+        termId: sharedTerm.id,
+        folderId: firstFolderId,
+        termWord: sharedTerm.termWord,
+        sourceLanguage: sharedTerm.sourceLanguage,
+        targetLanguage: sharedTerm.targetLanguage,
+      );
+
+      expect(await vocabularyDao.getTermsByFolderId(firstFolderId), isEmpty);
+      expect(
+        (await vocabularyDao.getTermsByFolderId(secondFolderId))
+            .single
+            .termWord,
+        'shared',
+      );
+      expect(await vocabularyDao.getTermsCount(), 1);
+    },
+  );
+
+  test(
+    'deletes the first matching local copy when a word has multiple copies',
+    () async {
+      final firstFolderId = await folderDao.createFolder('First');
+      final secondFolderId = await folderDao.createFolder('Second');
+      models.Term localTerm(String definition) => models.Term(
+        id: 0,
+        termWord: 'bank',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'ARABIC',
+        termDefinitions: {TermDefinition(id: 0, definition: definition)},
+        termExamples: {},
+        exampleDefinitions: {},
+      );
+
+      await vocabularyDao.saveTermToFolder(
+        term: localTerm('First meaning'),
+        folderId: firstFolderId,
+      );
+      await vocabularyDao.saveTermToFolder(
+        term: localTerm('Second meaning'),
+        folderId: secondFolderId,
+      );
+
+      await localDataSource.deleteTerm(localTerm('First meaning'));
+
+      expect(await vocabularyDao.getTermsCount(), 1);
+      expect(
+        (await vocabularyDao.getAllTerms())
+            .single
+            .termDefinitions
+            .single
+            .definition,
+        'Second meaning',
+      );
     },
   );
 }

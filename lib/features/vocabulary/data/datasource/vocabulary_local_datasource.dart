@@ -1,4 +1,5 @@
-import 'package:smart_translator_test/core/storage/app_database.dart';
+import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/features/vocabulary/data/datasource/vocabulary_dao.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
 abstract class VocabularyLocalDataSource {
@@ -12,50 +13,51 @@ abstract class VocabularyLocalDataSource {
   Future<void> deleteTerm(Term term);
 }
 
+@LazySingleton(as: VocabularyLocalDataSource)
 class VocabularyLocalDataSourceImpl implements VocabularyLocalDataSource {
-  new({AppDatabase? db}) : _db = db ?? AppDatabase.instance;
+  new({required this.dao});
 
-  final AppDatabase _db;
+  final VocabularyDao dao;
 
   @override
   Future<void> updateTerm(Term term) async {
-    await _db.updateTerm(term);
+    await dao.updateTerm(term);
   }
 
   @override
   Future<void> updateTermInFolder(Term term, {required int folderId}) async {
-    await _db.updateTermInFolder(term, folderId: folderId);
+    await dao.updateTermInFolder(term, folderId: folderId);
   }
 
   @override
   Future<void> updateTerms(List<Term> terms) async {
-    await _db.updateTerms(terms);
+    await dao.updateTerms(terms);
   }
 
   @override
   Future<void> resetTermCloudStatus(int termId) async {
-    await _db.resetTermCloudStatus(termId);
+    await dao.resetTermCloudStatus(termId);
   }
 
   @override
   Future<List<Term>> getRecentTerms({int limit = 5}) async {
-    return await _db.getRecentTerms(limit: limit);
+    return await dao.getRecentTerms(limit: limit);
   }
 
   @override
   Future<Term?> getWordOfTheDay() async {
-    return await _db.getWordOfTheDay();
+    return await dao.getWordOfTheDay();
   }
 
   @override
   Future<List<Term>> getAllTerms() async {
-    return await _db.getAllTerms();
+    return await dao.getAllTerms();
   }
 
   @override
   Future<void> deleteTerm(Term term) async {
     // Term.id is the cloud ID in the serialized model, not Drift's local row ID.
-    await _db.deleteTermByWordAndLang(
+    await dao.deleteTermByWordAndLang(
       term.termWord,
       term.sourceLanguage,
       term.targetLanguage,

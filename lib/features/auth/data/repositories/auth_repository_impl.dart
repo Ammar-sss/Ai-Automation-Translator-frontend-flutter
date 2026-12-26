@@ -1,128 +1,194 @@
-import 'package:smart_translator_test/core/error/app_exception.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/features/auth/data/datasource/auth_local_data_source.dart';
 import 'package:smart_translator_test/features/auth/data/datasource/auth_remote_data_source.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
+import 'package:smart_translator_test/features/auth/data/models/password_reset_confirmation_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/password_reset_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
+import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
+import 'package:smart_translator_test/features/user/data/models/delete_my_account_request.dart';
+import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
+@LazySingleton(as: AuthRepository)
 class AuthRepositoryImpl implements AuthRepository {
   new({
     required this.authRemoteDataSource,
     required this.storageService,
-    AuthLocalDataSource? localDataSource,
-  }) : localDataSource = localDataSource ?? AuthLocalDataSourceImpl();
+    required this.localDataSource,
+  });
 
   final AuthRemoteDataSource authRemoteDataSource;
   final AuthLocalDataSource localDataSource;
   final SecureStorageService storageService;
 
-  @override
-  Future<LoginResponse> login(LoginRequest loginRequest) async {
-    try {
-      final response = await authRemoteDataSource.login(loginRequest);
-      await storageService.saveToken(response.token, response.refreshToken);
-      return response;
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Login failed. Please check your credentials.',
-      );
-    }
+  AuthSessionEntity _mapToSession(LoginResponse response) {
+    final u = response.user;
+    return AuthSessionEntity(
+      token: response.token,
+      refreshToken: response.refreshToken,
+      expiresIn: response.expiresIn,
+      refreshExpiresIn: response.refreshExpiresIn,
+      user: u == null
+          ? null
+          : UserEntity(
+              id: u.id,
+              username: u.username,
+              email: u.email,
+              enabled: u.enabled,
+            ),
+      roles: response.roles,
+    );
   }
 
   @override
-  Future<void> register(RegisterRequest registerRequest) async {
-    try {
-      await authRemoteDataSource.register(registerRequest);
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Registration failed. Please try again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, AuthSessionEntity>> login({
+    required String email,
+    required String password,
+  }) => captureAppResult(() async {
+    final response = await authRemoteDataSource.login(
+      LoginRequest(email: email, password: password),
+    );
+    await storageService.saveToken(response.token, response.refreshToken);
+    return _mapToSession(response);
+  }, fallback: 'Login failed. Please check your credentials.');
 
   @override
-  Future<void> verifyCode(VerifyCodeRequest request) async {
-    try {
-      await authRemoteDataSource.verifyCode(request);
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Verification failed. Invalid or expired code.',
-      );
-    }
-  }
+  Future<Either<AppFailure, Unit>> register({
+    required String username,
+    required String email,
+    required String password,
+  }) => captureAppResult(() async {
+    await authRemoteDataSource.register(
+      RegisterRequest(username: username, email: email, password: password),
+    );
+    return unit;
+  }, fallback: 'Registration failed. Please try again.');
 
   @override
-  Future<void> resendCode(ResendCodeRequest request) async {
-    try {
-      await authRemoteDataSource.resendCode(request);
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to resend verification code. Please try again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, Unit>> verifyCode({
+    required String email,
+    required String code,
+    String password = '',
+  }) => captureAppResult(() async {
+    await authRemoteDataSource.verifyCode(
+      VerifyCodeRequest(email: email, code: code, password: password),
+    );
+    return unit;
+  }, fallback: 'Verification failed. Invalid or expired code.');
 
   @override
-  Future<LoginResponse> refreshToken(RefreshTokenRequest request) async {
-    try {
-      final response = await authRemoteDataSource.refreshToken(request);
-      await storageService.saveToken(response.token, response.refreshToken);
-      return response;
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Session expired. Please log in again.',
-      );
-    }
-  }
+  Future<Either<AppFailure, Unit>> resendCode({required String email}) =>
+      captureAppResult(() async {
+        await authRemoteDataSource.resendCode(ResendCodeRequest(email: email));
+        return unit;
+      }, fallback: 'Failed to resend verification code. Please try again.');
 
   @override
-  Future<void> logout(RefreshTokenRequest request) async {
+  Future<Either<AppFailure, Unit>> requestPasswordReset({
+    required String email,
+  }) => captureAppResult(() async {
+    await authRemoteDataSource.requestPasswordReset(
+      PasswordResetRequest(email: email),
+    );
+    return unit;
+  }, fallback: 'Failed to request password reset. Please try again.');
+
+  @override
+  Future<Either<AppFailure, Unit>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) => captureAppResult(() async {
+    await authRemoteDataSource.resetPassword(
+      PasswordResetConfirmationRequest(
+        email: email,
+        code: code,
+        newPassword: newPassword,
+      ),
+    );
+    return unit;
+  }, fallback: 'Failed to reset password. Invalid or expired code.');
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> refreshToken({
+    required String refreshToken,
+  }) => captureAppResult(() async {
+    final response = await authRemoteDataSource.refreshToken(
+      RefreshTokenRequest(refreshToken: refreshToken),
+    );
+    await storageService.saveToken(response.token, response.refreshToken);
+    return _mapToSession(response);
+  }, fallback: 'Session expired. Please log in again.');
+
+  @override
+  Future<Either<AppFailure, Unit>> logout({
+    required String refreshToken,
+  }) async {
+    AppFailure? logoutFailure;
     try {
-      await authRemoteDataSource.logout(request);
-    } catch (e, st) {
-      AppLogger.warning('AuthRepositoryImpl.logout network call failed', e, st);
-    } finally {
+      await authRemoteDataSource.logout(
+        RefreshTokenRequest(refreshToken: refreshToken),
+      );
+    } on Object catch (error, stackTrace) {
+      AppLogger.warning(
+        'AuthRepositoryImpl.logout network call failed',
+        error,
+        stackTrace,
+      );
+      logoutFailure = AppFailure.fromError(
+        error,
+        fallback: 'Failed to log out. Please try again.',
+      );
+    }
+
+    try {
       await storageService.clearToken();
-    }
-  }
-
-  @override
-  Future<void> clearLocalData() async {
-    await localDataSource.clearAllData();
-  }
-
-  @override
-  Future<void> deleteMyAccount() async {
-    try {
-      await authRemoteDataSource.deleteMyAccount();
-    } catch (e) {
-      throw ApiErrorHandler.handle(
-        e,
-        fallback: 'Failed to delete account. Please try again.',
+    } on Object catch (error) {
+      return Left(
+        AppFailure.fromError(
+          error,
+          fallback: 'Failed to clear local session data.',
+        ),
       );
     }
 
+    return logoutFailure == null ? const Right(unit) : Left(logoutFailure);
+  }
+
+  @override
+  Future<Either<AppFailure, Unit>> clearLocalData() =>
+      captureAppResult(() async {
+        await localDataSource.clearAllData();
+        return unit;
+      });
+
+  @override
+  Future<Either<AppFailure, Unit>> deleteMyAccount({
+    required String password,
+  }) => captureAppResult(() async {
+    await authRemoteDataSource.deleteMyAccount(
+      DeleteMyAccountRequest(password: password),
+    );
     await storageService.clearToken();
     await storageService.clearLastUserId();
     try {
       await localDataSource.clearAllData();
-    } catch (e, st) {
+    } on Object catch (e, st) {
       AppLogger.warning(
         'AuthRepositoryImpl.deleteMyAccount local data cleanup failed',
         e,
         st,
       );
     }
-  }
+    return unit;
+  }, fallback: 'Failed to delete account. Please try again.');
 }

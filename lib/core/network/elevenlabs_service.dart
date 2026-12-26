@@ -12,6 +12,9 @@ import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
+// Async filesystem access keeps TTS cache operations from blocking the UI isolate.
+// ignore_for_file: avoid_slow_async_io
+
 class ElevenLabsService {
   new([Dio? dio, SecureStorageService? storageService])
     : _dio = dio ?? _createDefaultDio(),
@@ -36,20 +39,21 @@ class ElevenLabsService {
 
   Future<void> _evictCacheIfNeeded(Directory dir) async {
     try {
-      if (!dir.existsSync()) return;
+      if (!await dir.exists()) return;
       final files = await dir
           .list()
           .where((e) => e is File)
           .cast<File>()
           .toList();
       if (files.length > _maxCacheFiles) {
-        files.sort(
-          (a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()),
+        final filesByAge = await Future.wait(
+          files.map((file) async => MapEntry(file, await file.lastModified())),
         );
-        final toDelete = files.take(files.length - 40);
-        for (final f in toDelete) {
+        filesByAge.sort((a, b) => a.value.compareTo(b.value));
+        final toDelete = filesByAge.take(files.length - 40);
+        for (final entry in toDelete) {
           try {
-            await f.delete();
+            await entry.key.delete();
           } on Object catch (_) {}
         }
       }
@@ -61,10 +65,8 @@ class ElevenLabsService {
   Future<File> _cacheFile(String text, String voiceId) async {
     final base = await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, 'tts_cache'));
-    if (!dir.existsSync()) {
+    if (!await dir.exists()) {
       await dir.create(recursive: true);
-    } else {
-      await _evictCacheIfNeeded(dir);
     }
     final key = md5.convert(
       utf8.encode('$voiceId|${text.trim().toLowerCase()}'),
@@ -118,12 +120,12 @@ class ElevenLabsService {
     String? languageCode,
     String? voiceId,
   }) async {
+    final language = _apiLanguage(languageCode);
     try {
       final vId = voiceId ?? _defaultVoiceId;
-      final language = _apiLanguage(languageCode);
       final file = await _cacheFile(text, '$vId|$language');
 
-      if (file.existsSync()) return await file.readAsBytes();
+      if (await file.exists()) return await file.readAsBytes();
 
       final baseUrl = _dio.options.baseUrl.isNotEmpty
           ? _dio.options.baseUrl
@@ -154,6 +156,7 @@ class ElevenLabsService {
           response.data != null) {
         final bytes = Uint8List.fromList(response.data!);
         await file.writeAsBytes(bytes, flush: true);
+        await _evictCacheIfNeeded(file.parent);
         return bytes;
       }
       return null;

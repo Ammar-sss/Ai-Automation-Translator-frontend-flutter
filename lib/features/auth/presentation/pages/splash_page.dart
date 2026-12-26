@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
@@ -41,16 +43,13 @@ class _SplashPageState extends State<SplashPage>
   @override
   void initState() {
     super.initState();
-    _start();
+    unawaited(_start());
   }
 
   Future<void> _start() async {
-    try {
-      // Leaves when BOTH the animation and the startup work are done.
-      await Future.wait([_controller.forward().orCancel, _initialize()]);
-    } on TickerCanceled {
-      return; // The page was closed early.
-    }
+    // Keep the animation visual only; it must not delay navigation.
+    _controller.forward();
+    await _initialize();
     if (mounted) context.go(AppRoutes.home);
   }
 

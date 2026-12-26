@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
@@ -44,16 +45,22 @@ class MockInterceptor extends Interceptor {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  late Directory appSupportDirectory;
+
+  setUp(() async {
+    appSupportDirectory = await Directory.systemTemp.createTemp('tts_test_');
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (methodCall) async {
           if (methodCall.method == 'getApplicationSupportDirectory') {
-            final tempDir = Directory.systemTemp.createTempSync('tts_test_');
-            return tempDir.path;
+            return appSupportDirectory.path;
           }
           return null;
         });
+  });
+
+  tearDown(() async {
+    await appSupportDirectory.delete(recursive: true);
   });
 
   group('ElevenLabsService Backend TTS API Tests', () {
@@ -84,6 +91,67 @@ void main() {
       final data = Map<String, dynamic>.from(interceptor.lastData as Map);
       expect(data['text'], equals('Hello world'));
       expect(data['language'], equals('ENGLISH'));
+    });
+
+    test('unsupported language throws ArgumentError', () async {
+      final service = ElevenLabsService(
+        Dio(),
+        SecureStorageService(storage: FakeSecureStorage()),
+      );
+
+      await expectLater(
+        service.textToSpeech('Hello world', languageCode: 'xx'),
+        throwsArgumentError,
+      );
+    });
+
+    test('cache lookup does not evict files', () async {
+      final dio = Dio()..interceptors.add(MockInterceptor());
+      final service = ElevenLabsService(
+        dio,
+        SecureStorageService(storage: FakeSecureStorage()),
+      );
+      await service.textToSpeech('Cached speech', languageCode: 'en');
+
+      final cacheDirectory = Directory(
+        p.join(appSupportDirectory.path, 'tts_cache'),
+      );
+      for (var index = 0; index < 50; index++) {
+        await File(p.join(cacheDirectory.path, 'extra_$index.mp3'))
+            .writeAsBytes([index]);
+      }
+
+      await service.textToSpeech('Cached speech', languageCode: 'en');
+      final files = await cacheDirectory
+          .list()
+          .where((entity) => entity is File)
+          .toList();
+
+      expect(files, hasLength(51));
+    });
+
+    test('cache eviction runs after writing a new file', () async {
+      final cacheDirectory = Directory(
+        p.join(appSupportDirectory.path, 'tts_cache'),
+      );
+      await cacheDirectory.create(recursive: true);
+      for (var index = 0; index < 50; index++) {
+        await File(p.join(cacheDirectory.path, 'existing_$index.mp3'))
+            .writeAsBytes([index]);
+      }
+
+      final dio = Dio()..interceptors.add(MockInterceptor());
+      final service = ElevenLabsService(
+        dio,
+        SecureStorageService(storage: FakeSecureStorage()),
+      );
+      await service.textToSpeech('New speech', languageCode: 'en');
+      final files = await cacheDirectory
+          .list()
+          .where((entity) => entity is File)
+          .toList();
+
+      expect(files, hasLength(40));
     });
   });
 }

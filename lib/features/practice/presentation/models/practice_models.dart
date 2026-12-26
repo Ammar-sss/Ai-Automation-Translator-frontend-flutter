@@ -11,10 +11,10 @@ class Flashcard {
 
   final String term;
   final String meaning; // short English gloss, shown in the summary
-  final List<String> translations; // Arabic
+  final List<String> translations;
   final String example;
   final String highlight; // text inside [example] to emphasise
-  final String exampleTranslation; // Arabic
+  final String exampleTranslation;
   final String? imageUrl;
 }
 
@@ -36,8 +36,7 @@ class SessionResult {
     required this.duration,
     required this.tricky,
     required this.missedCards,
-    this.streakDays = 19,
-    this.streakBonus = 100,
+    required this.streakDays,
   });
 
   final int total;
@@ -46,7 +45,8 @@ class SessionResult {
   final List<TrickyTerm> tricky;
   final List<Flashcard> missedCards;
   final int streakDays;
-  final int streakBonus;
+
+  int get streakBonus => streakDays * 5;
 
   int get toReview => total - mastered;
   double get accuracy => total == 0 ? 0 : mastered / total;

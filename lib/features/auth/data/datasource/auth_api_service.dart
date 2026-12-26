@@ -5,10 +5,13 @@ import 'package:smart_translator_test/core/network/api_endpoint.dart';
 import 'package:smart_translator_test/core/util/api_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/login_response.dart';
+import 'package:smart_translator_test/features/auth/data/models/password_reset_confirmation_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/password_reset_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
+import 'package:smart_translator_test/features/user/data/models/delete_my_account_request.dart';
 
 part 'auth_api_service.g.dart';
 
@@ -30,6 +33,16 @@ abstract class AuthApiService {
   @POST(ApiEndpoint.resendCode)
   Future<ApiResponse<void>> resendCode(@Body() ResendCodeRequest request);
 
+  @POST(ApiEndpoint.forgotPassword)
+  Future<ApiResponse<void>> requestPasswordReset(
+    @Body() PasswordResetRequest request,
+  );
+
+  @POST(ApiEndpoint.resetPassword)
+  Future<ApiResponse<void>> resetPassword(
+    @Body() PasswordResetConfirmationRequest request,
+  );
+
   @POST(ApiEndpoint.refresh)
   Future<ApiResponse<LoginResponse>> refreshToken(
     @Body() RefreshTokenRequest request,
@@ -39,5 +52,7 @@ abstract class AuthApiService {
   Future<ApiResponse<void>> logout(@Body() RefreshTokenRequest request);
 
   @DELETE(ApiEndpoint.profile)
-  Future<ApiResponse<void>> deleteMyAccount();
+  Future<ApiResponse<void>> deleteMyAccount(
+    @Body() DeleteMyAccountRequest request,
+  );
 }

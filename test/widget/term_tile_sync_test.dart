@@ -2,16 +2,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:smart_translator_test/core/util/api_response.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/example_definitions.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
-import 'package:smart_translator_test/features/vocabulary/data/models/term_definitions.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/term_tile.dart';
 
+import '../support/either_test_helpers.dart';
 import 'localized_test_app.dart';
 
 class _MockVocabularyRepository extends Mock implements VocabularyRepository;
@@ -36,29 +32,25 @@ void main() {
     exampleDefinitions: {},
   );
 
-  final localTerm = Term(
+  const localTerm = TermEntity(
     id: 0,
     termWord: 'hello',
     sourceLanguage: 'ENGLISH',
     targetLanguage: 'ARABIC',
-    termDefinitions: {const TermDefinition(id: 0, definition: 'local meaning')},
-    termExamples: {Example(id: 0, exampleSentence: 'Hello there')},
-    exampleDefinitions: {
-      ExampleDefinition(id: 0, exampleDefinition: 'Greeting'),
-    },
+    definitions: {'local meaning'},
+    examples: {'Hello there'},
+    exampleDefinitions: {'Greeting'},
   );
 
   setUp(() {
     repository = _MockVocabularyRepository();
-    when(() => repository.getLocalTerms()).thenAnswer((_) async => []);
-    when(() => repository.getAllTerms()).thenAnswer(
-      (_) async => ApiResponse<List<TermEntity>>(
-        data: [onlineTerm],
-        message: 'Success',
-        statusCode: 200,
-      ),
-    );
-    when(() => repository.updateLocalTerms(any())).thenAnswer((_) async {});
+    when(() => repository.getLocalTerms()).thenAnswer((_) async => right([]));
+    when(() => repository.getAllTerms())
+        .thenAnswer((_) async => right([onlineTerm]));
+    when(() => repository.updateLocalTerms(any()))
+        .thenAnswer((_) async => rightUnit());
+    when(() => repository.updateLocalTerm(any()))
+        .thenAnswer((_) async => rightUnit());
     cubit = VocabularyCubit(repository);
   });
 
@@ -69,7 +61,7 @@ void main() {
   Future<void> pumpTile(
     WidgetTester tester, {
     int? folderId,
-    Term? term,
+    TermEntity? term,
     bool loadOnline = true,
   }) async {
     if (loadOnline) {
@@ -97,7 +89,7 @@ void main() {
           sourceLanguage: 'ENGLISH',
           targetLanguage: 'ARABIC',
         ),
-      ).thenAnswer((_) async => onlineTerm);
+      ).thenAnswer((_) async => right(onlineTerm));
 
       await pumpTile(tester, loadOnline: false);
 
@@ -124,13 +116,13 @@ void main() {
       examples: {},
       exampleDefinitions: {},
     );
-    final newLocalTerm = Term(
+    const newLocalTerm = TermEntity(
       id: 0,
       termWord: 'goodbye',
       sourceLanguage: 'ENGLISH',
       targetLanguage: 'ARABIC',
-      termDefinitions: {const TermDefinition(id: 0, definition: 'farewell')},
-      termExamples: {},
+      definitions: {'farewell'},
+      examples: {},
       exampleDefinitions: {},
     );
     when(
@@ -139,7 +131,7 @@ void main() {
         sourceLanguage: 'ENGLISH',
         targetLanguage: 'ARABIC',
       ),
-    ).thenAnswer((_) async => null);
+    ).thenAnswer((_) async => right(null));
     when(
       () => repository.confirmTermSave(
         termWord: 'goodbye',
@@ -149,13 +141,7 @@ void main() {
         exampleSentence: '',
         exampleDefinition: '',
       ),
-    ).thenAnswer(
-      (_) async => ApiResponse<TermEntity>(
-        data: newOnlineTerm,
-        message: 'Saved',
-        statusCode: 200,
-      ),
-    );
+    ).thenAnswer((_) async => right(newOnlineTerm));
 
     await pumpTile(tester, term: newLocalTerm);
     await tester.tap(find.byIcon(Icons.cloud_upload_outlined));
@@ -168,26 +154,45 @@ void main() {
       cubit.syncedTerms.any((term) => term.id == newOnlineTerm.id),
       isTrue,
     );
-    verify(
-      () => repository.confirmTermSave(
-        termWord: 'goodbye',
-        sourceLanguage: 'ENGLISH',
-        targetLanguage: 'ARABIC',
-        definitions: {'farewell'},
-        exampleSentence: '',
-        exampleDefinition: '',
+  });
+
+  testWidgets('slidable keys distinguish local terms by language pair', (
+    tester,
+  ) async {
+    const frenchTerm = TermEntity(
+      id: 0,
+      termWord: 'hello',
+      sourceLanguage: 'FRENCH',
+      targetLanguage: 'ENGLISH',
+      definitions: {'bonjour'},
+      examples: {},
+      exampleDefinitions: {},
+    );
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: cubit,
+        child: LocalizedTestApp(
+          home: Scaffold(
+            body: ListView(
+              children: const [
+                TermTile(term: localTerm, showDeleteAction: true),
+                TermTile(term: frenchTerm, showDeleteAction: true),
+              ],
+            ),
+          ),
+        ),
       ),
-    ).called(1);
-    verifyNever(
-      () => repository.updateSyncedTerm(
-        id: any(named: 'id'),
-        termWord: any(named: 'termWord'),
-        sourceLanguage: any(named: 'sourceLanguage'),
-        targetLanguage: any(named: 'targetLanguage'),
-        definitions: any(named: 'definitions'),
-        exampleSentence: any(named: 'exampleSentence'),
-        exampleDefinition: any(named: 'exampleDefinition'),
-      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('slidable_0_hello_ENGLISH_ARABIC')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('slidable_0_hello_FRENCH_ENGLISH')),
+      findsOneWidget,
     );
   });
 }

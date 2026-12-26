@@ -8,9 +8,9 @@ final class TranslateInitial extends TranslateState;
 final class TranslateLoading extends TranslateState;
 
 final class TranslateLoaded extends TranslateState {
-  new({required this.aiResponse});
+  new({required this.translation});
 
-  final AiResponse aiResponse;
+  final TranslationEntity translation;
 }
 
 final class TranslateFailure extends TranslateState {

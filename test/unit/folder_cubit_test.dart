@@ -17,8 +17,8 @@ void main() {
     cubit = FolderCubit(folderRepository: mockRepo);
   });
 
-  tearDown(() {
-    cubit.close();
+  tearDown(() async {
+    await cubit.close();
   });
 
   test('initial state is FolderInitial', () {

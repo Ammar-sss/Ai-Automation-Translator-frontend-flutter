@@ -19,7 +19,7 @@ final class FolderTermsLoaded extends FolderTermsState {
   const new({required this.folderId, required this.terms});
 
   final int folderId;
-  final List<Term> terms;
+  final List<TermEntity> terms;
 }
 
 final class FolderTermsFailure extends FolderTermsState {

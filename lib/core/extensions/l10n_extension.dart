@@ -1,9 +1,31 @@
 import 'package:flutter/widgets.dart';
+import 'package:smart_translator_test/core/util/translation_language.dart';
 import 'package:smart_translator_test/l10n/app_localizations.dart';
 
 extension LocalizationX on BuildContext {
   /// Access localized strings cleanly via `context.l10n.myStringKey`
   AppLocalizations get l10n => AppLocalizations.of(this)!;
+
+  String localizedLanguageName(TranslationLanguage lang) => switch (lang) {
+    TranslationLanguage.english => l10n.english,
+    TranslationLanguage.arabic => l10n.arabic,
+    TranslationLanguage.french => l10n.french,
+    TranslationLanguage.german => l10n.german,
+    TranslationLanguage.italian => l10n.italian,
+    TranslationLanguage.spanish => l10n.spanish,
+    TranslationLanguage.russian => l10n.russian,
+    TranslationLanguage.kurdishSorani => l10n.kurdishSorani,
+    TranslationLanguage.kurdishKurmanji => l10n.kurdishKurmanji,
+    TranslationLanguage.kurdishBadini => l10n.kurdishBadini,
+    TranslationLanguage.dutch => l10n.dutch,
+  };
+
+  String localizedLanguageLabel(String? raw) {
+    final parsed = TranslationLanguage.tryParse(raw);
+    if (parsed != null) return localizedLanguageName(parsed);
+    final trimmed = raw?.trim() ?? '';
+    return trimmed.isEmpty ? '?' : trimmed;
+  }
 
   String localizeErrorMessage(String message) {
     final normalized = message.replaceAll('Exception: ', '').trim();

@@ -104,6 +104,12 @@
   "deactivatedAccount": "حساب معطّل",
   "profile": "الملف الشخصي",
   "profileUpdated": "تم تحديث الملف الشخصي",
+  "profileChangePassword": "تغيير كلمة المرور",
+  "profileCurrentPassword": "كلمة المرور الحالية",
+  "profileCurrentPasswordHint": "أدخل كلمة المرور الحالية",
+  "profilePleaseEnterCurrentPassword": "يرجى إدخال كلمة المرور الحالية",
+  "profileUpdatePassword": "تحديث كلمة المرور",
+  "profilePasswordChanged": "تم تغيير كلمة المرور بنجاح",
   "helpAndSupport": "المساعدة والدعم",
   "helpSupportMessage": "للمساعدة، تواصل مع support@smarttranslator.com أو راجع الأسئلة الشائعة.",
   "ok": "حسناً",
@@ -171,6 +177,9 @@
   "yourVocabularyFoldersSubtitle": "أنشئ مجلدات لتنظيم كلماتك.",
   "loadFolders": "تحميل المجلدات",
   "addToFolderTitle": "إضافة إلى {folderName}",
+  "sourceLanguageTermLabel": "لغة المصدر (الكلمة)",
+  "removeDefinition": "إزالة التعريف",
+  "addDefinition": "إضافة تعريف",
   "wordRequired": "الكلمة *",
   "wordHint": "مثال: أخت",
   "definitionLabel": "التعريف",
@@ -253,6 +262,7 @@
   "homeFaq5A": "تبقى كلماتك على هذا الجهاز حتى تقوم بمزامنتها. يتم الاحتفاظ برموز تسجيل الدخول في التخزين الآمن، ويؤدي تسجيل الخروج إلى مسح البيانات المحلية.",
   "activeDays": "أيام النشاط",
   "activeDaysCount": "{current}/{total} أيام النشاط",
+  "practiced": "تم التدريب",
   "@activeDaysCount": {
     "placeholders": {
       "current": { "type": "int" },
@@ -263,6 +273,175 @@
   "syncedTermExistsMessage": "هذا المصطلح موجود بالفعل. هل تريد استبداله؟",
   "keepLocalOnly": "لا",
   "updateSyncedTerm": "نعم",
-  "syncedTermUpdated": "تم تحديث المصطلح المتزامن."
+  "syncedTermUpdated": "تم تحديث المصطلح المتزامن.",
 
+  "practiceFailedToPlayAudio": "تعذّر تشغيل الصوت",
+  "practiceCouldNotLoad": "تعذّر تحميل البطاقات التعليمية",
+  "practiceRetry": "إعادة المحاولة",
+  "practiceWordAdded": "تمت إضافة {word}",
+  "@practiceWordAdded": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "practiceDeckIncomplete": "المجموعة غير مكتملة",
+  "practiceNotEnoughTermsTitle": "لا توجد كلمات كافية بعد",
+  "practiceNotEnoughTermsPrefix": "احفظ ما لا يقل عن {requiredCount} كلمات للتدرب بالبطاقات التعليمية. لديك حالياً ",
+  "@practiceNotEnoughTermsPrefix": {
+    "placeholders": {
+      "requiredCount": { "type": "int" }
+    }
+  },
+  "practiceNotEnoughTermsSaved": "{savedCount} محفوظة",
+  "@practiceNotEnoughTermsSaved": {
+    "placeholders": {
+      "savedCount": { "type": "int" }
+    }
+  },
+  "practiceReadinessMilestone": "مستوى الجاهزية",
+  "practiceTermsSavedProgress": "{savedCount} / {requiredCount} كلمات محفوظة",
+  "@practiceTermsSavedProgress": {
+    "placeholders": {
+      "savedCount": { "type": "int" },
+      "requiredCount": { "type": "int" }
+    }
+  },
+  "practiceMoreToUnlock": "تبقّى {remaining} لفتح وضع التدريب",
+  "@practiceMoreToUnlock": {
+    "placeholders": {
+      "remaining": { "type": "int" }
+    }
+  },
+  "practiceTranslateWord": "ترجم كلمة",
+  "practiceBrowseVocabulary": "تصفح مكتبة المفردات",
+  "practiceQuickAddRecommended": "إضافة سريعة مقترحة",
+  "practiceProTipLabel": "نصيحة",
+  "practiceProTipBody": "احفظ الكلمات فوراً أثناء الترجمة، أو استورد مجموعات جاهزة مباشرة من قوائم كلماتك لبدء التكرار المتباعد!",
+  "practiceEndSessionTitle": "إنهاء هذه الجلسة؟",
+  "practiceEndSessionMessage": "لن يتم حفظ تقدمك في هذه الجلسة.",
+  "practiceKeepPracticing": "مواصلة التدريب",
+  "practiceEndSession": "إنهاء الجلسة",
+  "practiceVocabularyDrill": "تدريب المفردات",
+  "practiceAgain": "مرة أخرى",
+  "practiceAgainUpper": "مرة أخرى",
+  "practiceGotIt": "أتقنتها",
+  "practiceGotItUpper": "أتقنتها",
+  "practiceIntervalOneMin": "+1 دقيقة",
+  "practiceIntervalThreeDays": "3 أيام",
+  "practiceTapToFlip": "اضغط في أي مكان لقلب البطاقة وإظهار المعنى",
+  "practiceRevealed": "مكشوفة",
+  "practiceTapToFlipBack": "اضغط على البطاقة للعودة",
+  "practiceExampleInContext": "مثال في السياق",
+  "practiceHeadlineHigh": "تركيز ممتاز!",
+  "practiceHeadlineMid": "تقدم رائع!",
+  "practiceHeadlineLow": "واصل التقدم!",
+  "practiceSessionAccomplished": "اكتملت الجلسة",
+  "practiceAccuracy": "الدقة",
+  "practiceStreakExtended": "تم تمديد السلسلة!",
+  "practiceStreakDays": "{days} أيام متتالية من التعلم",
+  "@practiceStreakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "practiceToReview": "للمراجعة",
+  "practiceReviewing": "قيد المراجعة",
+  "practiceTermsCount": "{count, plural, =1{كلمة واحدة} other{{count} كلمات}}",
+  "@practiceTermsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "practiceDuration": "المدة",
+  "practiceXpEarned": "نقاط الخبرة",
+  "practiceXpValue": "+{xp} XP",
+  "@practiceXpValue": {
+    "placeholders": {
+      "xp": { "type": "int" }
+    }
+  },
+  "practiceTrickyTermsTitle": "الكلمات الصعبة في هذه المجموعة",
+  "practiceItemsCount": "{count, plural, =1{عنصر واحد} other{{count} عناصر}}",
+  "@practiceItemsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "practiceReviewMistakes": "مراجعة الأخطاء",
+  "practiceMissed": "فائتة",
+  "practiceSlowTag": "بطيئة ({seconds}ث)",
+  "@practiceSlowTag": {
+    "placeholders": {
+      "seconds": { "type": "String" }
+    }
+  },
+  "filterAll": "الكل",
+  "sort": "ترتيب",
+  "sortBy": "الترتيب حسب",
+  "sortOriginal": "النسق الأصلي",
+  "sortAlphabetical": "الأبجدي (أ - ي)",
+  "sortReverseAlphabetical": "الأبجدي (ي - أ)",
+  "sortNewest": "الأحدث أولاً",
+  "sortOldest": "الأقدم أولاً",
+  "displayFormat": "طريقة العرض",
+  "originalFormat": "النسق الأصلي",
+  "compactFormat": "نسق مدمج",
+  "sortAndFormat": "الترتيب والعرض",
+  "authWelcomeBack": "مرحباً بعودتك!",
+  "authSignInSubtitle": "سجّل الدخول لمواصلة استكشاف اللغات",
+  "authEmailLabel": "البريد الإلكتروني",
+  "authEmailHint": "أدخل بريدك الإلكتروني",
+  "authPleaseEnterEmail": "يرجى إدخال بريدك الإلكتروني",
+  "authPleaseEnterValidEmail": "يرجى إدخال عنوان بريد إلكتروني صالح",
+  "authPasswordLabel": "كلمة المرور",
+  "authPasswordHint": "أدخل كلمة المرور",
+  "authPleaseEnterPassword": "يرجى إدخال كلمة المرور",
+  "authForgotPassword": "هل نسيت كلمة المرور؟",
+  "authLogin": "تسجيل الدخول",
+  "authNoAccountPrompt": "ليس لديك حساب؟",
+  "authRegister": "إنشاء حساب",
+  "authCreateAccount": "إنشاء حساب",
+  "authRegisterSubtitle": "سجّل للبدء باستخدام المترجم الذكي",
+  "authPleaseEnterFullName": "يرجى إدخال اسمك الكامل",
+  "authFullNameLabel": "الاسم الكامل",
+  "authFullNameHint": "أدخل اسمك الكامل",
+  "authCreatePasswordHint": "أنشئ كلمة مرور",
+  "authConfirmPasswordLabel": "تأكيد كلمة المرور",
+  "authConfirmPasswordHint": "أكّد كلمة المرور",
+  "authPleaseConfirmPassword": "يرجى تأكيد كلمة المرور",
+  "authPasswordsDoNotMatch": "كلمتا المرور غير متطابقتين",
+  "authAccountCreatedSignIn": "تم إنشاء الحساب بنجاح! يرجى تسجيل الدخول.",
+  "authAlreadyHaveAccountPrompt": "لديك حساب بالفعل؟",
+  "authForgotPasswordTitle": "نسيت كلمة المرور",
+  "authForgotPasswordSubtitle": "أدخل بريدك الإلكتروني وسنرسل إليك رمز إعادة تعيين مكوّناً من 6 أرقام",
+  "authResetCodeSent": "إذا كان هناك حساب مرتبط بهذا البريد، فسيتم إرسال رمز إعادة تعيين مكوّن من 6 أرقام.",
+  "authSendResetCode": "إرسال رمز إعادة التعيين",
+  "authResetPasswordTitle": "إعادة تعيين كلمة المرور",
+  "authResetPasswordSubtitle": "أدخل الرمز المكوّن من 6 أرقام الذي أُرسل إلى بريدك الإلكتروني واختر كلمة مرور جديدة",
+  "authPleaseEnterResetCode": "يرجى إدخال رمز إعادة التعيين المكوّن من 6 أرقام",
+  "authResetCodeLabel": "رمز إعادة التعيين",
+  "authResetCodeHint": "رمز من 6 أرقام",
+  "authNewPasswordLabel": "كلمة المرور الجديدة",
+  "authNewPasswordHint": "أدخل كلمة المرور الجديدة",
+  "authPleaseEnterNewPassword": "يرجى إدخال كلمة مرور جديدة",
+  "authConfirmNewPasswordLabel": "تأكيد كلمة المرور الجديدة",
+  "authConfirmNewPasswordHint": "أعد إدخال كلمة المرور الجديدة",
+  "authPleaseConfirmNewPassword": "يرجى تأكيد كلمة المرور الجديدة",
+  "authPasswordResetSuccess": "تمت إعادة تعيين كلمة المرور بنجاح! يرجى تسجيل الدخول.",
+  "authResendResetCode": "إعادة إرسال رمز التعيين",
+  "authResendCodeCountdown": "إعادة إرسال الرمز خلال {seconds} ث",
+  "@authResendCodeCountdown": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "authCreatePasswordEmpty": "يرجى إنشاء كلمة مرور",
+  "authPasswordMinLength": "يجب ألا تقل كلمة المرور عن 8 أحرف",
+  "authPasswordUppercase": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل",
+  "authPasswordLowercase": "يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل",
+  "authPasswordDigit": "يجب أن تحتوي كلمة المرور على رقم واحد على الأقل",
+  "authPasswordSpecial": "يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل",
+  "authPasswordTooLong": "كلمة المرور طويلة جداً (الحد الأقصى 72 بايت)",
+  "authShowPassword": "إظهار كلمة المرور",
+  "authHidePassword": "إخفاء كلمة المرور"
 }

@@ -11,11 +11,11 @@ sealed class VocabularyState {
     this.message,
   });
 
-  final List<Term> terms;
+  final List<TermEntity> terms;
   final bool isSaving;
   final bool isLoading;
-  final Term? savedTerm;
-  final Term? detailTerm;
+  final TermEntity? savedTerm;
+  final TermEntity? detailTerm;
   final String? message;
 }
 
@@ -45,13 +45,13 @@ final class VocabularyLoaded extends VocabularyState {
 final class TermDetailLoaded extends VocabularyState {
   const new({super.terms = const [], required this.term})
     : super(detailTerm: term);
-  final Term term;
+  final TermEntity term;
 }
 
 final class TermSavedSuccess extends VocabularyState {
   const new({super.terms = const [], required this.term})
     : super(savedTerm: term);
-  final Term term;
+  final TermEntity term;
 }
 
 final class VocabularyFailure extends VocabularyState {
