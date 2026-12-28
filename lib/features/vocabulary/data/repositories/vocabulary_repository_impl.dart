@@ -96,33 +96,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
     );
   }
 
-  @override
-  Future<Either<AppFailure, TermEntity>> updateSyncedTerm({
-    required int id,
-    required String termWord,
-    required String sourceLanguage,
-    required String targetLanguage,
-    required Set<String> definitions,
-    required String exampleSentence,
-    required String exampleDefinition,
-  }) => captureAppResult(() async {
-    final request = _toSaveTermRequest(
-      termWord: termWord,
-      sourceLanguage: sourceLanguage,
-      targetLanguage: targetLanguage,
-      definitions: definitions,
-      exampleSentence: exampleSentence,
-      exampleDefinition: exampleDefinition,
-    );
-    final response = await _vocabularyRemoteDatasource.updateTermById(
-      id,
-      request,
-    );
-    if (response.data != null) {
-      return TermMapper.toEntity(response.data!);
-    }
-    throw AppException(response.message, statusCode: response.statusCode);
-  }, fallback: 'Failed to update the synced term. Please try again.');
+  String _buildTermKey(
+    String word,
+    String? sourceLanguage,
+    String? targetLanguage,
+  ) {
+    return '${word.trim().toLowerCase()}_${sourceLanguage?.trim().toLowerCase() ?? ''}_${targetLanguage?.trim().toLowerCase() ?? ''}';
+  }
 
   @override
   Future<Either<AppFailure, Unit>> deleteTermById(int id) =>
@@ -134,20 +114,81 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   @override
   Future<Either<AppFailure, List<TermEntity>>> getAllTerms() =>
       captureAppResult(() async {
-        final res = await _vocabularyRemoteDatasource.getAllTerms();
-        final terms = res.data == null ? null : parseVocabularyTerms(res.data);
-        return terms?.map(TermMapper.toEntity).toList() ?? const [];
-      }, fallback: 'Failed to retrieve all terms. Please try again.');
+        var localTerms = <TermEntity>[];
+        try {
+          localTerms = (await _vocabularyLocalDataSource.getAllTerms())
+              .map(TermMapper.toEntity)
+              .toList();
+        } on Object catch (_) {}
 
-  @override
-  Future<Either<AppFailure, TermEntity>> getTermById(int id) =>
-      captureAppResult(() async {
-        final res = await _vocabularyRemoteDatasource.getTermById(id);
-        if (res.data != null) {
-          return TermMapper.toEntity(res.data!);
+        final allServerTerms = <TermEntity>[];
+        var page = 0;
+        var totalPages = 1;
+        do {
+          final res = await _vocabularyRemoteDatasource.getAllTerms(page, 100);
+          final data = res.data;
+          if (data == null) {
+            throw AppException(res.message, statusCode: res.statusCode);
+          }
+          allServerTerms.addAll(
+            parseVocabularyTerms(data).map(TermMapper.toEntity),
+          );
+          totalPages = data is Map ? data['totalPages'] as int? ?? 1 : 1;
+        } while (++page < totalPages);
+
+        final onlineKeys = allServerTerms
+            .map(
+              (term) => _buildTermKey(
+                term.termWord,
+                term.sourceLanguage,
+                term.targetLanguage,
+              ),
+            )
+            .toSet();
+
+        final localTermsWithCloudStatus = <TermEntity>[];
+        for (final term in localTerms) {
+          final key = _buildTermKey(
+            term.termWord,
+            term.sourceLanguage,
+            term.targetLanguage,
+          );
+          if (term.id > 0 && !onlineKeys.contains(key)) {
+            await _vocabularyLocalDataSource.resetTermCloudStatus(term.id);
+            localTermsWithCloudStatus.add(
+              TermEntity(
+                id: 0,
+                termWord: term.termWord,
+                sourceLanguage: term.sourceLanguage,
+                targetLanguage: term.targetLanguage,
+                definitions: term.definitions,
+                examples: term.examples,
+                exampleDefinitions: term.exampleDefinitions,
+              ),
+            );
+          } else {
+            localTermsWithCloudStatus.add(term);
+          }
         }
-        throw AppException(res.message, statusCode: res.statusCode);
-      }, fallback: 'Failed to retrieve term by id. Please try again.');
+
+        final combined = [
+          ...allServerTerms,
+          ...localTermsWithCloudStatus.where((term) {
+            final key = _buildTermKey(
+              term.termWord,
+              term.sourceLanguage,
+              term.targetLanguage,
+            );
+            return term.id <= 0 || !onlineKeys.contains(key);
+          }),
+        ];
+
+        await _vocabularyLocalDataSource.updateTerms(
+          allServerTerms.map(TermMapper.toModel).toList(),
+        );
+
+        return combined;
+      }, fallback: 'Failed to retrieve all terms. Please try again.');
 
   @override
   Future<Either<AppFailure, Unit>> updateLocalTerm(TermEntity term) =>

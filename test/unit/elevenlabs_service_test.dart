@@ -153,5 +153,40 @@ void main() {
 
       expect(files, hasLength(40));
     });
+
+    test('deduplicates simultaneous in-flight synthesis requests', () async {
+      var requestCount = 0;
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) async {
+            requestCount++;
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: Uint8List.fromList([1, 2, 3]),
+              ),
+            );
+          },
+        ),
+      );
+
+      final service = ElevenLabsService(
+        dio,
+        SecureStorageService(storage: FakeSecureStorage()),
+      );
+
+      final results = await Future.wait([
+        service.textToSpeech('Concurrent speech', languageCode: 'en'),
+        service.textToSpeech('Concurrent speech', languageCode: 'en'),
+      ]);
+
+      expect(results[0], isNotNull);
+      expect(results[1], isNotNull);
+      expect(results[0], equals(results[1]));
+      expect(requestCount, equals(1));
+    });
   });
 }

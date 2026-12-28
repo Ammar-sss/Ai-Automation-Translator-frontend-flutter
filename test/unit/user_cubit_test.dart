@@ -71,6 +71,32 @@ void main() {
         ),
       ],
     );
+
+    test(
+      'skips refetching profile within 5 minutes when already loaded',
+      () async {
+        when(
+          () => mockRepo.getProfile(forceRefresh: any(named: 'forceRefresh')),
+        ).thenAnswer((_) async => right(userEntity));
+
+        await cubit.getProfile();
+        verify(() => mockRepo.getProfile(forceRefresh: true)).called(1);
+
+        // Second call within 5 minutes without forceRefresh should be a no-op
+        await cubit.getProfile();
+        verifyNoMoreInteractions(mockRepo);
+      },
+    );
+
+    test('refetches profile when forceRefresh is true even if fresh', () async {
+      when(() => mockRepo.getProfile(forceRefresh: any(named: 'forceRefresh')))
+          .thenAnswer((_) async => right(userEntity));
+
+      await cubit.getProfile();
+      await cubit.getProfile(forceRefresh: true);
+
+      verify(() => mockRepo.getProfile(forceRefresh: true)).called(2);
+    });
   });
 
   group('updateProfile', () {

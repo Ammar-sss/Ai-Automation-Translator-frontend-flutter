@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -115,7 +116,26 @@ class ElevenLabsService {
     return apiLanguage;
   }
 
+  final _inFlight = <String, Future<Uint8List?>>{};
+
   Future<Uint8List?> textToSpeech(
+    String text, {
+    String? languageCode,
+    String? voiceId,
+  }) async {
+    final key =
+        '${voiceId ?? _defaultVoiceId}|${_apiLanguage(languageCode)}|${text.trim().toLowerCase()}';
+    return await (_inFlight[key] ??=
+        _synthesize(
+          text,
+          languageCode: languageCode,
+          voiceId: voiceId,
+        ).whenComplete(() {
+          unawaited(_inFlight.remove(key));
+        }));
+  }
+
+  Future<Uint8List?> _synthesize(
     String text, {
     String? languageCode,
     String? voiceId,
@@ -161,7 +181,7 @@ class ElevenLabsService {
       }
       return null;
     } on Object catch (e, st) {
-      AppLogger.error('ElevenLabsService.textToSpeech', e, st);
+      AppLogger.error('ElevenLabsService._synthesize', e, st);
       return null;
     }
   }

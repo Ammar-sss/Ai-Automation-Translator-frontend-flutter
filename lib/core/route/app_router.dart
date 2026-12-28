@@ -119,14 +119,7 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.verifyCode,
         builder: (context, state) {
-          final extra = state.extra;
-          if (extra is Map<String, dynamic>) {
-            return VerifyCodePage(
-              email: extra['email'] as String? ?? '',
-              password: extra['password'] as String? ?? '',
-            );
-          }
-          final email = extra as String? ?? '';
+          final email = state.extra as String? ?? '';
           return VerifyCodePage(email: email);
         },
       ),

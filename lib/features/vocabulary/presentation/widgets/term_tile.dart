@@ -5,13 +5,16 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
+import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/core/util/translation_language.dart';
+import 'package:smart_translator_test/di/injection.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
+import 'package:smart_translator_test/features/vocabulary/domain/usecases/sync_term_use_case.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 part 'term_tile_sync.dart';

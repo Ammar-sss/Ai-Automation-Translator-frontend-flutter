@@ -261,9 +261,10 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
                             prev is VocabularyLoaded),
                     builder: (context, state) {
                       final isLoading =
-                          state is VocabularyLoading ||
-                          state is VocabularyInitial ||
-                          (state is VocabularyLoaded && state.isLoading);
+                          (state is VocabularyLoading ||
+                              state is VocabularyInitial ||
+                              (state is VocabularyLoaded && state.isLoading)) &&
+                          context.read<VocabularyCubit>().syncedTerms.isEmpty;
                       final all = state is VocabularyLoaded
                           ? context.read<VocabularyCubit>().syncedTerms
                           : <TermEntity>[];
@@ -418,6 +419,9 @@ class _SyncedVocabularyPageState extends State<SyncedVocabularyPage> {
       itemBuilder: (context, index) {
         final term = terms[index];
         return TermTile(
+          key: ValueKey(
+            '${term.id}|${term.termWord}|${term.sourceLanguage}|${term.targetLanguage}',
+          ),
           term: term,
           isOriginalFormat: _formatMode.isOriginal,
           onTap: () => VocabularyDetail.show(context, term),

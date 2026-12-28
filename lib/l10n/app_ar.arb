@@ -223,7 +223,10 @@
   "errorForbidden": "تم رفض الوصول.",
   "errorNotFound": "المورد غير موجود.",
   "errorConflict": "حدث تعارض. المورد موجود بالفعل.",
+  "errorTooManyRequests": "طلبات كثيرة جداً. يرجى المحاولة لاحقاً.",
+  "errorGatewayTimeout": "انتهت مهلة البوابة. يرجى المحاولة لاحقاً.",
   "errorServer": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
+  "errorNoConnection": "لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة.",
 
   "homeTodayWord": "كلمة اليوم",
   "homeHeroSubtitle": "ترجم ما يقصده الناس، لا ما يقولونه.",

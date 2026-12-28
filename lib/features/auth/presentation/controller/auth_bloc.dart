@@ -26,7 +26,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_authLogoutRequested);
     on<AuthDeleteMyAccountRequested>(_authDeleteMyAccountRequested);
     on<AuthSessionExpired>(_authSessionExpired);
-    on<AuthRefreshTokenRequested>(_authRefreshTokenRequested);
   }
 
   final AuthRepository authRepository;
@@ -45,6 +44,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _clearCachedUserBeforeSwitch() async {
     try {
       await storageService.clearUser();
+      await authRepository.clearLocalData();
+      await storageService.clearPracticedDates();
     } on Object catch (e, st) {
       AppLogger.error('AuthBloc.clearUser on account switch', e, st);
       try {
@@ -124,8 +125,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.match(
       (failure) => emit(AuthFailure(message: failure.message)),
-      (_) =>
-          emit(AuthCodeRequired(email: event.email, password: event.password)),
+      (_) => emit(AuthCodeRequired(email: event.email)),
     );
   }
 
@@ -137,7 +137,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await authRepository.verifyCode(
       email: event.email,
       code: event.code,
-      password: event.password,
     );
     result.match(
       (failure) => emit(AuthFailure(message: failure.message)),
@@ -215,6 +214,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } finally {
       await storageService.clearToken();
       await storageService.clearLastUserId();
+      await storageService.clearPracticedDates();
       try {
         final clearResult = await authRepository.clearLocalData();
         clearResult.match(
@@ -240,14 +240,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await authRepository.deleteMyAccount(
       password: event.password,
     );
-    result.match((failure) {
-      final user = switch (previousState) {
-        AuthAuthenticated(:final user) => user,
-        AuthAccountDeletionFailure(:final user) => user,
-        _ => null,
-      };
-      emit(AuthAccountDeletionFailure(message: failure.message, user: user));
-    }, (_) => emit(AuthUnAuthenticated()));
+    await result.match<Future<void>>(
+      (failure) async {
+        final user = switch (previousState) {
+          AuthAuthenticated(:final user) => user,
+          AuthAccountDeletionFailure(:final user) => user,
+          _ => null,
+        };
+        emit(AuthAccountDeletionFailure(message: failure.message, user: user));
+      },
+      (_) async {
+        await storageService.clearToken();
+        await storageService.clearLastUserId();
+        await storageService.clearPracticedDates();
+        await authRepository.clearLocalData();
+        if (emit.isDone) return;
+        emit(AuthUnAuthenticated());
+      },
+    );
   }
 
   Future<void> _authSessionExpired(
@@ -256,39 +266,5 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     await storageService.clearToken();
     emit(AuthUnAuthenticated());
-  }
-
-  Future<void> _authRefreshTokenRequested(
-    AuthRefreshTokenRequested event,
-    Emitter<AuthState> emit,
-  ) async {
-    emit(AuthLoading());
-    final refreshToken = await storageService.getRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) {
-      await storageService.clearToken();
-      emit(AuthUnAuthenticated());
-      return;
-    }
-    final result = await authRepository.refreshToken(
-      refreshToken: refreshToken,
-    );
-    await result.match<Future<void>>(
-      (failure) async {
-        emit(AuthFailure(message: failure.message));
-        await storageService.clearToken();
-        emit(AuthUnAuthenticated());
-      },
-      (response) async {
-        if (response.user != null) {
-          final lastUserId = await storageService.getLastUserId();
-          if (lastUserId != null && lastUserId != response.user!.id) {
-            await _clearCachedUserBeforeSwitch();
-          }
-          await storageService.saveLastUserId(response.user!.id);
-          await storageService.saveUserJson(_encodeUserEntity(response.user!));
-        }
-        emit(AuthAuthenticated(user: response.user));
-      },
-    );
   }
 }

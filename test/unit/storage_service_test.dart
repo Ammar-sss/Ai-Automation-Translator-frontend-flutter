@@ -138,12 +138,12 @@ void main() {
     });
 
     test(
-      'clearToken removes practiced dates from shared preferences',
+      'clearPracticedDates removes practiced dates from shared preferences',
       () async {
         await service.savePracticedDatesRaw('2026-12-26');
         fakeStorage.values['practiced_dates_set'] = 'legacy-date';
 
-        await service.clearToken();
+        await service.clearPracticedDates();
 
         expect(await service.getPracticedDatesRaw(), isNull);
         expect(fakeStorage.values, isNot(contains('practiced_dates_set')));

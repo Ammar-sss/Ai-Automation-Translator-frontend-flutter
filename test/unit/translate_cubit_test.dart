@@ -118,9 +118,77 @@ void main() {
     );
   });
 
-  test('reset emits TranslateInitial', () {
+  test('reset emits TranslateInitial and clears cache', () async {
+    const translation = TranslationEntity(
+      termWord: 'hello',
+      exampleSentence: 'Hello world',
+      termDefinitions: {'hola'},
+      exampleDefinition: 'Hola mundo',
+    );
+    when(
+      () => mockTranslateRepository.translate(
+        termWord: any(named: 'termWord'),
+        sourceLanguage: any(named: 'sourceLanguage'),
+        targetLanguage: any(named: 'targetLanguage'),
+      ),
+    ).thenAnswer((_) async => right(translation));
+
+    await translateCubit.translate(
+      termWord: 'hello',
+      sourceLanguage: 'ENGLISH',
+      targetLanguage: 'SPANISH',
+    );
+
     translateCubit.reset();
     expect(translateCubit.state, isA<TranslateInitial>());
+
+    await translateCubit.translate(
+      termWord: 'hello',
+      sourceLanguage: 'ENGLISH',
+      targetLanguage: 'SPANISH',
+    );
+    verify(
+      () => mockTranslateRepository.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
+    ).called(2);
+  });
+
+  test('uses memoized cache for repeated translate requests', () async {
+    const translation = TranslationEntity(
+      termWord: 'hello',
+      exampleSentence: 'Hello world',
+      termDefinitions: {'hola'},
+      exampleDefinition: 'Hola mundo',
+    );
+    when(
+      () => mockTranslateRepository.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
+    ).thenAnswer((_) async => right(translation));
+
+    await translateCubit.translate(
+      termWord: 'hello',
+      sourceLanguage: 'ENGLISH',
+      targetLanguage: 'SPANISH',
+    );
+    await translateCubit.translate(
+      termWord: 'hello',
+      sourceLanguage: 'ENGLISH',
+      targetLanguage: 'SPANISH',
+    );
+
+    verify(
+      () => mockTranslateRepository.translate(
+        termWord: 'hello',
+        sourceLanguage: 'ENGLISH',
+        targetLanguage: 'SPANISH',
+      ),
+    ).called(1);
   });
 
   test('converts a translation into a vocabulary domain entity', () {

@@ -22,6 +22,8 @@ import 'package:smart_translator_test/core/network/server_health_service.dart'
     as _i1064;
 import 'package:smart_translator_test/core/services/audio_player_service.dart'
     as _i481;
+import 'package:smart_translator_test/core/services/pronunciation_cubit.dart'
+    as _i761;
 import 'package:smart_translator_test/core/storage/app_database.dart' as _i99;
 import 'package:smart_translator_test/core/storage/practice_streak_service.dart'
     as _i767;
@@ -82,6 +84,8 @@ import 'package:smart_translator_test/features/vocabulary/domain/repositories/fo
     as _i558;
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart'
     as _i253;
+import 'package:smart_translator_test/features/vocabulary/domain/usecases/sync_term_use_case.dart'
+    as _i530;
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart'
     as _i648;
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart'
@@ -228,6 +232,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i121.UserCubit>(
       () => _i121.UserCubit(userRepository: gh<_i4.UserRepository>()),
     );
+    gh.factory<_i530.SyncTermUseCase>(
+      () => _i530.SyncTermUseCase(gh<_i253.VocabularyRepository>()),
+    );
     gh.factory<_i190.VocabularyCubit>(
       () => _i190.VocabularyCubit(gh<_i253.VocabularyRepository>()),
     );
@@ -236,6 +243,12 @@ extension GetItInjectableX on _i174.GetIt {
         authRemoteDataSource: gh<_i844.AuthRemoteDataSource>(),
         storageService: gh<_i802.SecureStorageService>(),
         localDataSource: gh<_i777.AuthLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i761.PronunciationCubit>(
+      () => _i761.PronunciationCubit(
+        elevenLabsService: gh<_i213.ElevenLabsService>(),
+        audioPlayerService: gh<_i481.AudioPlayerService>(),
       ),
     );
     gh.lazySingleton<_i646.AuthBloc>(

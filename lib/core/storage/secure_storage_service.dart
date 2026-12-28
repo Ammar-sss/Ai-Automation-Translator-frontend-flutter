@@ -90,12 +90,17 @@ class SecureStorageService {
   Future<void> clearToken() async {
     _cachedAccessToken = null;
     _cachedRefreshToken = null;
-    final preferences = await SharedPreferences.getInstance();
     await Future.wait([
       _storage.delete(key: _keyRefreshToken),
       _storage.delete(key: _keyAccessToken),
       _storage.delete(key: _keyIsAdmin),
       _storage.delete(key: _keyUserJson),
+    ]);
+  }
+
+  Future<void> clearPracticedDates() async {
+    final preferences = await SharedPreferences.getInstance();
+    await Future.wait([
       preferences.remove(_keyPracticedDates),
       _storage.delete(key: _keyPracticedDates),
     ]);

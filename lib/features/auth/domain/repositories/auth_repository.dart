@@ -16,7 +16,6 @@ abstract class AuthRepository {
   Future<Either<AppFailure, Unit>> verifyCode({
     required String email,
     required String code,
-    String password = '',
   });
   Future<Either<AppFailure, Unit>> resendCode({required String email});
   Future<Either<AppFailure, Unit>> requestPasswordReset({

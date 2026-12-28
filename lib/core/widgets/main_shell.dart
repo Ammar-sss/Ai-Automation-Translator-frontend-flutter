@@ -6,13 +6,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
+import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/theme/app_colors.dart';
 import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/core/widgets/account_drawer.dart';
 import 'package:smart_translator_test/core/widgets/floating_animated_nav_bar.dart';
 import 'package:smart_translator_test/core/widgets/offline_banner.dart';
 import 'package:smart_translator_test/core/widgets/server_status_indicator.dart';
+import 'package:smart_translator_test/features/home/presentation/controller/home_cubit.dart';
+import 'package:smart_translator_test/features/translate/presentation/controller/translate_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 import 'package:smart_translator_test/l10n/app_localizations.dart';
 
@@ -37,7 +41,7 @@ class _MainShellState extends State<MainShell> {
 
   void _loadAuthenticatedData() {
     final userCubit = context.read<UserCubit>();
-    unawaited(userCubit.getProfile(forceRefresh: true));
+    unawaited(userCubit.getProfile());
     unawaited(context.read<VocabularyCubit>().getAllTerms());
     unawaited(context.read<FolderCubit>().loadFolders());
   }
@@ -134,6 +138,13 @@ class _MainShellState extends State<MainShell> {
           context.read<UserCubit>().reset();
           context.read<VocabularyCubit>().reset();
           context.read<FolderCubit>().reset();
+          context.read<TranslateCubit>().reset();
+          try {
+            context.read<FolderTermsCubit>().reset();
+          } on Object catch (_) {}
+          try {
+            context.read<PracticeStreakService>().reset();
+          } on Object catch (_) {}
         }
       },
       child: Container(
@@ -230,6 +241,9 @@ class _MainShellState extends State<MainShell> {
                 index,
                 initialLocation: index == shell.currentIndex,
               );
+              if (index == 0) {
+                unawaited(context.read<HomeCubit>().loadDashboardData());
+              }
             },
           ),
         ),

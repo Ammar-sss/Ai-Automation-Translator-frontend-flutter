@@ -39,11 +39,11 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
   void _listenToNetwork() {
     final cubit = networkCubit;
     if (cubit == null) return;
-    _networkSubscription = cubit.stream.listen((networkState) {
-      if (networkState is NetworkConnected) {
-        // Automatically re-check server when network reconnects
+    var wasOffline = cubit.state is NetworkDisconnected;
+    _networkSubscription = cubit.stream.listen((s) {
+      if (wasOffline && s is NetworkConnected)
         unawaited(wakeServer(force: true));
-      }
+      wasOffline = s is NetworkDisconnected;
     });
   }
 

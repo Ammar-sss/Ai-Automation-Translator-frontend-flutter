@@ -169,7 +169,6 @@ void main() {
           () => mockAuthRepository.verifyCode(
             email: any(named: 'email'),
             code: any(named: 'code'),
-            password: any(named: 'password'),
           ),
         ).thenAnswer((_) async => rightUnit());
         return authBloc;
@@ -195,6 +194,8 @@ void main() {
         when(() => mockStorageService.clearToken()).thenAnswer((_) async {});
         when(() => mockStorageService.clearLastUserId())
             .thenAnswer((_) async {});
+        when(() => mockStorageService.clearPracticedDates())
+            .thenAnswer((_) async {});
         when(() => mockAuthRepository.clearLocalData())
             .thenAnswer((_) async => rightUnit());
         return authBloc;
@@ -213,6 +214,13 @@ void main() {
             password: any(named: 'password'),
           ),
         ).thenAnswer((_) async => rightUnit());
+        when(() => mockStorageService.clearToken()).thenAnswer((_) async {});
+        when(() => mockStorageService.clearLastUserId())
+            .thenAnswer((_) async {});
+        when(() => mockStorageService.clearPracticedDates())
+            .thenAnswer((_) async {});
+        when(() => mockAuthRepository.clearLocalData())
+            .thenAnswer((_) async => rightUnit());
         return authBloc;
       },
       seed: () => AuthAuthenticated(user: null),

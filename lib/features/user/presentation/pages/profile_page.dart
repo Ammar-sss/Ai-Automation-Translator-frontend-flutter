@@ -36,7 +36,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     // Fetch latest profile status and vocabulary terms when ProfilePage opens
-    unawaited(context.read<UserCubit>().getProfile(forceRefresh: true));
+    unawaited(context.read<UserCubit>().getProfile());
     unawaited(context.read<VocabularyCubit>().getAllTerms());
   }
 
@@ -418,7 +418,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       final vocabularyCubit = context.read<VocabularyCubit>();
                       return Future.wait([
                         userCubit.getProfile(forceRefresh: true),
-                        vocabularyCubit.getAllTerms(),
+                        vocabularyCubit.getAllTerms(force: true),
                       ]);
                     },
                     child: Center(

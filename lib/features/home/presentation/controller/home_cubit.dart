@@ -32,6 +32,7 @@ class HomeCubit extends Cubit<HomeDashboardState> {
       HomeDashboardState(
         recentTerms: state.recentTerms,
         wordOfTheDay: state.wordOfTheDay,
+        isLoadingRecent: state.recentTerms.isEmpty,
       ),
     );
 

@@ -6,8 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
-import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
-import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/services/pronunciation_cubit.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
 
 import '../../../../core/util/responsive.dart';
@@ -21,28 +20,17 @@ class ResultCard extends StatelessWidget {
     required this.isSaving,
     required this.onSave,
     required this.targetLanguageCode,
-    this.elevenLabsService,
   });
 
   final TranslateLoaded state;
   final ValueNotifier<bool> isSaving;
   final VoidCallback onSave;
   final String targetLanguageCode;
-  final ElevenLabsService? elevenLabsService;
 
   static final ButtonStyle _onHero = IconButton.styleFrom(
     backgroundColor: Colors.white.withValues(alpha: 0.18),
     foregroundColor: Colors.white,
   );
-
-  ElevenLabsService _resolveTtsService(BuildContext context) {
-    if (elevenLabsService != null) return elevenLabsService!;
-    try {
-      return context.read<ElevenLabsService>();
-    } on ProviderNotFoundException {
-      return ElevenLabsService();
-    }
-  }
 
   void _copyResult(BuildContext context) {
     final res = state.translation;
@@ -67,19 +55,12 @@ class ResultCard extends StatelessWidget {
 
   Future<void> _pronounceResult(BuildContext context) async {
     final res = state.translation;
-    final ttsService = _resolveTtsService(context);
     showAppSnackBar(context, context.l10n.synthesizingSpeech(res.termWord));
     try {
-      final audioBytes = await ttsService.textToSpeech(
+      await context.read<PronunciationCubit>().pronounce(
         res.termWord,
         languageCode: targetLanguageCode,
       );
-      if (!context.mounted) return;
-      if (audioBytes != null) {
-        await AudioPlayerService().playBytes(audioBytes);
-      } else {
-        showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
-      }
     } on Object catch (e) {
       if (!context.mounted) return;
       showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));

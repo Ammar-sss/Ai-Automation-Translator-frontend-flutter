@@ -16,10 +16,9 @@ final class AuthUnAuthenticated extends AuthState;
 final class AuthRegistrationSuccess extends AuthState;
 
 final class AuthCodeRequired extends AuthState {
-  new({required this.email, this.password = ''});
+  new({required this.email});
 
   final String email;
-  final String password;
 }
 
 final class AuthVerificationSuccess extends AuthState;

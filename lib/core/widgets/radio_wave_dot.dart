@@ -29,7 +29,7 @@ class _RadioWaveDotState extends State<RadioWaveDot>
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat();
+      ..repeat(count: 3);
     _updateCachedCenterDot();
   }
 
@@ -68,21 +68,23 @@ class _RadioWaveDotState extends State<RadioWaveDot>
   Widget build(BuildContext context) {
     final ringCount = widget.ringCount.clamp(1, 4);
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final progress = _controller.value;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final progress = _controller.value;
 
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            for (int i = 0; i < ringCount; i++)
-              _buildWaveRing(progress, offset: i / ringCount),
-            _cachedCenterDot,
-          ],
-        );
-      },
-      child: _cachedCenterDot,
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              for (int i = 0; i < ringCount; i++)
+                _buildWaveRing(progress, offset: i / ringCount),
+              _cachedCenterDot,
+            ],
+          );
+        },
+        child: _cachedCenterDot,
+      ),
     );
   }
 

@@ -213,5 +213,154 @@ void main() {
         verify(() => handler.next(dioException)).called(1);
       },
     );
+
+    test(
+      'does not clear session when replayed request fails with 404 or 500',
+      () async {
+        final requestOptions = RequestOptions(path: '/api/v1/vocabulary/match');
+        final refreshRequestOptions = RequestOptions(path: ApiEndpoint.refresh);
+        final dioException = DioException(
+          requestOptions: requestOptions,
+          response: Response(requestOptions: requestOptions, statusCode: 401),
+        );
+        final refreshResponse = Response<Map<String, dynamic>>(
+          requestOptions: refreshRequestOptions,
+          statusCode: 200,
+          data: {
+            'data': {
+              'token': 'new_access_token',
+              'refreshToken': 'new_refresh_token',
+            },
+          },
+        );
+        final retryException = DioException(
+          requestOptions: requestOptions,
+          response: Response(requestOptions: requestOptions, statusCode: 404),
+        );
+        final handler = MockErrorInterceptorHandler();
+
+        when(() => mockStorage.getRefreshToken())
+            .thenAnswer((_) async => 'refresh_token');
+        when(
+          () => mockRefreshDio.post<Map<String, dynamic>>(
+            ApiEndpoint.refresh,
+            data: any(named: 'data'),
+          ),
+        ).thenAnswer((_) async => refreshResponse);
+        when(
+          () => mockStorage.saveToken('new_access_token', 'new_refresh_token'),
+        ).thenAnswer((_) async {});
+        when(() => mockDio.fetch<dynamic>(requestOptions))
+            .thenThrow(retryException);
+
+        await interceptor.onError(dioException, handler);
+
+        expect(unauthenticatedCalled, isFalse);
+        verifyNever(() => mockStorage.clearToken());
+        verify(() => handler.next(retryException)).called(1);
+      },
+    );
+
+    test('does not clear session when refresh fails with 500 server error or timeout', () async {
+      final requestOptions = RequestOptions(path: '/api/v1/user/profile');
+      final refreshRequestOptions = RequestOptions(path: ApiEndpoint.refresh);
+      final dioException = DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      );
+      final refreshException = DioException(
+        requestOptions: refreshRequestOptions,
+        response: Response(
+          requestOptions: refreshRequestOptions,
+          statusCode: 500,
+        ),
+      );
+      final handler = MockErrorInterceptorHandler();
+
+      when(() => mockStorage.getRefreshToken())
+          .thenAnswer((_) async => 'refresh_token');
+      when(
+        () => mockRefreshDio.post<Map<String, dynamic>>(
+          ApiEndpoint.refresh,
+          data: any(named: 'data'),
+        ),
+      ).thenThrow(refreshException);
+
+      await interceptor.onError(dioException, handler);
+
+      expect(unauthenticatedCalled, isFalse);
+      verifyNever(() => mockStorage.clearToken());
+      verify(() => handler.next(refreshException)).called(1);
+    });
+
+    test('clears session when refresh fails with 401 or 400', () async {
+      final requestOptions = RequestOptions(path: '/api/v1/user/profile');
+      final refreshRequestOptions = RequestOptions(path: ApiEndpoint.refresh);
+      final dioException = DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      );
+      final refreshException = DioException(
+        requestOptions: refreshRequestOptions,
+        response: Response(
+          requestOptions: refreshRequestOptions,
+          statusCode: 401,
+        ),
+      );
+      final handler = MockErrorInterceptorHandler();
+
+      when(() => mockStorage.getRefreshToken())
+          .thenAnswer((_) async => 'refresh_token');
+      when(
+        () => mockRefreshDio.post<Map<String, dynamic>>(
+          ApiEndpoint.refresh,
+          data: any(named: 'data'),
+        ),
+      ).thenThrow(refreshException);
+      when(() => mockStorage.clearToken()).thenAnswer((_) async {});
+
+      await interceptor.onError(dioException, handler);
+
+      expect(unauthenticatedCalled, isTrue);
+      verify(() => mockStorage.clearToken()).called(1);
+      verify(() => handler.next(refreshException)).called(1);
+    });
+
+    test('replays request directly without second refresh if token was already refreshed by another queued request', () async {
+      final requestOptions = RequestOptions(
+        path: '/api/v1/vocabulary',
+        headers: {'Authorization': 'Bearer old_token'},
+      );
+      final dioException = DioException(
+        requestOptions: requestOptions,
+        response: Response(requestOptions: requestOptions, statusCode: 401),
+      );
+      final retryResponse = Response<dynamic>(
+        requestOptions: requestOptions,
+        statusCode: 200,
+      );
+      final handler = MockErrorInterceptorHandler();
+
+      when(() => mockStorage.getAccessToken())
+          .thenAnswer((_) async => 'already_refreshed_new_token');
+      when(() => mockDio.fetch<dynamic>(requestOptions))
+          .thenAnswer((_) async => retryResponse);
+
+      await interceptor.onError(dioException, handler);
+
+      expect(
+        requestOptions.headers['Authorization'],
+        'Bearer already_refreshed_new_token',
+      );
+      verifyNever(
+        () => mockRefreshDio.post<Map<String, dynamic>>(
+          any(),
+          data: any(named: 'data'),
+        ),
+      );
+      verify(() => mockDio.fetch<dynamic>(requestOptions)).called(1);
+      verify(() => handler.resolve(retryResponse)).called(1);
+      expect(unauthenticatedCalled, isFalse);
+    });
   });
 }

@@ -17,16 +17,6 @@ abstract class VocabularyRepository {
     required String sourceLanguage,
     required String targetLanguage,
   });
-  Future<Either<AppFailure, TermEntity>> updateSyncedTerm({
-    required int id,
-    required String termWord,
-    required String sourceLanguage,
-    required String targetLanguage,
-    required Set<String> definitions,
-    required String exampleSentence,
-    required String exampleDefinition,
-  });
-  Future<Either<AppFailure, TermEntity>> getTermById(int id);
   Future<Either<AppFailure, List<TermEntity>>> getAllTerms();
   Future<Either<AppFailure, Unit>> deleteTermById(int id);
   Future<Either<AppFailure, Unit>> updateLocalTerm(TermEntity term);

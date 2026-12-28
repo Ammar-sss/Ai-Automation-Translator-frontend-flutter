@@ -84,6 +84,16 @@ void main() {
     'syncing an existing online term automatically links and marks as synced',
     (tester) async {
       when(
+        () => repository.confirmTermSave(
+          termWord: 'hello',
+          sourceLanguage: 'ENGLISH',
+          targetLanguage: 'ARABIC',
+          definitions: {'local meaning'},
+          exampleSentence: 'Hello there',
+          exampleDefinition: 'Greeting',
+        ),
+      ).thenAnswer((_) async => left('Conflict', statusCode: 409));
+      when(
         () => repository.findSyncedTerm(
           termWord: 'hello',
           sourceLanguage: 'ENGLISH',
@@ -125,13 +135,6 @@ void main() {
       examples: {},
       exampleDefinitions: {},
     );
-    when(
-      () => repository.findSyncedTerm(
-        termWord: 'goodbye',
-        sourceLanguage: 'ENGLISH',
-        targetLanguage: 'ARABIC',
-      ),
-    ).thenAnswer((_) async => right(null));
     when(
       () => repository.confirmTermSave(
         termWord: 'goodbye',

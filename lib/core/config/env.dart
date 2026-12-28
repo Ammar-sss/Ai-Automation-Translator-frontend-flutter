@@ -5,7 +5,7 @@ class Env {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://ai-automation-translater-backend.onrender.com',
+    defaultValue: 'https://just-translator.denmarkeast.cloudapp.azure.com',
   );
 
   static const Duration connectTimeout = Duration(seconds: 40);

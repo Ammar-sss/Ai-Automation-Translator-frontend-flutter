@@ -20,6 +20,7 @@ class FolderTermTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TermTile(
+      key: key,
       term: term,
       folderId: folderId,
       isOriginalFormat: isOriginalFormat,
