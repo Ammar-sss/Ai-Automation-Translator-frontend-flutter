@@ -94,10 +94,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 showAppSnackBar(context, state.message, isError: true);
               } else if (state is AuthCodeRequired) {
                 if (GoRouter.maybeOf(context) != null) {
-                  context.go(
-                    AppRoutes.verifyCode,
-                    extra: {'email': state.email, 'password': state.password},
-                  );
+                  context.go(AppRoutes.verifyCode, extra: state.email);
                 }
               } else if (state is AuthRegistrationSuccess) {
                 showAppSnackBar(context, l10n.authAccountCreatedSignIn);

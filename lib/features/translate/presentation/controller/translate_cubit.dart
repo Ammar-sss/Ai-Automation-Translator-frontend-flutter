@@ -13,6 +13,9 @@ class TranslateCubit extends Cubit<TranslateState> {
 
   final TranslateRepository translateRepository;
 
+  int _seq = 0;
+  final _memo = <String, TranslationEntity>{};
+
   TermEntity toTermEntity({
     required TranslationEntity translation,
     required String sourceLanguage,
@@ -36,20 +39,45 @@ class TranslateCubit extends Cubit<TranslateState> {
     required String sourceLanguage,
     required String targetLanguage,
   }) async {
+    final seq = ++_seq;
+    final key = '$sourceLanguage|$targetLanguage|${termWord.trim()}';
+    final hit = _memo[key];
+    if (hit != null) {
+      emit(
+        TranslateLoaded(
+          translation: hit,
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+        ),
+      );
+      return;
+    }
+
     emit(TranslateLoading());
     final result = await translateRepository.translate(
       termWord: termWord,
       sourceLanguage: sourceLanguage,
       targetLanguage: targetLanguage,
     );
-    if (isClosed) return;
+    if (isClosed || seq != _seq) return;
     result.match(
       (failure) => emit(TranslateFailure(message: failure.message)),
-      (translation) => emit(TranslateLoaded(translation: translation)),
+      (translation) {
+        _memo[key] = translation;
+        emit(
+          TranslateLoaded(
+            translation: translation,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+          ),
+        );
+      },
     );
   }
 
   void reset() {
+    _seq = 0;
+    _memo.clear();
     emit(TranslateInitial());
   }
 }

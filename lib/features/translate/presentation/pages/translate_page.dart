@@ -12,7 +12,7 @@ import 'package:smart_translator_test/features/translate/presentation/widgets/in
 import 'package:smart_translator_test/features/translate/presentation/widgets/language_bar.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/result_card.dart';
 import 'package:smart_translator_test/features/translate/presentation/widgets/translate_style.dart';
-import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_cubit.dart';
+import 'package:smart_translator_test/features/vocabulary/presentation/controller/folder_terms_cubit.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/widgets/folder_picker_sheet.dart';
 
 class TranslatePage extends StatefulWidget {
@@ -84,8 +84,8 @@ class _TranslatePageState extends State<TranslatePage> {
     final selectedFolder = await FolderPickerSheet.show(
       context,
       termWord: translation.termWord,
-      sourceLanguage: sourceLang.backendValue,
-      targetLanguage: targetLang.backendValue,
+      sourceLanguage: state.sourceLanguage,
+      targetLanguage: state.targetLanguage,
     );
 
     // Keep focus cleared after bottom sheet closes
@@ -95,17 +95,17 @@ class _TranslatePageState extends State<TranslatePage> {
     if (selectedFolder == null || !mounted) return;
 
     _isSaving.value = true;
-    final folderCubit = context.read<FolderCubit>();
+    final folderTermsCubit = context.read<FolderTermsCubit>();
 
     try {
       // 2. Save strictly locally to SQLite (cloud sync is done manually via the sync badge)
       final localTerm = context.read<TranslateCubit>().toTermEntity(
         translation: translation,
-        sourceLanguage: sourceLang.backendValue,
-        targetLanguage: targetLang.backendValue,
+        sourceLanguage: state.sourceLanguage,
+        targetLanguage: state.targetLanguage,
       );
 
-      await folderCubit.saveTermToFolder(
+      await folderTermsCubit.saveTermToFolder(
         term: localTerm,
         folderId: selectedFolder.id,
       );
@@ -218,7 +218,11 @@ class _TranslatePageState extends State<TranslatePage> {
                                     state: state,
                                     isSaving: _isSaving,
                                     onSave: () => _saveToVocabulary(state),
-                                    targetLanguageCode: targetLang.ttsCode,
+                                    targetLanguageCode:
+                                        TranslationLanguage.tryParse(
+                                          state.targetLanguage,
+                                        )?.ttsCode ??
+                                        targetLang.ttsCode,
                                   )
                                 : EmptyHint(
                                     onSelectPrompt: (prompt) {

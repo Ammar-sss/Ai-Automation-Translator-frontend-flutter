@@ -15,15 +15,8 @@ mixin _VocabularyCubitCore on Cubit<VocabularyState> {
   List<TermEntity> get syncedTerms => List.unmodifiable(_onlineTerms);
   bool get onlineStatusLoaded => _onlineStatusLoaded;
 
-  TermEntity _termWithId(TermEntity term, int id) => TermEntity(
-    id: id,
-    termWord: term.termWord,
-    sourceLanguage: term.sourceLanguage,
-    targetLanguage: term.targetLanguage,
-    definitions: term.definitions,
-    examples: term.examples,
-    exampleDefinitions: term.exampleDefinitions,
-  );
+  Future<List<TermEntity>> localTerms() async =>
+      (await vocabularyRepository.getLocalTerms()).getOrElse((_) => const []);
 
   void _syncTermKeys() {
     _cachedTermKeys = _onlineTerms

@@ -77,10 +77,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<AppFailure, Unit>> verifyCode({
     required String email,
     required String code,
-    String password = '',
   }) => captureAppResult(() async {
     await authRemoteDataSource.verifyCode(
-      VerifyCodeRequest(email: email, code: code, password: password),
+      VerifyCodeRequest(email: email, code: code),
     );
     return unit;
   }, fallback: 'Verification failed. Invalid or expired code.');

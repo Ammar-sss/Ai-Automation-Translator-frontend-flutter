@@ -66,6 +66,7 @@ class DioClient {
             baseUrl: Env.baseUrl,
             connectTimeout: Env.connectTimeout,
             receiveTimeout: Env.receiveTimeout,
+            sendTimeout: const Duration(seconds: 30),
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -80,7 +81,7 @@ class DioClient {
     required NetworkCubit? networkCubit,
     required String Function()? getSelectedLanguage,
   }) {
-    targetDio.interceptors.add(RetryInterceptor(dio: targetDio));
+    targetDio.interceptors.add(RetryInterceptor(dio: targetDio, maxRetries: 1));
     if (networkCubit != null) {
       targetDio.interceptors.add(
         NetworkInterceptor(networkCubit: networkCubit),
@@ -113,16 +114,14 @@ class DioClient {
   /// Creates an [HttpClient] configured with strict SecurityContext-based
   /// certificate pinning when `SSL_CERT_PEM` or `SSL_FINGERPRINT` is supplied.
   ///
-  /// IMPORTANT (Rotation & Resilience):
-  /// To prevent breaking certificate pinning during auto-renewal (e.g., Render / Let's Encrypt),
-  /// pin either an **Intermediate CA certificate** or **SPKI (Subject Public Key Info)** hash
-  /// rather than volatile leaf certificates, and always configure a **Primary + Backup pin**
-  /// pair separated by commas in `SSL_FINGERPRINT`.
+  /// IMPORTANT (Certificate Pinning):
+  /// `SSL_FINGERPRINT` accepts comma-separated SHA-256 fingerprints of allowed
+  /// full certificates (DER-encoded SHA-256 hashes).
   ///
   /// When `SSL_FINGERPRINT` is set, [SecurityContext(withTrustedRoots: false)]
   /// forces BoringSSL to reject all system/user CAs and invoke
   /// `badCertificateCallback` on every TLS handshake (after verifying server
-  /// key possession), enforcing exact hash + host matching against allowed pins.
+  /// key possession), enforcing exact DER SHA-256 fingerprint + host matching against allowed pins.
   static HttpClient createPinnedHttpClient({
     String? baseUrl,
     String? sslFingerprint,

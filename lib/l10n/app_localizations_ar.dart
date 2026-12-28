@@ -836,7 +836,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorConflict => 'حدث تعارض. المورد موجود بالفعل.';
 
   @override
+  String get errorTooManyRequests => 'طلبات كثيرة جداً. يرجى المحاولة لاحقاً.';
+
+  @override
+  String get errorGatewayTimeout => 'انتهت مهلة البوابة. يرجى المحاولة لاحقاً.';
+
+  @override
   String get errorServer => 'خطأ في الخادم. يرجى المحاولة لاحقاً.';
+
+  @override
+  String get errorNoConnection =>
+      'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة.';
 
   @override
   String get welcomeBack => 'Welcome back!';

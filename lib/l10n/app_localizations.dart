@@ -1452,11 +1452,29 @@ abstract class AppLocalizations {
   /// **'Conflict occurred. Resource already exists.'**
   String get errorConflict;
 
+  /// No description provided for @errorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Please try again later.'**
+  String get errorTooManyRequests;
+
+  /// No description provided for @errorGatewayTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway timeout. Please try again later.'**
+  String get errorGatewayTimeout;
+
   /// No description provided for @errorServer.
   ///
   /// In en, this message translates to:
   /// **'Server error. Please try again later.'**
   String get errorServer;
+
+  /// No description provided for @errorNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please check your network.'**
+  String get errorNoConnection;
 
   /// No description provided for @welcomeBack.
   ///

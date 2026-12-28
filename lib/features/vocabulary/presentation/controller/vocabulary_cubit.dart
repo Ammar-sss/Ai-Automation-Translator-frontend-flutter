@@ -145,107 +145,33 @@ class VocabularyCubit extends Cubit<VocabularyState>
       ),
     ];
     _syncTermKeys();
-    final localSaveResult = await vocabularyRepository.updateLocalTerm(
-      termWithLangs,
-    );
-    localSaveResult.match(
-      (failure) => AppLogger.warning(
-        'VocabularyCubit.confirmTermSave local cache update failed',
-        failure,
-      ),
-      (_) {},
-    );
+    if (result.isRight()) {
+      final localSaveResult = await vocabularyRepository.updateLocalTerm(
+        termWithLangs,
+      );
+      localSaveResult.match(
+        (failure) => AppLogger.warning(
+          'VocabularyCubit.confirmTermSave local cache update failed',
+          failure,
+        ),
+        (_) {},
+      );
+    }
 
     emit(VocabularyLoaded(terms: _cachedTerms, savedTerm: termWithLangs));
     return termWithLangs;
   }
 
-  Future<TermEntity?> updateSyncedTerm({
-    required int id,
-    required TermEntity term,
-    int? folderId,
-  }) async {
-    if (id <= 0) {
-      throw ArgumentError.value(id, 'id', 'Must be a positive online term ID.');
-    }
-    emit(VocabularyLoaded(terms: _cachedTerms, isSaving: true));
-    final result = await vocabularyRepository.updateSyncedTerm(
-      id: id,
-      termWord: term.termWord,
-      sourceLanguage: term.sourceLanguage ?? '',
-      targetLanguage: term.targetLanguage ?? '',
-      definitions: term.definitions,
-      exampleSentence: _firstNonBlank(term.examples) ?? '',
-      exampleDefinition: _firstNonBlank(term.exampleDefinitions) ?? '',
-    );
-    if (isClosed) return null;
-    return await result.match<Future<TermEntity?>>(
-      (failure) async {
-        emit(VocabularyLoaded(terms: _cachedTerms, message: failure.message));
-        return null;
-      },
-      (updatedTerm) async {
-        final termKey = _buildTermKey(
-          updatedTerm.termWord,
-          updatedTerm.sourceLanguage,
-          updatedTerm.targetLanguage,
-        );
-        _replaceOnlineTerm(updatedTerm);
-        _cachedTerms = [
-          updatedTerm,
-          ..._cachedTerms.where(
-            (term) =>
-                _buildTermKey(
-                  term.termWord,
-                  term.sourceLanguage,
-                  term.targetLanguage,
-                ) !=
-                termKey,
-          ),
-        ];
-        final localUpdate = await vocabularyRepository.updateLocalTerm(
-          updatedTerm,
-        );
-        localUpdate.match(
-          (failure) => AppLogger.warning(
-            'VocabularyCubit.updateSyncedTerm local cache update failed',
-            failure,
-          ),
-          (_) {},
-        );
-        if (folderId != null) {
-          final folderUpdate = await vocabularyRepository
-              .updateLocalTermInFolder(updatedTerm, folderId: folderId);
-          folderUpdate.match(
-            (failure) => AppLogger.warning(
-              'VocabularyCubit.updateSyncedTerm folder cache update failed',
-              failure,
-            ),
-            (_) {},
-          );
-        }
-
-        emit(VocabularyLoaded(terms: _cachedTerms, savedTerm: updatedTerm));
-        return updatedTerm;
-      },
-    );
-  }
-
-  Future<void> getTermById(int id) async {
-    emit(VocabularyLoaded(terms: _cachedTerms, isLoading: true));
-    final result = await vocabularyRepository.getTermById(id);
-    if (isClosed) return;
-    result.match(
-      (failure) =>
-          emit(VocabularyLoaded(terms: _cachedTerms, message: failure.message)),
-      (term) => emit(TermDetailLoaded(terms: _cachedTerms, term: term)),
-    );
-  }
+  int _generation = 0;
+  DateTime? _loadedAt;
 
   Future<void> getAllTerms({bool force = false}) {
     final activeRequest = _allTermsRequest;
     if (activeRequest != null) return activeRequest;
-    if (!force && _hasLoadedAllTerms) return Future<void>.value();
+    final fresh =
+        _loadedAt != null &&
+        DateTime.now().difference(_loadedAt!) < const Duration(minutes: 10);
+    if (!force && fresh && _hasLoadedAllTerms) return Future<void>.value();
 
     final request = _fetchAllTerms();
     _allTermsRequest = request;
@@ -255,82 +181,36 @@ class VocabularyCubit extends Cubit<VocabularyState>
   }
 
   Future<void> _fetchAllTerms() async {
-    var localTerms = <TermEntity>[];
+    final gen = _generation;
     final localResult = await vocabularyRepository.getLocalTerms();
+    if (isClosed || gen != _generation) return;
     localResult.match(
       (failure) => AppLogger.warning(
         'VocabularyCubit._fetchAllTerms local cache read failed',
         failure,
       ),
-      (terms) => localTerms = terms,
+      (terms) {
+        _cachedTerms = terms;
+        if (!_hasLoadedAllTerms) {
+          _onlineTerms = terms.where((t) => t.id > 0).toList();
+        }
+        _syncTermKeys();
+        emit(VocabularyLoaded(terms: _cachedTerms, isLoading: true));
+      },
     );
 
-    _cachedTerms = localTerms;
-    _syncTermKeys();
-    emit(VocabularyLoaded(terms: _cachedTerms, isLoading: true));
-
     final serverResult = await vocabularyRepository.getAllTerms();
+    if (isClosed || gen != _generation) return;
     await serverResult.match<Future<void>>(
       (failure) => _loadLocalTermsFallback(failure.message),
       (serverTerms) async {
+        if (isClosed || gen != _generation) return;
         _hasLoadedAllTerms = true;
+        _loadedAt = DateTime.now();
+        _cachedTerms = serverTerms;
         _onlineTerms = serverTerms.where((term) => term.id > 0).toList();
         _onlineStatusLoaded = true;
         _syncTermKeys();
-        final onlineKeys = _onlineTerms
-            .map(
-              (term) => _buildTermKey(
-                term.termWord,
-                term.sourceLanguage,
-                term.targetLanguage,
-              ),
-            )
-            .toSet();
-        final localTermsWithCloudStatus = <TermEntity>[];
-        for (final term in localTerms) {
-          final key = _buildTermKey(
-            term.termWord,
-            term.sourceLanguage,
-            term.targetLanguage,
-          );
-          if (term.id > 0 && !onlineKeys.contains(key)) {
-            final resetResult = await vocabularyRepository
-                .resetLocalTermCloudStatus(term.id);
-            final reset = resetResult.match((failure) {
-              AppLogger.warning(
-                'VocabularyCubit._fetchAllTerms failed to reset local sync status',
-                failure,
-              );
-              return false;
-            }, (_) => true);
-            localTermsWithCloudStatus.add(reset ? _termWithId(term, 0) : term);
-          } else {
-            localTermsWithCloudStatus.add(term);
-          }
-        }
-
-        _cachedTerms = [
-          ...serverTerms,
-          ...localTermsWithCloudStatus.where((term) {
-            final key = _buildTermKey(
-              term.termWord,
-              term.sourceLanguage,
-              term.targetLanguage,
-            );
-            return term.id <= 0 || !onlineKeys.contains(key);
-          }),
-        ];
-        _syncTermKeys();
-        final updateResult = await vocabularyRepository.updateLocalTerms(
-          serverTerms,
-        );
-        updateResult.match(
-          (failure) => AppLogger.warning(
-            'VocabularyCubit._fetchAllTerms local cache update failed',
-            failure,
-          ),
-          (_) {},
-        );
         emit(VocabularyLoaded(terms: _cachedTerms));
       },
     );
@@ -377,10 +257,13 @@ class VocabularyCubit extends Cubit<VocabularyState>
       vocabularyRepository.getLocalWordOfTheDay();
 
   void reset() {
+    _generation++;
+    _allTermsRequest = null;
     _cachedTerms = [];
     _onlineTerms = [];
     _onlineStatusLoaded = false;
     _hasLoadedAllTerms = false;
+    _loadedAt = null;
     _syncTermKeys();
     emit(const VocabularyInitial());
   }

@@ -223,7 +223,7 @@ void main() {
       },
     );
 
-    test('switching accounts preserves terms and replaces cached user profile', () async {
+    test('switching accounts clears terms and replaces cached user profile', () async {
       final folderId = await folderDao.createFolder('Shared Folder');
       await vocabularyDao.saveTermToFolder(
         term: models.Term(
@@ -263,8 +263,7 @@ void main() {
         emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
       );
 
-      expect(await vocabularyDao.getTermsCount(), 1);
-      expect((await vocabularyDao.getAllTerms()).single.termWord, 'apple');
+      expect(await vocabularyDao.getTermsCount(), 0);
       final savedUser =
           jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
       expect(savedUser['username'], 'new_user');
@@ -309,53 +308,6 @@ void main() {
         await authBloc.close();
       },
     );
-
-    test('refresh account switch preserves terms and replaces cached profile', () async {
-      final folderId = await folderDao.createFolder('Shared Folder');
-      await vocabularyDao.saveTermToFolder(
-        term: models.Term(
-          id: 1,
-          termWord: 'apple',
-          termDefinitions: {const TermDefinition(id: 1, definition: 'A fruit')},
-          termExamples: {},
-          exampleDefinitions: {},
-        ),
-        folderId: folderId,
-      );
-
-      final fakeStorage = FakeSecureStorage()
-        ..values['last_user_id'] = '1'
-        ..values['user_json'] =
-            '{"id":1,"username":"old_user","email":"old@example.com","enabled":true}';
-      storageService = SecureStorageService(storage: fakeStorage);
-      authRepository = FakeAuthRepository(
-        db: db,
-        refreshUser: const UserEntity(
-          id: 2,
-          username: 'new_user',
-          email: 'new@example.com',
-          enabled: true,
-        ),
-      );
-      final authBloc = AuthBloc(
-        authRepository: authRepository,
-        storageService: storageService,
-      );
-
-      authBloc.add(AuthRefreshTokenRequested());
-      await expectLater(
-        authBloc.stream,
-        emitsInOrder([isA<AuthLoading>(), isA<AuthAuthenticated>()]),
-      );
-
-      expect(await vocabularyDao.getTermsCount(), 1);
-      expect((await vocabularyDao.getAllTerms()).single.termWord, 'apple');
-      final savedUser =
-          jsonDecode(fakeStorage.values['user_json']!) as Map<String, dynamic>;
-      expect(savedUser['username'], 'new_user');
-      expect(savedUser['email'], 'new@example.com');
-      await authBloc.close();
-    });
 
     test('AuthSessionExpired clears tokens but preserves local SQLite database data', () async {
       final folderId = await folderDao.createFolder('Local Unsynced Folder');

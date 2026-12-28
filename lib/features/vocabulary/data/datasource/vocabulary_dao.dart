@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/storage/app_database.dart';
 import 'package:smart_translator_test/features/vocabulary/data/models/term.dart';
 
@@ -38,11 +40,15 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
     return where;
   }
 
-  Term _termFromRow(TermRow row) {
-    final json = jsonDecode(row.termData) as Map<String, dynamic>;
-    json['id'] = row.cloudId;
-    return Term.fromJson(json);
+  static List<Term> _decodeTermRows(List<TermRow> rows) {
+    return rows.map((row) {
+      final json = jsonDecode(row.termData) as Map<String, dynamic>;
+      json['id'] = row.cloudId;
+      return Term.fromJson(json);
+    }).toList();
   }
+
+  Term _termFromRow(TermRow row) => _decodeTermRows([row]).first;
 
   bool _sameTermContent(Term first, Term second) {
     bool sameValues(
@@ -103,7 +109,7 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
                 ))
                 .getSingleOrNull();
         if (existingLink != null) {
-          throw Exception(
+          throw const AppException(
             'This term is already saved in that folder for the same language pair.',
           );
         }
@@ -150,6 +156,42 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
       await (update(
         terms,
       )..where((table) => table.id.equals(rows.first.id))).write(
+        TermsCompanion(
+          termData: Value(jsonEncode(term.toJson())),
+          sourceLanguage: Value(source),
+          targetLanguage: Value(target),
+          cloudId: Value(term.id),
+        ),
+      );
+      return;
+    }
+
+    final localRows =
+        await (select(terms)..where(
+              (table) =>
+                  _termPairWhere(
+                    table,
+                    cleanWord,
+                    sourceLanguage: source,
+                    targetLanguage: target,
+                  ) &
+                  table.cloudId.equals(0),
+            ))
+            .get();
+
+    TermRow? localRowToUpdate;
+    for (final row in localRows) {
+      if (_sameTermContent(_termFromRow(row), term)) {
+        localRowToUpdate = row;
+        break;
+      }
+    }
+    localRowToUpdate ??= localRows.firstOrNull;
+
+    if (localRowToUpdate != null) {
+      await (update(
+        terms,
+      )..where((table) => table.id.equals(localRowToUpdate!.id))).write(
         TermsCompanion(
           termData: Value(jsonEncode(term.toJson())),
           sourceLanguage: Value(source),
@@ -320,7 +362,11 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
       innerJoin(termFolders, termFolders.termId.equalsExp(terms.id)),
     ])..where(termFolders.folderId.equals(folderId));
     final rows = await query.get();
-    return rows.map((row) => _termFromRow(row.readTable(terms))).toList();
+    final termRows = rows.map((row) => row.readTable(terms)).toList();
+    if (termRows.length < 20) {
+      return _decodeTermRows(termRows);
+    }
+    return await compute(_decodeTermRows, termRows);
   }
 
   Future<List<int>> getFolderIdsForTerm(
@@ -422,11 +468,18 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
               (table) => table.termWord.like('%${keyword.toLowerCase()}%'),
             ))
             .get();
-    return rows.map(_termFromRow).toList();
+    if (rows.length < 20) {
+      return _decodeTermRows(rows);
+    }
+    return await compute(_decodeTermRows, rows);
   }
 
   Future<List<Term>> getAllTerms() async {
-    return (await select(terms).get()).map(_termFromRow).toList();
+    final rows = await select(terms).get();
+    if (rows.length < 20) {
+      return _decodeTermRows(rows);
+    }
+    return await compute(_decodeTermRows, rows);
   }
 
   Future<List<Term>> getRecentTerms({int limit = 5}) async {
@@ -435,7 +488,7 @@ class VocabularyDao extends DatabaseAccessor<AppDatabase>
               ..orderBy([(table) => OrderingTerm.desc(table.id)])
               ..limit(limit))
             .get();
-    return rows.map(_termFromRow).toList();
+    return _decodeTermRows(rows);
   }
 
   Future<int> getTermsCount() {

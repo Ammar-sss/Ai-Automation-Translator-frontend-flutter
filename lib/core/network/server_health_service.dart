@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
-import 'package:smart_translator_test/core/network/retry_interceptor.dart';
 
 import '../config/env.dart';
 import 'api_endpoint.dart';
@@ -28,7 +27,6 @@ class ServerHealthService {
       ),
     );
     DioClient.configureSslPinning(dio);
-    dio.interceptors.add(RetryInterceptor(dio: dio));
     return dio;
   }
 

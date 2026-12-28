@@ -55,21 +55,29 @@ class AuthInterceptor extends QueuedInterceptor {
         return handler.next(err);
       }
 
-      final refreshToken = await storage.getRefreshToken();
+      final sent = err.requestOptions.headers['Authorization'];
+      final current = sent == null ? null : await storage.getAccessToken();
+      final alreadyRefreshed =
+          current != null && current.isNotEmpty && sent != 'Bearer $current';
 
-      if (refreshToken == null || refreshToken.isEmpty) {
-        await storage.clearToken();
-        onUnauthenticated?.call();
-        return handler.next(err);
-      }
+      final String token;
+      if (alreadyRefreshed) {
+        token = current;
+      } else {
+        final refreshToken = await storage.getRefreshToken();
 
-      try {
-        final response = await refreshDio.post<Map<String, dynamic>>(
-          ApiEndpoint.refresh,
-          data: {'refreshToken': refreshToken},
-        );
+        if (refreshToken == null || refreshToken.isEmpty) {
+          await storage.clearToken();
+          onUnauthenticated?.call();
+          return handler.next(err);
+        }
 
-        if (response.statusCode == 200 || response.statusCode == 201) {
+        try {
+          final response = await refreshDio.post<Map<String, dynamic>>(
+            ApiEndpoint.refresh,
+            data: {'refreshToken': refreshToken},
+          );
+
           final resData = response.data;
           final responseData =
               (resData != null && resData['data'] is Map<String, dynamic>)
@@ -80,17 +88,36 @@ class AuthInterceptor extends QueuedInterceptor {
           final newRefreshToken =
               (responseData['refreshToken'] ?? refreshToken) as String;
 
+          if (newAccessToken.isEmpty) {
+            throw DioException(
+              requestOptions: response.requestOptions,
+              response: response,
+              error: 'Token missing in refresh response',
+            );
+          }
+
           await storage.saveToken(newAccessToken, newRefreshToken);
-
-          final originalOptions = err.requestOptions;
-          originalOptions.headers['Authorization'] = 'Bearer $newAccessToken';
-
-          final retryResponse = await retryDio.fetch<dynamic>(originalOptions);
-          return handler.resolve(retryResponse);
+          token = newAccessToken;
+        } on DioException catch (e) {
+          final code = e.response?.statusCode;
+          if (code == 400 || code == 401 || code == 403) {
+            await storage.clearToken();
+            onUnauthenticated?.call();
+          }
+          return handler.next(e);
+        } on Object {
+          return handler.next(err);
         }
+      }
+
+      try {
+        err.requestOptions.headers['Authorization'] = 'Bearer $token';
+        return handler.resolve(
+          await retryDio.fetch<dynamic>(err.requestOptions),
+        );
+      } on DioException catch (e) {
+        return handler.next(e);
       } on Object {
-        await storage.clearToken();
-        onUnauthenticated?.call();
         return handler.next(err);
       }
     }

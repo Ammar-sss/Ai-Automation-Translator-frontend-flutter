@@ -1,10 +1,15 @@
+// Constructor syntax declaration.
+// ignore_for_file: unnecessary_type_name_in_constructor
+
 import 'package:fpdart/fpdart.dart';
+import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
+@injectable
 class SyncTermUseCase {
-  const new(this.repository);
+  const SyncTermUseCase(this.repository);
 
   final VocabularyRepository repository;
 

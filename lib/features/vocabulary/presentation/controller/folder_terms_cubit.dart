@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
 
@@ -18,7 +19,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       final terms = await folderRepository.getTermsByFolderId(folderId);
       emit(FolderTermsLoaded(folderId: folderId, terms: terms));
     } on Object catch (e) {
-      emit(FolderTermsFailure(message: e.toString()));
+      emit(FolderTermsFailure(message: AppFailure.fromError(e).message));
     }
   }
 
@@ -30,7 +31,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       await folderRepository.saveTermToFolder(term: term, folderId: folderId);
       await loadTermsInFolder(folderId);
     } on Object catch (e) {
-      emit(FolderTermsFailure(message: 'Failed to save term to folder: $e'));
+      emit(FolderTermsFailure(message: AppFailure.fromError(e).message));
       rethrow;
     }
   }
@@ -52,7 +53,7 @@ class FolderTermsCubit extends Cubit<FolderTermsState> {
       );
       await loadTermsInFolder(folderId);
     } on Object catch (e) {
-      emit(FolderTermsFailure(message: 'Failed to remove term: $e'));
+      emit(FolderTermsFailure(message: AppFailure.fromError(e).message));
     }
   }
 

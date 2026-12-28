@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/repositories/folder_repository.dart';
@@ -21,7 +22,9 @@ class PracticeCubit extends Cubit<PracticeState> {
       return terms;
     } on Object catch (error, stackTrace) {
       AppLogger.error('PracticeCubit.loadFolderTerms', error, stackTrace);
-      if (!isClosed) emit(PracticeFailure(message: error.toString()));
+      if (!isClosed) {
+        emit(PracticeFailure(message: AppFailure.fromError(error).message));
+      }
       rethrow;
     }
   }

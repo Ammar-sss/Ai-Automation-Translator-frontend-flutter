@@ -811,7 +811,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorConflict => 'Conflict occurred. Resource already exists.';
 
   @override
+  String get errorTooManyRequests =>
+      'Too many requests. Please try again later.';
+
+  @override
+  String get errorGatewayTimeout => 'Gateway timeout. Please try again later.';
+
+  @override
   String get errorServer => 'Server error. Please try again later.';
+
+  @override
+  String get errorNoConnection =>
+      'No internet connection. Please check your network.';
 
   @override
   String get welcomeBack => 'Welcome back!';

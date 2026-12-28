@@ -367,8 +367,12 @@ class _TermList extends StatelessWidget {
           );
         }
         final termIndex = i - headerCount;
+        final term = terms[termIndex];
         return FolderTermTile(
-          term: terms[termIndex],
+          key: ValueKey(
+            '${term.id}|${term.termWord}|${term.sourceLanguage}|${term.targetLanguage}',
+          ),
+          term: term,
           folderId: folderId,
           isOriginalFormat: formatMode.isOriginal,
         );

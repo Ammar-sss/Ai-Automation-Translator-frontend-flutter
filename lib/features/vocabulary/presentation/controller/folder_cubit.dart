@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/folder_entity.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
@@ -36,7 +37,12 @@ class FolderCubit extends Cubit<FolderState> {
       emit(FoldersLoaded(folders: _cachedFolders));
     } on Object catch (e, st) {
       AppLogger.error('FolderCubit.loadFolders', e, st);
-      emit(FolderFailure(folders: _cachedFolders, message: e.toString()));
+      emit(
+        FolderFailure(
+          folders: _cachedFolders,
+          message: AppFailure.fromError(e).message,
+        ),
+      );
     }
   }
 
@@ -51,7 +57,7 @@ class FolderCubit extends Cubit<FolderState> {
       emit(
         FolderFailure(
           folders: _cachedFolders,
-          message: 'Failed to create folder: $e',
+          message: AppFailure.fromError(e).message,
         ),
       );
       return null;
@@ -68,7 +74,7 @@ class FolderCubit extends Cubit<FolderState> {
       emit(
         FolderFailure(
           folders: _cachedFolders,
-          message: 'Failed to rename folder: $e',
+          message: AppFailure.fromError(e).message,
         ),
       );
     }
@@ -86,7 +92,7 @@ class FolderCubit extends Cubit<FolderState> {
       emit(
         FolderFailure(
           folders: _cachedFolders,
-          message: 'Failed to delete folder: $e',
+          message: AppFailure.fromError(e).message,
         ),
       );
     }
@@ -121,57 +127,15 @@ class FolderCubit extends Cubit<FolderState> {
           folders: _cachedFolders,
           currentFolderId: folderId,
           currentFolderTerms: _currentFolderTerms,
-          message: e.toString(),
+          message: AppFailure.fromError(e).message,
         ),
       );
     }
   }
 
-  Future<void> saveTermToFolder({
-    required TermEntity term,
-    required int folderId,
-  }) async {
-    try {
-      await _folderRepository.saveTermToFolder(term: term, folderId: folderId);
-      await loadFolders();
-    } on Object catch (e) {
-      emit(
-        FolderFailure(
-          folders: _cachedFolders,
-          message: 'Failed to save term to folder: $e',
-        ),
-      );
-      rethrow;
-    }
-  }
-
-  Future<void> removeTermFromFolder({
-    required int termId,
-    required int folderId,
-    String? termWord,
-    String? sourceLanguage,
-    String? targetLanguage,
-  }) async {
-    try {
-      await _folderRepository.removeTermFromFolder(
-        termId: termId,
-        folderId: folderId,
-        termWord: termWord,
-        sourceLanguage: sourceLanguage,
-        targetLanguage: targetLanguage,
-      );
-      await loadTermsInFolder(folderId);
-      await loadFolders();
-    } on Object catch (e) {
-      emit(
-        FolderFailure(
-          folders: _cachedFolders,
-          currentFolderId: _currentFolderId,
-          currentFolderTerms: _currentFolderTerms,
-          message: 'Failed to remove term: $e',
-        ),
-      );
-    }
+  Future<FolderEntity?> getFolderById(int id) async {
+    final foldersData = await _folderRepository.getAllFolders();
+    return foldersData.where((f) => f.id == id).firstOrNull;
   }
 
   Future<List<int>> getFolderIdsForTerm(
@@ -184,11 +148,6 @@ class FolderCubit extends Cubit<FolderState> {
       sourceLanguage: sourceLanguage,
       targetLanguage: targetLanguage,
     );
-  }
-
-  Future<FolderEntity?> getFolderById(int id) async {
-    final foldersData = await _folderRepository.getAllFolders();
-    return foldersData.where((f) => f.id == id).firstOrNull;
   }
 
   void reset() {

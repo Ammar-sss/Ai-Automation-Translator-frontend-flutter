@@ -60,26 +60,29 @@ mixin _TermTileSyncMixin on State<TermTile> {
 
     try {
       final vocabCubit = context.read<VocabularyCubit>();
-      final existingTerm = await vocabCubit.findSyncedTerm(
-        termWord: widget.term.termWord,
-        sourceLanguage: widget.term.sourceLanguage ?? '',
-        targetLanguage: widget.term.targetLanguage ?? '',
-      );
-      if (existingTerm != null) {
-        if (mounted) {
-          setState(() {
-            _keepLocalOnly = false;
-            _syncStatus = _SyncStatus.synced;
-          });
-          showAppSnackBar(
-            context,
-            context.l10n.syncedOnlineSuccess(widget.term.termWord),
-          );
-        }
-        return;
+      SyncTermUseCase? syncUseCase;
+      try {
+        syncUseCase = getIt<SyncTermUseCase>();
+      } on Object catch (_) {}
+
+      TermEntity? syncedTerm;
+      if (syncUseCase != null) {
+        final result = await syncUseCase.execute(widget.term);
+        result.match((failure) {
+          if (failure.statusCode == 409) {
+            syncedTerm = vocabCubit.getSavedOnlineTerm(
+              widget.term.termWord,
+              sourceLanguage: widget.term.sourceLanguage,
+              targetLanguage: widget.term.targetLanguage,
+            );
+          } else {
+            throw AppException(failure.message, statusCode: failure.statusCode);
+          }
+        }, (term) => syncedTerm = term);
+      } else {
+        syncedTerm = await vocabCubit.confirmTermSave(widget.term);
       }
 
-      final syncedTerm = await vocabCubit.confirmTermSave(widget.term);
       if (syncedTerm == null) {
         final duplicate = vocabCubit.getSavedOnlineTerm(
           widget.term.termWord,
@@ -87,27 +90,19 @@ mixin _TermTileSyncMixin on State<TermTile> {
           targetLanguage: widget.term.targetLanguage,
         );
         if (duplicate != null) {
-          if (mounted) {
-            setState(() {
-              _keepLocalOnly = false;
-              _syncStatus = _SyncStatus.synced;
-            });
-            showAppSnackBar(
-              context,
-              context.l10n.syncedOnlineSuccess(widget.term.termWord),
-            );
-          }
-          return;
+          syncedTerm = duplicate;
+        } else {
+          throw StateError('The synced duplicate could not be retrieved.');
         }
-        throw StateError('The synced duplicate could not be retrieved.');
       }
+      final term = syncedTerm!;
 
       final isReallySynced =
-          syncedTerm.id > 0 ||
+          term.id > 0 ||
           vocabCubit.isTermSavedOnline(
-            syncedTerm.termWord,
-            sourceLanguage: syncedTerm.sourceLanguage,
-            targetLanguage: syncedTerm.targetLanguage,
+            term.termWord,
+            sourceLanguage: term.sourceLanguage,
+            targetLanguage: term.targetLanguage,
           );
 
       if (mounted) {

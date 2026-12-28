@@ -36,7 +36,6 @@ class _HomeState extends State<Home> {
   }
 
   void _openFolder(FolderEntity folder) {
-    unawaited(context.read<FolderCubit>().loadTermsInFolder(folder.id));
     unawaited(
       context.push(AppRoutes.folderTerms, extra: folder).then((_) async {
         if (mounted) {
@@ -54,10 +53,13 @@ class _HomeState extends State<Home> {
     return BlocBuilder<HomeCubit, HomeDashboardState>(
       builder: (context, dashboardState) => RefreshIndicator(
         onRefresh: () async {
+          final vocabularyCubit = context.read<VocabularyCubit>();
+          final homeCubit = context.read<HomeCubit>();
+          final folderCubit = context.read<FolderCubit>();
+          await vocabularyCubit.getAllTerms(force: true);
           await Future.wait<void>([
-            context.read<FolderCubit>().loadFolders(),
-            context.read<VocabularyCubit>().getAllTerms(force: true),
-            context.read<HomeCubit>().loadDashboardData(),
+            folderCubit.loadFolders(),
+            homeCubit.loadDashboardData(),
           ]);
         },
         child: SingleChildScrollView(

@@ -5,37 +5,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_translator_test/app_snackbar.dart';
 import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
-import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
-import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/services/pronunciation_cubit.dart';
 import 'package:smart_translator_test/core/theme/app_style.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/core/util/rtl_helper.dart';
 import 'package:smart_translator_test/features/vocabulary/domain/entities/term_entity.dart';
 
 class VocabularyDetail extends StatelessWidget {
-  const new({super.key, required this.term, this.elevenLabsService});
+  const new({super.key, required this.term});
 
   final TermEntity term;
-  final ElevenLabsService? elevenLabsService;
-
-  ElevenLabsService _resolveTtsService(BuildContext context) {
-    if (elevenLabsService != null) return elevenLabsService!;
-    try {
-      return context.read<ElevenLabsService>();
-    } on ProviderNotFoundException {
-      return ElevenLabsService();
-    }
-  }
 
   /// Opens the detail as a bottom sheet.
   static Future<void> show(BuildContext context, TermEntity term) {
-    ElevenLabsService? ttsService;
-    try {
-      ttsService = context.read<ElevenLabsService>();
-    } on ProviderNotFoundException {
-      ttsService = null;
-    }
-
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -44,8 +26,7 @@ class VocabularyDetail extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) =>
-          VocabularyDetail(term: term, elevenLabsService: ttsService),
+      builder: (_) => VocabularyDetail(term: term),
     );
   }
 
@@ -55,19 +36,12 @@ class VocabularyDetail extends StatelessWidget {
   }
 
   Future<void> _speak(BuildContext context, String text) async {
-    final ttsService = _resolveTtsService(context);
     showAppSnackBar(context, context.l10n.synthesizingSpeechGeneric);
     try {
-      final audioBytes = await ttsService.textToSpeech(
+      await context.read<PronunciationCubit>().pronounce(
         text,
         languageCode: detectLanguageCode(text),
       );
-      if (!context.mounted) return;
-      if (audioBytes != null) {
-        await AudioPlayerService().playBytes(audioBytes);
-      } else {
-        showAppSnackBar(context, context.l10n.failedToGenerateSpeech);
-      }
     } on Object catch (e) {
       if (!context.mounted) return;
       showAppSnackBar(context, context.l10n.errorPlayingAudio(e.toString()));

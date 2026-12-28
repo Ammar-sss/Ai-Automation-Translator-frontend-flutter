@@ -12,6 +12,7 @@ import 'package:smart_translator_test/core/network/network_cubit.dart';
 import 'package:smart_translator_test/core/network/server_health_cubit.dart';
 import 'package:smart_translator_test/core/route/app_router.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/services/pronunciation_cubit.dart';
 import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 import 'package:smart_translator_test/di/injection.dart';
@@ -82,18 +83,15 @@ Future<void> _bootstrapApp() async {
               create: (_) => getIt<VocabularyCubit>(),
             ),
             BlocProvider<HomeCubit>(create: (_) => getIt<HomeCubit>()),
-            BlocProvider<FolderCubit>(
-              create: (_) {
-                final cubit = getIt<FolderCubit>();
-                unawaited(cubit.loadFolders());
-                return cubit;
-              },
-            ),
+            BlocProvider<FolderCubit>(create: (_) => getIt<FolderCubit>()),
             BlocProvider<FolderTermsCubit>(
               create: (_) => getIt<FolderTermsCubit>(),
             ),
             BlocProvider<PracticeCubit>(create: (_) => getIt<PracticeCubit>()),
             BlocProvider<UserCubit>(create: (_) => getIt<UserCubit>()),
+            BlocProvider<PronunciationCubit>(
+              create: (_) => getIt<PronunciationCubit>(),
+            ),
           ],
           child: MyApp(router: appRouter.router),
         ),

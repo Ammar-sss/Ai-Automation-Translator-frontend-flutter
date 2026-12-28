@@ -21,9 +21,15 @@ class ApiErrorHandler {
     String fallback = 'An unexpected error occurred. Please try again.',
   }) {
     if (error is DioException) {
-      // 1. Connection / Timeout errors (e.g. Render server cold start or no internet)
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout ||
+      // 1. Connection error (No internet)
+      if (error.type == DioExceptionType.connectionError) {
+        return const AppException(
+          'No internet connection. Please check your network.',
+        );
+      }
+
+      // 2. Timeout errors (Server cold start or unreachable)
+      if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.sendTimeout) {
         return const AppException(
@@ -31,7 +37,7 @@ class ApiErrorHandler {
         );
       }
 
-      // 2. Extract error message from backend response if available
+      // 3. Extract error message from backend response if available
       final responseData = error.response?.data;
       final statusCode = error.response?.statusCode;
 
@@ -45,7 +51,7 @@ class ApiErrorHandler {
         }
       }
 
-      // 3. Fallbacks based on common HTTP status codes
+      // 4. Fallbacks based on common HTTP status codes
       switch (statusCode) {
         case 400:
           return AppException(
@@ -66,11 +72,21 @@ class ApiErrorHandler {
             'Conflict occurred. Resource already exists.',
             statusCode: statusCode,
           );
+        case 429:
+          return AppException(
+            'Too many requests. Please try again later.',
+            statusCode: statusCode,
+          );
         case 500:
         case 502:
         case 503:
           return AppException(
             'Server error. Please try again later.',
+            statusCode: statusCode,
+          );
+        case 504:
+          return AppException(
+            'Gateway timeout. Please try again later.',
             statusCode: statusCode,
           );
       }
@@ -82,8 +98,6 @@ class ApiErrorHandler {
       return error;
     }
 
-    return AppException(
-      error?.toString().replaceAll('Exception: ', '') ?? fallback,
-    );
+    return AppException(fallback);
   }
 }

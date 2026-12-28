@@ -10,6 +10,7 @@ import 'package:smart_translator_test/core/extensions/l10n_extension.dart';
 import 'package:smart_translator_test/core/network/elevenlabs_service.dart';
 import 'package:smart_translator_test/core/route/app_routes.dart';
 import 'package:smart_translator_test/core/services/audio_player_service.dart';
+import 'package:smart_translator_test/core/services/pronunciation_cubit.dart';
 import 'package:smart_translator_test/core/storage/practice_streak_service.dart';
 import 'package:smart_translator_test/core/util/language_detect.dart';
 import 'package:smart_translator_test/features/practice/presentation/controller/practice_cubit.dart';
@@ -97,8 +98,14 @@ class _PracticePageState extends State<PracticePage> {
     } else {
       try {
         final vocabCubit = context.read<VocabularyCubit>();
-        await vocabCubit.getAllTerms();
-        cards = vocabCubit.cachedTerms.map(_mapEntityToFlashcard).toList();
+        var terms = await vocabCubit.localTerms();
+        if (terms.isEmpty) {
+          await vocabCubit.getAllTerms();
+          terms = vocabCubit.cachedTerms;
+        } else {
+          unawaited(vocabCubit.getAllTerms());
+        }
+        cards = terms.map(_mapEntityToFlashcard).toList();
       } on Object catch (e, st) {
         failed = true;
         AppLogger.error('PracticePage._loadDeck all terms failed', e, st);
@@ -117,19 +124,30 @@ class _PracticePageState extends State<PracticePage> {
   Future<void> _speakWord(String text) async {
     try {
       final code = detectLanguageCode(text) ?? 'en';
-      final audioBytes = await _elevenLabsService.textToSpeech(
-        text,
-        languageCode: code,
-      );
-      if (!mounted) return;
-      if (audioBytes != null) {
-        await _audioPlayerService.playBytes(audioBytes);
+      PronunciationCubit? pronunciationCubit;
+      try {
+        pronunciationCubit = context.read<PronunciationCubit>();
+      } on ProviderNotFoundException {
+        pronunciationCubit = null;
+      }
+
+      if (pronunciationCubit != null) {
+        await pronunciationCubit.pronounce(text, languageCode: code);
       } else {
-        showAppSnackBar(
-          context,
-          context.l10n.practiceFailedToPlayAudio,
-          isError: true,
+        final audioBytes = await _elevenLabsService.textToSpeech(
+          text,
+          languageCode: code,
         );
+        if (!mounted) return;
+        if (audioBytes != null) {
+          await _audioPlayerService.playBytes(audioBytes);
+        } else {
+          showAppSnackBar(
+            context,
+            context.l10n.practiceFailedToPlayAudio,
+            isError: true,
+          );
+        }
       }
     } on Object catch (e, st) {
       AppLogger.error('PracticePage._speakWord', e, st);

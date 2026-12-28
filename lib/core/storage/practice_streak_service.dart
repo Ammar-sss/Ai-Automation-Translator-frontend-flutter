@@ -15,6 +15,11 @@ class PracticeStreakService extends ChangeNotifier {
   @override
   void dispose() => super.dispose();
 
+  void reset() {
+    _cachedDates = null;
+    notifyListeners();
+  }
+
   String _dateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

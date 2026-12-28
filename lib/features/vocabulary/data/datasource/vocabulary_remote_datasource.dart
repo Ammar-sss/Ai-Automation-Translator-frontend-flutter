@@ -50,11 +50,11 @@ abstract class VocabularyRemoteDatasource {
     @Body() SaveTermRequest saveTermRequest,
   );
 
-  @GET(ApiEndpoint.getTermById)
-  Future<ApiResponse<Term>> getTermById(@Path('id') int id);
-
   @GET(ApiEndpoint.getAllTerms)
-  Future<ApiResponse<dynamic>> getAllTerms();
+  Future<ApiResponse<dynamic>> getAllTerms(
+    @Query('page') int page,
+    @Query('size') int size,
+  );
 
   @DELETE(ApiEndpoint.deleteTermById)
   Future<ApiResponse<void>> deleteTermById(@Path('id') int id);

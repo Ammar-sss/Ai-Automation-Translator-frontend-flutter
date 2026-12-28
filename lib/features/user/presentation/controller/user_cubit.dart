@@ -11,14 +11,24 @@ class UserCubit extends Cubit<UserState> {
   new({required this.userRepository}) : super(UserInitial());
 
   final UserRepository userRepository;
+  DateTime? _fetchedAt;
 
   Future<void> getProfile({bool forceRefresh = false}) async {
-    emit(UserLoading());
-    final result = await userRepository.getProfile(forceRefresh: forceRefresh);
+    final fresh =
+        _fetchedAt != null &&
+        DateTime.now().difference(_fetchedAt!) < const Duration(minutes: 5);
+    if (!forceRefresh && fresh && state is UserLoaded) return;
+    if (state is! UserLoaded) emit(UserLoading());
+    final result = await userRepository.getProfile(forceRefresh: true);
     if (isClosed) return;
     result.match(
-      (failure) => emit(UserFailure(message: failure.message)),
-      (user) => emit(UserLoaded(user: user)),
+      (failure) {
+        if (state is! UserLoaded) emit(UserFailure(message: failure.message));
+      },
+      (user) {
+        _fetchedAt = DateTime.now();
+        emit(UserLoaded(user: user));
+      },
     );
   }
 
@@ -68,6 +78,7 @@ class UserCubit extends Cubit<UserState> {
   }
 
   void reset() {
+    _fetchedAt = null;
     emit(UserInitial());
   }
 }

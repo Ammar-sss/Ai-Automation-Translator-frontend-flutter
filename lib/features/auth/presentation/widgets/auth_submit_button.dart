@@ -13,7 +13,7 @@ class AuthSubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocSelector<AuthBloc, AuthState, bool>(
-      selector: (state) => state is AuthLoading,
+      selector: (state) => state is AuthLoading || state is AuthLogoutLoading,
       builder: (context, isLoading) {
         return FilledButton(
           onPressed: isLoading ? null : onPressed,

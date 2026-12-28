@@ -139,26 +139,28 @@ class _WeekStreakBanner extends StatelessWidget {
                     ),
                     child: Center(
                       child: isPracticed
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.local_fire_department_rounded,
-                                  size: 15,
-                                  color: Color(0xFFFF5722),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  days[index],
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    height: 1,
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.local_fire_department_rounded,
+                                    size: 13,
+                                    color: Color(0xFFFF5722),
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    days[index],
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             )
                           : Text(
                               days[index],

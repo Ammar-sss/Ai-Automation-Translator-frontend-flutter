@@ -21,11 +21,10 @@ final class AuthRegisterRequested extends AuthEvent {
 }
 
 final class AuthVerifyCodeRequested extends AuthEvent {
-  new({required this.email, required this.code, this.password = ''});
+  new({required this.email, required this.code});
 
   final String email;
   final String code;
-  final String password;
 }
 
 final class AuthResendCodeRequested extends AuthEvent {
@@ -57,5 +56,3 @@ final class AuthDeleteMyAccountRequested extends AuthEvent {
 }
 
 final class AuthSessionExpired extends AuthEvent;
-
-final class AuthRefreshTokenRequested extends AuthEvent;

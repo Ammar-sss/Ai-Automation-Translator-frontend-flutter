@@ -12,10 +12,9 @@ import 'package:smart_translator_test/core/util/responsive.dart';
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart';
 
 class VerifyCodePage extends StatefulWidget {
-  const new({super.key, required this.email, this.password = ''});
+  const new({super.key, required this.email});
 
   final String email;
-  final String password;
 
   @override
   State<VerifyCodePage> createState() => _VerifyCodePageState();
@@ -101,11 +100,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
     }
 
     context.read<AuthBloc>().add(
-      AuthVerifyCodeRequested(
-        email: widget.email,
-        code: code,
-        password: widget.password,
-      ),
+      AuthVerifyCodeRequested(email: widget.email, code: code),
     );
   }
 
