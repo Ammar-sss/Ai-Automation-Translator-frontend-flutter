@@ -41,8 +41,9 @@ class ServerHealthCubit extends Cubit<ServerHealthState>
     if (cubit == null) return;
     var wasOffline = cubit.state is NetworkDisconnected;
     _networkSubscription = cubit.stream.listen((s) {
-      if (wasOffline && s is NetworkConnected)
+      if (wasOffline && s is NetworkConnected) {
         unawaited(wakeServer(force: true));
+      }
       wasOffline = s is NetworkDisconnected;
     });
   }
