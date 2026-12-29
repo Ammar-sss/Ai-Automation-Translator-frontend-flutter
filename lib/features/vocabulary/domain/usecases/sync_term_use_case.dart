@@ -24,15 +24,37 @@ class SyncTermUseCase {
           ? term.exampleDefinitions.first
           : '',
     );
-    return await syncResult.match<Future<Either<AppFailure, TermEntity>>>(
-      (failure) async => Left<AppFailure, TermEntity>(failure),
-      (syncedTerm) async {
-        final cacheResult = await repository.updateLocalTerm(syncedTerm);
-        return await cacheResult.match(
-          Left<AppFailure, TermEntity>.new,
-          (_) => Right<AppFailure, TermEntity>(syncedTerm),
-        );
-      },
+    return await syncResult.match<Future<Either<AppFailure, TermEntity>>>((
+      failure,
+    ) async {
+      if (failure.statusCode != 409) {
+        return Left<AppFailure, TermEntity>(failure);
+      }
+
+      final duplicateResult = await repository.findSyncedTerm(
+        termWord: term.termWord,
+        sourceLanguage: term.sourceLanguage ?? 'ENGLISH',
+        targetLanguage: term.targetLanguage ?? 'ARABIC',
+      );
+      return await duplicateResult.match(
+        (lookupFailure) async => Left<AppFailure, TermEntity>(lookupFailure),
+        (duplicate) async {
+          if (duplicate == null) {
+            return Left<AppFailure, TermEntity>(failure);
+          }
+          return await _cacheSyncedTerm(duplicate);
+        },
+      );
+    }, _cacheSyncedTerm);
+  }
+
+  Future<Either<AppFailure, TermEntity>> _cacheSyncedTerm(
+    TermEntity syncedTerm,
+  ) async {
+    final cacheResult = await repository.updateLocalTerm(syncedTerm);
+    return await cacheResult.match(
+      Left<AppFailure, TermEntity>.new,
+      (_) => Right<AppFailure, TermEntity>(syncedTerm),
     );
   }
 }
