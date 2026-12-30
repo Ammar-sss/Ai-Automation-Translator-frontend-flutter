@@ -2,10 +2,11 @@ import 'package:dio/dio.dart';
 
 /// Base custom exception for the application
 class AppException implements Exception {
-  const new(this.message, {this.statusCode});
+  const new(this.message, {this.statusCode, this.errorCode});
 
   final String message;
   final int? statusCode;
+  final String? errorCode;
 
   @override
   String toString() => message;
@@ -47,6 +48,7 @@ class ApiErrorHandler {
           return AppException(
             responseData['message'] as String,
             statusCode: statusCode,
+            errorCode: responseData['errorCode'] as String?,
           );
         }
       }

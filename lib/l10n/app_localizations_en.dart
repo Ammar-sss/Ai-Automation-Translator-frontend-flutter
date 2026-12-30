@@ -1485,6 +1485,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordTooLong => 'Password is too long (max 72 bytes)';
 
   @override
+  String get authOr => 'or';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authAccountLinkRequired =>
+      'This email already belongs to an account. Sign in with that account, then use Profile to link Google.';
+
+  @override
+  String get authSocialLinked => 'Social account linked successfully.';
+
+  @override
+  String get profileSocialAccounts => 'Social accounts';
+
+  @override
+  String get profileLinkGoogle => 'Link Google';
+
+  @override
+  String get profileLinkGoogleSubtitle =>
+      'Use Google to sign in to this account';
+
+  @override
   String get authShowPassword => 'Show password';
 
   @override

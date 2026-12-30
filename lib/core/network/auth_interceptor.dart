@@ -26,7 +26,9 @@ class AuthInterceptor extends QueuedInterceptor {
         options.path.contains(ApiEndpoint.verifyCode) ||
         options.path.contains(ApiEndpoint.resendCode) ||
         options.path.contains(ApiEndpoint.forgotPassword) ||
-        options.path.contains(ApiEndpoint.resetPassword);
+        options.path.contains(ApiEndpoint.resetPassword) ||
+        options.path == ApiEndpoint.socialNonce ||
+        options.path == ApiEndpoint.socialLogin;
 
     if (!isAuthEndpoint) {
       final token = await storage.getAccessToken();
@@ -45,7 +47,9 @@ class AuthInterceptor extends QueuedInterceptor {
   ) async {
     // Only refresh on 401 Unauthorized. 403 Forbidden indicates permission issues, not expired token.
     if (err.response?.statusCode == 401) {
-      if (err.requestOptions.path.contains(ApiEndpoint.login)) {
+      if (err.requestOptions.path.contains(ApiEndpoint.login) ||
+          err.requestOptions.path == ApiEndpoint.socialNonce ||
+          err.requestOptions.path == ApiEndpoint.socialLogin) {
         return handler.next(err);
       }
 

@@ -705,6 +705,13 @@
   "authPasswordDigit": "Password must contain at least one digit",
   "authPasswordSpecial": "Password must contain at least one special character",
   "authPasswordTooLong": "Password is too long (max 72 bytes)",
+  "authOr": "or",
+  "authContinueWithGoogle": "Continue with Google",
+  "authAccountLinkRequired": "This email already belongs to an account. Sign in with that account, then use Profile to link Google.",
+  "authSocialLinked": "Social account linked successfully.",
+  "profileSocialAccounts": "Social accounts",
+  "profileLinkGoogle": "Link Google",
+  "profileLinkGoogleSubtitle": "Use Google to sign in to this account",
   "authShowPassword": "Show password",
   "authHidePassword": "Hide password"
 }

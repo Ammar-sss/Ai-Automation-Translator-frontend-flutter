@@ -17,6 +17,17 @@ class _FakeAuthRepository implements AuthRepository {
   ({String email, String code, String password})? verifiedRequest;
 
   @override
+  Future<Either<AppFailure, AuthSessionEntity>> socialLogin({
+    required String provider,
+  }) async => left('Not used in this test');
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> linkSocialIdentity({
+    required String provider,
+    required int expectedUserId,
+  }) async => left('Not used in this test');
+
+  @override
   Future<Either<AppFailure, Unit>> clearLocalData() async => rightUnit();
 
   @override

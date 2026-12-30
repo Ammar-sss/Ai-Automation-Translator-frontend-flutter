@@ -22,6 +22,8 @@ class PiiRedactor {
     'newpassword',
     'currentpassword',
     'token',
+    'idtoken',
+    'id_token',
     'accesstoken',
     'access_token',
     'refreshtoken',
@@ -29,6 +31,7 @@ class PiiRedactor {
     'secret',
     'email',
     'code',
+    'nonce',
   };
 
   static final RegExp _bearerRegex = RegExp(
@@ -42,7 +45,7 @@ class PiiRedactor {
     r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',
   );
   static final RegExp _jsonSensitiveFieldRegex = RegExp(
-    r'''(["']?(?:password|confirmPassword|token|accessToken|access_token|refreshToken|refresh_token|authorization|secret|email|code)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,}\]]+)''',
+    r'''(["']?(?:password|confirmPassword|token|idToken|id_token|accessToken|access_token|refreshToken|refresh_token|authorization|secret|email|code|nonce)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,}\]]+)''',
     caseSensitive: false,
   );
 

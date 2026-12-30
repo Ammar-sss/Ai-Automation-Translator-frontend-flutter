@@ -4,6 +4,9 @@ import 'package:smart_translator_test/features/auth/data/datasource/auth_api_ser
 import 'package:smart_translator_test/features/auth/data/models/password_reset_confirmation_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/password_reset_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_login_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_nonce_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_nonce_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/user/data/models/delete_my_account_request.dart';
 
@@ -22,6 +25,9 @@ abstract class AuthRemoteDataSource {
   Future<void> resendCode(ResendCodeRequest request);
   Future<void> requestPasswordReset(PasswordResetRequest request);
   Future<void> resetPassword(PasswordResetConfirmationRequest request);
+  Future<SocialNonceResponse> issueSocialNonce(String provider);
+  Future<LoginResponse> socialLogin(SocialLoginRequest request);
+  Future<LoginResponse> linkSocialIdentity(SocialLoginRequest request);
 }
 
 @LazySingleton(as: AuthRemoteDataSource)
@@ -98,5 +104,46 @@ class AuthRemoteDataSourceImpl extends AuthRemoteDataSource {
   @override
   Future<void> resetPassword(PasswordResetConfirmationRequest request) async {
     await apiService.resetPassword(request);
+  }
+
+  @override
+  Future<SocialNonceResponse> issueSocialNonce(String provider) async {
+    final response = await apiService.issueSocialNonce(
+      SocialNonceRequest(provider: provider),
+    );
+    if (response.data == null) {
+      throw AppException(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Could not start social sign-in.',
+      );
+    }
+    return response.data!;
+  }
+
+  @override
+  Future<LoginResponse> socialLogin(SocialLoginRequest request) async {
+    final response = await apiService.socialLogin(request);
+    if (response.data == null) {
+      throw AppException(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Social sign-in failed.',
+      );
+    }
+    return response.data!;
+  }
+
+  @override
+  Future<LoginResponse> linkSocialIdentity(SocialLoginRequest request) async {
+    final response = await apiService.linkSocialIdentity(request);
+    if (response.data == null) {
+      throw AppException(
+        response.message.isNotEmpty
+            ? response.message
+            : 'Could not link this social account.',
+      );
+    }
+    return response.data!;
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -352,8 +353,30 @@ class _ProfilePageState extends State<ProfilePage> {
                 content: Text(state.message),
               ),
             );
+        } else if (state is AuthSocialLinkFailure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(state.message),
+              ),
+            );
+        } else if (state is AuthAuthenticated) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(context.l10n.authSocialLinked),
+              ),
+            );
         }
       },
+      listenWhen: (previous, current) =>
+          current is AuthAccountDeletionFailure ||
+          current is AuthSocialLinkFailure ||
+          (previous is AuthSocialLinking && current is AuthAuthenticated),
       child: AppBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -490,6 +513,30 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ],
                               ),
                               const SizedBox(height: 20),
+
+                              if (user != null &&
+                                  (defaultTargetPlatform ==
+                                          TargetPlatform.android ||
+                                      defaultTargetPlatform ==
+                                          TargetPlatform.iOS)) ...[
+                                SettingsGroup(
+                                  title: l10n.profileSocialAccounts,
+                                  children: [
+                                    SettingTile(
+                                      icon: Icons.g_mobiledata,
+                                      title: l10n.profileLinkGoogle,
+                                      subtitle: l10n.profileLinkGoogleSubtitle,
+                                      onTap: () => context.read<AuthBloc>().add(
+                                        AuthSocialLinkRequested(
+                                          provider: 'google',
+                                          user: user,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 20),
+                              ],
 
                               SettingsGroup(
                                 title: l10n.support,

@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_WEB_CLIENT_ID =
+GOOGLE_IOS_REVERSED_CLIENT_ID =
+#include? "GoogleAuth.xcconfig"

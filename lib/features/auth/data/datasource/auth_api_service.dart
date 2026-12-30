@@ -10,6 +10,9 @@ import 'package:smart_translator_test/features/auth/data/models/password_reset_r
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_login_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_nonce_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_nonce_response.dart';
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/user/data/models/delete_my_account_request.dart';
 
@@ -50,6 +53,21 @@ abstract class AuthApiService {
 
   @POST(ApiEndpoint.logout)
   Future<ApiResponse<void>> logout(@Body() RefreshTokenRequest request);
+
+  @POST(ApiEndpoint.socialNonce)
+  Future<ApiResponse<SocialNonceResponse>> issueSocialNonce(
+    @Body() SocialNonceRequest request,
+  );
+
+  @POST(ApiEndpoint.socialLogin)
+  Future<ApiResponse<LoginResponse>> socialLogin(
+    @Body() SocialLoginRequest request,
+  );
+
+  @POST(ApiEndpoint.socialLink)
+  Future<ApiResponse<LoginResponse>> linkSocialIdentity(
+    @Body() SocialLoginRequest request,
+  );
 
   @DELETE(ApiEndpoint.profile)
   Future<ApiResponse<void>> deleteMyAccount(

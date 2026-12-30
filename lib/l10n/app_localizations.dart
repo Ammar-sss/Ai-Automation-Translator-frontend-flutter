@@ -2604,6 +2604,48 @@ abstract class AppLocalizations {
   /// **'Password is too long (max 72 bytes)'**
   String get authPasswordTooLong;
 
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authAccountLinkRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already belongs to an account. Sign in with that account, then use Profile to link Google.'**
+  String get authAccountLinkRequired;
+
+  /// No description provided for @authSocialLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Social account linked successfully.'**
+  String get authSocialLinked;
+
+  /// No description provided for @profileSocialAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Social accounts'**
+  String get profileSocialAccounts;
+
+  /// No description provided for @profileLinkGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google'**
+  String get profileLinkGoogle;
+
+  /// No description provided for @profileLinkGoogleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Google to sign in to this account'**
+  String get profileLinkGoogleSubtitle;
+
   /// No description provided for @authShowPassword.
   ///
   /// In en, this message translates to:
