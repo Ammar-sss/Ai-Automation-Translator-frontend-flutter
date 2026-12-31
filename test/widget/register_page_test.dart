@@ -108,7 +108,6 @@ class FakeAuthRepository implements AuthRepository {
   Future<Either<AppFailure, Unit>> verifyCode({
     required String email,
     required String code,
-    String password = '',
   }) async => rightUnit();
 }
 

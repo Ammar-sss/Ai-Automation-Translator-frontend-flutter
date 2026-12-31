@@ -35,9 +35,15 @@ class AuthRepositoryImpl implements AuthRepository {
   final SecureStorageService storageService;
   final SocialIdentityProvider socialIdentityProvider;
 
-  AuthSessionEntity _mapToSession(LoginResponse response, {String? socialProvider}) {
+  AuthSessionEntity _mapToSession(
+    LoginResponse response, {
+    String? socialProvider,
+  }) {
     final u = response.user;
-    final isGoogle = socialProvider == 'google' || u?.googleLinked == true || u?.linkedProviders.contains('google') == true;
+    final isGoogle =
+        socialProvider == 'google' ||
+        u?.googleLinked == true ||
+        u?.linkedProviders.contains('google') == true;
     return AuthSessionEntity(
       token: response.token,
       refreshToken: response.refreshToken,
