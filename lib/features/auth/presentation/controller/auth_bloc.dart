@@ -42,6 +42,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     'username': user.username,
     'email': user.email,
     'enabled': user.enabled,
+    'google_linked': user.googleLinked,
+    'email_verified': user.emailVerified,
+    'linked_providers': user.linkedProviders,
   });
 
   Future<void> _saveSessionProfile(AuthSessionEntity response) async {

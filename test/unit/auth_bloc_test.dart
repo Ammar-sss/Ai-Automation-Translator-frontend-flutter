@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -136,6 +138,9 @@ void main() {
       username: 'social-user',
       email: 'social@example.com',
       enabled: true,
+      googleLinked: true,
+      emailVerified: true,
+      linkedProviders: ['google'],
     );
     const session = AuthSessionEntity(
       token: 'api_access_token',
@@ -164,12 +169,20 @@ void main() {
         isA<AuthLoading>(),
         isA<AuthAuthenticated>()
             .having((state) => state.user?.username, 'username', 'social-user')
-            .having(
-              (state) => state.user?.email,
-              'email',
-              'social@example.com',
-            ),
+            .having((state) => state.user?.email, 'email', 'social@example.com')
+            .having((state) => state.user?.googleLinked, 'Google linked', true),
       ],
+      verify: (_) {
+        final savedUser = jsonDecode(
+          verify(() => mockStorageService.saveUserJson(captureAny()))
+                  .captured
+                  .single
+              as String,
+        ) as Map<String, dynamic>;
+        expect(savedUser['google_linked'], isTrue);
+        expect(savedUser['email_verified'], isTrue);
+        expect(savedUser['linked_providers'], ['google']);
+      },
     );
 
     blocTest<AuthBloc, AuthState>(

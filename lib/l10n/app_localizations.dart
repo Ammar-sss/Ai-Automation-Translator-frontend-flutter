@@ -2646,6 +2646,48 @@ abstract class AppLocalizations {
   /// **'Use Google to sign in to this account'**
   String get profileLinkGoogleSubtitle;
 
+  /// No description provided for @profileGoogleLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Linked'**
+  String get profileGoogleLinked;
+
+  /// No description provided for @profileGoogleLinkedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google account is linked'**
+  String get profileGoogleLinkedSubtitle;
+
+  /// No description provided for @profileEmailLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Verified'**
+  String get profileEmailLinked;
+
+  /// No description provided for @profileEmailLinkedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address is linked and verified'**
+  String get profileEmailLinkedSubtitle;
+
+  /// No description provided for @profileEmailUnverifiedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to verify your email address'**
+  String get profileEmailUnverifiedSubtitle;
+
+  /// No description provided for @profileLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get profileLinked;
+
+  /// No description provided for @profileVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get profileVerified;
+
   /// No description provided for @authShowPassword.
   ///
   /// In en, this message translates to:

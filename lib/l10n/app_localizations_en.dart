@@ -1508,6 +1508,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use Google to sign in to this account';
 
   @override
+  String get profileGoogleLinked => 'Google Linked';
+
+  @override
+  String get profileGoogleLinkedSubtitle => 'Your Google account is linked';
+
+  @override
+  String get profileEmailLinked => 'Email Verified';
+
+  @override
+  String get profileEmailLinkedSubtitle =>
+      'Your email address is linked and verified';
+
+  @override
+  String get profileEmailUnverifiedSubtitle =>
+      'Tap to verify your email address';
+
+  @override
+  String get profileLinked => 'Linked';
+
+  @override
+  String get profileVerified => 'Verified';
+
+  @override
   String get authShowPassword => 'Show password';
 
   @override

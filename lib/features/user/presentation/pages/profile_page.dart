@@ -18,6 +18,7 @@ import 'package:smart_translator_test/features/auth/presentation/controller/auth
 import 'package:smart_translator_test/features/user/presentation/widgets/change_password_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/profile_header.dart';
+import 'package:smart_translator_test/features/user/presentation/widgets/profile_social_accounts_section.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 import '../../../setting/presentation/controller/theme_cubit.dart';
@@ -371,6 +372,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 content: Text(context.l10n.authSocialLinked),
               ),
             );
+          unawaited(context.read<UserCubit>().getProfile(forceRefresh: true));
         }
       },
       listenWhen: (previous, current) =>
@@ -519,21 +521,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                           TargetPlatform.android ||
                                       defaultTargetPlatform ==
                                           TargetPlatform.iOS)) ...[
-                                SettingsGroup(
-                                  title: l10n.profileSocialAccounts,
-                                  children: [
-                                    SettingTile(
-                                      icon: Icons.g_mobiledata,
-                                      title: l10n.profileLinkGoogle,
-                                      subtitle: l10n.profileLinkGoogleSubtitle,
-                                      onTap: () => context.read<AuthBloc>().add(
+                                ProfileSocialAccountsSection(
+                                  user: user,
+                                  onLinkGoogle: () =>
+                                      context.read<AuthBloc>().add(
                                         AuthSocialLinkRequested(
                                           provider: 'google',
                                           user: user,
                                         ),
                                       ),
-                                    ),
-                                  ],
                                 ),
                                 const SizedBox(height: 20),
                               ],

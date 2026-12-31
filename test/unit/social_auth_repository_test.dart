@@ -69,7 +69,7 @@ void main() {
         refreshToken: 'api-refresh-token',
         expiresIn: 900,
         refreshExpiresIn: 86400,
-        user: User(
+        user: const User(
           id: 21,
           username: 'google-user',
           email: 'google@example.com',
@@ -141,7 +141,7 @@ void main() {
           refreshToken: 'wrong-account-refresh',
           expiresIn: 900,
           refreshExpiresIn: 86400,
-          user: User(
+          user: const User(
             id: 99,
             username: 'other-user',
             email: 'other@example.com',

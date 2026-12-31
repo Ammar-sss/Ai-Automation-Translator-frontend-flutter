@@ -452,6 +452,13 @@
   "profileSocialAccounts": "الحسابات الاجتماعية",
   "profileLinkGoogle": "ربط Google",
   "profileLinkGoogleSubtitle": "استخدم Google لتسجيل الدخول إلى هذا الحساب",
+  "profileGoogleLinked": "Google مرتبط",
+  "profileGoogleLinkedSubtitle": "حساب Google الخاص بك مرتبط",
+  "profileEmailLinked": "البريد الإلكتروني مؤكد",
+  "profileEmailLinkedSubtitle": "عنوان بريدك الإلكتروني مرتبط ومؤكد",
+  "profileEmailUnverifiedSubtitle": "انقر لتأكيد بريدك الإلكتروني",
+  "profileLinked": "مرتبط",
+  "profileVerified": "مؤكد",
   "authShowPassword": "إظهار كلمة المرور",
   "authHidePassword": "إخفاء كلمة المرور"
 }

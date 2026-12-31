@@ -712,6 +712,13 @@
   "profileSocialAccounts": "Social accounts",
   "profileLinkGoogle": "Link Google",
   "profileLinkGoogleSubtitle": "Use Google to sign in to this account",
+  "profileGoogleLinked": "Google Linked",
+  "profileGoogleLinkedSubtitle": "Your Google account is linked",
+  "profileEmailLinked": "Email Verified",
+  "profileEmailLinkedSubtitle": "Your email address is linked and verified",
+  "profileEmailUnverifiedSubtitle": "Tap to verify your email address",
+  "profileLinked": "Linked",
+  "profileVerified": "Verified",
   "authShowPassword": "Show password",
   "authHidePassword": "Hide password"
 }

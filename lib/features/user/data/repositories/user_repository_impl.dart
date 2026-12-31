@@ -25,6 +25,9 @@ class UserRepositoryImpl implements UserRepository {
     username: u.username,
     email: u.email,
     enabled: u.enabled,
+    googleLinked: u.googleLinked,
+    emailVerified: u.emailVerified,
+    linkedProviders: u.linkedProviders,
   );
 
   @override

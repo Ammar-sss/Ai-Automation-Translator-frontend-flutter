@@ -35,8 +35,9 @@ class AuthRepositoryImpl implements AuthRepository {
   final SecureStorageService storageService;
   final SocialIdentityProvider socialIdentityProvider;
 
-  AuthSessionEntity _mapToSession(LoginResponse response) {
+  AuthSessionEntity _mapToSession(LoginResponse response, {String? socialProvider}) {
     final u = response.user;
+    final isGoogle = socialProvider == 'google' || u?.googleLinked == true || u?.linkedProviders.contains('google') == true;
     return AuthSessionEntity(
       token: response.token,
       refreshToken: response.refreshToken,
@@ -49,6 +50,11 @@ class AuthRepositoryImpl implements AuthRepository {
               username: u.username,
               email: u.email,
               enabled: u.enabled,
+              googleLinked: isGoogle || u.googleLinked,
+              emailVerified: u.emailVerified || isGoogle,
+              linkedProviders: isGoogle && !u.linkedProviders.contains('google')
+                  ? [...u.linkedProviders, 'google']
+                  : u.linkedProviders,
             ),
       roles: response.roles,
     );
@@ -73,7 +79,7 @@ class AuthRepositoryImpl implements AuthRepository {
     final request = await _socialLoginRequest(provider);
     final response = await authRemoteDataSource.socialLogin(request);
     await storageService.saveToken(response.token, response.refreshToken);
-    return _mapToSession(response);
+    return _mapToSession(response, socialProvider: provider);
   }, fallback: 'Social sign-in failed. Please try again.');
 
   @override
@@ -91,7 +97,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
     await storageService.saveToken(response.token, response.refreshToken);
-    return _mapToSession(response);
+    return _mapToSession(response, socialProvider: provider);
   }, fallback: 'Could not link this social account. Please try again.');
 
   Future<SocialLoginRequest> _socialLoginRequest(String provider) async {

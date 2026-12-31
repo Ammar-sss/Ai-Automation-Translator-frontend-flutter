@@ -17,6 +17,8 @@ class SocialSignInButtons extends StatelessWidget {
       if (!isSupportedPlatform) return const SizedBox.shrink();
 
       final l10n = context.l10n;
+      final scheme = Theme.of(context).colorScheme;
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -31,25 +33,31 @@ class SocialSignInButtons extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: isLoading
-                ? null
-                : () => context.read<AuthBloc>().add(
-                    AuthSocialLoginRequested(provider: 'google'),
+          Center(
+            child: Material(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: isLoading
+                    ? null
+                    : () => context.read<AuthBloc>().add(
+                        AuthSocialLoginRequested(provider: 'google'),
+                      ),
+                child: const SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Center(
+                    child: Text(
+                      'G',
+                      style: TextStyle(
+                        color: Color(0xFF4285F4),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-            icon: const Text(
-              'G',
-              style: TextStyle(
-                color: Color(0xFF4285F4),
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            label: Text(l10n.authContinueWithGoogle),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ),

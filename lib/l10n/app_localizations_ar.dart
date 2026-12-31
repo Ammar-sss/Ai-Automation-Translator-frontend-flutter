@@ -1531,6 +1531,27 @@ class AppLocalizationsAr extends AppLocalizations {
       'استخدم Google لتسجيل الدخول إلى هذا الحساب';
 
   @override
+  String get profileGoogleLinked => 'Google مرتبط';
+
+  @override
+  String get profileGoogleLinkedSubtitle => 'حساب Google الخاص بك مرتبط';
+
+  @override
+  String get profileEmailLinked => 'البريد الإلكتروني مؤكد';
+
+  @override
+  String get profileEmailLinkedSubtitle => 'عنوان بريدك الإلكتروني مرتبط ومؤكد';
+
+  @override
+  String get profileEmailUnverifiedSubtitle => 'انقر لتأكيد بريدك الإلكتروني';
+
+  @override
+  String get profileLinked => 'مرتبط';
+
+  @override
+  String get profileVerified => 'مؤكد';
+
+  @override
   String get authShowPassword => 'إظهار كلمة المرور';
 
   @override

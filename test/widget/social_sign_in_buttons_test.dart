@@ -49,7 +49,7 @@ void main() {
   testWidgets('shows Google sign-in on Android', (tester) async {
     await _pumpSocialButtons(tester, authBloc);
 
-    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('G'), findsOneWidget);
     expect(find.textContaining('Apple'), findsNothing);
   });
 
@@ -63,7 +63,7 @@ void main() {
     );
     await _pumpSocialButtons(tester, authBloc);
 
-    await tester.tap(find.text('Continue with Google'));
+    await tester.tap(find.text('G'));
     await tester.pumpAndSettle();
 
     verify(() => authRepository.socialLogin(provider: 'google')).called(1);
