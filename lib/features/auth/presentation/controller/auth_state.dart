@@ -11,6 +11,25 @@ final class AuthAuthenticated extends AuthState {
   final UserEntity? user;
 }
 
+final class AuthSocialLinking extends AuthState {
+  new({required this.user});
+
+  final UserEntity user;
+}
+
+final class AuthSocialLinkFailure extends AuthState {
+  new({required this.user, required this.message});
+
+  final UserEntity user;
+  final String message;
+}
+
+final class AuthSocialLinkCancelled extends AuthState {
+  new({required this.user});
+
+  final UserEntity user;
+}
+
 final class AuthUnAuthenticated extends AuthState;
 
 final class AuthRegistrationSuccess extends AuthState;
@@ -45,7 +64,8 @@ final class AuthAccountDeletionFailure extends AuthState {
 }
 
 final class AuthFailure extends AuthState {
-  new({required this.message});
+  new({required this.message, this.errorCode});
 
   final String message;
+  final String? errorCode;
 }

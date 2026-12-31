@@ -38,8 +38,12 @@ import 'package:smart_translator_test/features/auth/data/datasource/auth_remote_
     as _i844;
 import 'package:smart_translator_test/features/auth/data/repositories/auth_repository_impl.dart'
     as _i205;
+import 'package:smart_translator_test/features/auth/data/services/social_identity_provider_impl.dart'
+    as _i129;
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart'
     as _i649;
+import 'package:smart_translator_test/features/auth/domain/services/social_identity_provider.dart'
+    as _i364;
 import 'package:smart_translator_test/features/auth/presentation/controller/auth_bloc.dart'
     as _i646;
 import 'package:smart_translator_test/features/home/presentation/controller/home_cubit.dart'
@@ -116,6 +120,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1064.ServerHealthService>(
       () => appModule.serverHealthService,
       dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i364.SocialIdentityProvider>(
+      () => _i129.SocialIdentityProviderImpl(),
     );
     gh.lazySingleton<_i777.AuthLocalDataSource>(
       () => _i777.AuthLocalDataSourceImpl(db: gh<_i99.AppDatabase>()),
@@ -223,6 +230,14 @@ extension GetItInjectableX on _i174.GetIt {
         translateRepository: gh<_i467.TranslateRepository>(),
       ),
     );
+    gh.lazySingleton<_i649.AuthRepository>(
+      () => _i205.AuthRepositoryImpl(
+        authRemoteDataSource: gh<_i844.AuthRemoteDataSource>(),
+        storageService: gh<_i802.SecureStorageService>(),
+        localDataSource: gh<_i777.AuthLocalDataSource>(),
+        socialIdentityProvider: gh<_i364.SocialIdentityProvider>(),
+      ),
+    );
     gh.lazySingleton<_i213.ElevenLabsService>(
       () => appModule.elevenLabsService(
         gh<_i805.DioClient>(),
@@ -235,28 +250,21 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i530.SyncTermUseCase>(
       () => _i530.SyncTermUseCase(gh<_i253.VocabularyRepository>()),
     );
-    gh.factory<_i190.VocabularyCubit>(
-      () => _i190.VocabularyCubit(gh<_i253.VocabularyRepository>()),
-    );
-    gh.lazySingleton<_i649.AuthRepository>(
-      () => _i205.AuthRepositoryImpl(
-        authRemoteDataSource: gh<_i844.AuthRemoteDataSource>(),
-        storageService: gh<_i802.SecureStorageService>(),
-        localDataSource: gh<_i777.AuthLocalDataSource>(),
-      ),
-    );
-    gh.factory<_i761.PronunciationCubit>(
-      () => _i761.PronunciationCubit(
-        elevenLabsService: gh<_i213.ElevenLabsService>(),
-        audioPlayerService: gh<_i481.AudioPlayerService>(),
-      ),
-    );
     gh.lazySingleton<_i646.AuthBloc>(
       () => _i646.AuthBloc(
         authRepository: gh<_i649.AuthRepository>(),
         storageService: gh<_i802.SecureStorageService>(),
       ),
       dispose: (i) => i.dispose(),
+    );
+    gh.factory<_i190.VocabularyCubit>(
+      () => _i190.VocabularyCubit(gh<_i253.VocabularyRepository>()),
+    );
+    gh.factory<_i761.PronunciationCubit>(
+      () => _i761.PronunciationCubit(
+        elevenLabsService: gh<_i213.ElevenLabsService>(),
+        audioPlayerService: gh<_i481.AudioPlayerService>(),
+      ),
     );
     return this;
   }

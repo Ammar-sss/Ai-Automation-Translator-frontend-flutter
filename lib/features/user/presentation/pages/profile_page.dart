@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,6 +18,7 @@ import 'package:smart_translator_test/features/auth/presentation/controller/auth
 import 'package:smart_translator_test/features/user/presentation/widgets/change_password_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/edit_profile_sheet.dart';
 import 'package:smart_translator_test/features/user/presentation/widgets/profile_header.dart';
+import 'package:smart_translator_test/features/user/presentation/widgets/profile_social_accounts_section.dart';
 import 'package:smart_translator_test/features/vocabulary/presentation/controller/vocabulary_cubit.dart';
 
 import '../../../setting/presentation/controller/theme_cubit.dart';
@@ -352,8 +354,31 @@ class _ProfilePageState extends State<ProfilePage> {
                 content: Text(state.message),
               ),
             );
+        } else if (state is AuthSocialLinkFailure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(state.message),
+              ),
+            );
+        } else if (state is AuthAuthenticated) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                content: Text(context.l10n.authSocialLinked),
+              ),
+            );
+          unawaited(context.read<UserCubit>().getProfile(forceRefresh: true));
         }
       },
+      listenWhen: (previous, current) =>
+          current is AuthAccountDeletionFailure ||
+          current is AuthSocialLinkFailure ||
+          (previous is AuthSocialLinking && current is AuthAuthenticated),
       child: AppBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -490,6 +515,24 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ],
                               ),
                               const SizedBox(height: 20),
+
+                              if (user != null &&
+                                  (defaultTargetPlatform ==
+                                          TargetPlatform.android ||
+                                      defaultTargetPlatform ==
+                                          TargetPlatform.iOS)) ...[
+                                ProfileSocialAccountsSection(
+                                  user: user,
+                                  onLinkGoogle: () =>
+                                      context.read<AuthBloc>().add(
+                                        AuthSocialLinkRequested(
+                                          provider: 'google',
+                                          user: user,
+                                        ),
+                                      ),
+                                ),
+                                const SizedBox(height: 20),
+                              ],
 
                               SettingsGroup(
                                 title: l10n.support,

@@ -14,7 +14,18 @@ import '../support/either_test_helpers.dart';
 import 'localized_test_app.dart';
 
 class _FakeAuthRepository implements AuthRepository {
-  ({String email, String code, String password})? verifiedRequest;
+  ({String email, String code})? verifiedRequest;
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> socialLogin({
+    required String provider,
+  }) async => left('Not used in this test');
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> linkSocialIdentity({
+    required String provider,
+    required int expectedUserId,
+  }) async => left('Not used in this test');
 
   @override
   Future<Either<AppFailure, Unit>> clearLocalData() async => rightUnit();
@@ -85,9 +96,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<Either<AppFailure, Unit>> verifyCode({
     required String email,
     required String code,
-    String password = '',
   }) async {
-    verifiedRequest = (email: email, code: code, password: password);
+    verifiedRequest = (email: email, code: code);
     return rightUnit();
   }
 }

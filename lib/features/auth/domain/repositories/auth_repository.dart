@@ -8,6 +8,13 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  Future<Either<AppFailure, AuthSessionEntity>> socialLogin({
+    required String provider,
+  });
+  Future<Either<AppFailure, AuthSessionEntity>> linkSocialIdentity({
+    required String provider,
+    required int expectedUserId,
+  });
   Future<Either<AppFailure, Unit>> register({
     required String username,
     required String email,

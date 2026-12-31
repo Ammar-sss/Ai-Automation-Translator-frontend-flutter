@@ -27,6 +27,13 @@ class Env {
   /// Optional Sentry DSN for production crash & error reporting.
   static const String sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_OIDC_WEB_CLIENT_ID',
+  );
+  static const String googleIosClientId = String.fromEnvironment(
+    'GOOGLE_OIDC_IOS_CLIENT_ID',
+  );
+
   static bool get isProduction => environment == 'production';
   static bool get isDevelopment => environment == 'development';
 }

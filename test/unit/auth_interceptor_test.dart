@@ -101,9 +101,53 @@ void main() {
         verify(() => handler.next(options)).called(1);
       },
     );
+
+    test(
+      'does not attach an old Bearer token to social nonce or exchange',
+      () async {
+        for (final path in [ApiEndpoint.socialNonce, ApiEndpoint.socialLogin]) {
+          final options = RequestOptions(path: path);
+          final handler = MockRequestInterceptorHandler();
+
+          await interceptor.onRequest(options, handler);
+
+          expect(options.headers['Authorization'], isNull);
+          verify(() => handler.next(options)).called(1);
+        }
+        verifyNever(() => mockStorage.getAccessToken());
+      },
+    );
+
+    test('keeps the existing Bearer token on identity-link requests', () async {
+      when(() => mockStorage.getAccessToken())
+          .thenAnswer((_) async => 'existing_access_token');
+      final options = RequestOptions(path: ApiEndpoint.socialLink);
+      final handler = MockRequestInterceptorHandler();
+
+      await interceptor.onRequest(options, handler);
+
+      expect(options.headers['Authorization'], 'Bearer existing_access_token');
+      verify(() => handler.next(options)).called(1);
+    });
   });
 
   group('onError 401 refresh handling', () {
+    test('does not refresh or replay a failed social token exchange', () async {
+      final requestOptions = RequestOptions(path: ApiEndpoint.socialLogin);
+      final error = DioException(
+        requestOptions: requestOptions,
+        response: Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 401,
+        ),
+      );
+      final handler = MockErrorInterceptorHandler();
+
+      await interceptor.onError(error, handler);
+
+      verify(() => handler.next(error)).called(1);
+      verifyNever(() => mockRefreshDio.post<Map<String, dynamic>>(any()));
+    });
     test(
       'refreshes the token and retries through the injected clients',
       () async {

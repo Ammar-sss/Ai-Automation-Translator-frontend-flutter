@@ -12,6 +12,19 @@ final class AuthLoginRequested extends AuthEvent {
   final String password;
 }
 
+final class AuthSocialLoginRequested extends AuthEvent {
+  new({required this.provider});
+
+  final String provider;
+}
+
+final class AuthSocialLinkRequested extends AuthEvent {
+  new({required this.provider, required this.user});
+
+  final String provider;
+  final UserEntity user;
+}
+
 final class AuthRegisterRequested extends AuthEvent {
   new({required this.email, required this.password, required this.username});
 

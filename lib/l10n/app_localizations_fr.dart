@@ -1493,6 +1493,52 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le mot de passe est trop long (72 octets maximum)';
 
   @override
+  String get authOr => 'or';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authAccountLinkRequired =>
+      'This email already belongs to an account. Sign in with that account, then use Profile to link Google.';
+
+  @override
+  String get authSocialLinked => 'Social account linked successfully.';
+
+  @override
+  String get profileSocialAccounts => 'Social accounts';
+
+  @override
+  String get profileLinkGoogle => 'Link Google';
+
+  @override
+  String get profileLinkGoogleSubtitle =>
+      'Use Google to sign in to this account';
+
+  @override
+  String get profileGoogleLinked => 'Google Linked';
+
+  @override
+  String get profileGoogleLinkedSubtitle => 'Your Google account is linked';
+
+  @override
+  String get profileEmailLinked => 'Email Verified';
+
+  @override
+  String get profileEmailLinkedSubtitle =>
+      'Your email address is linked and verified';
+
+  @override
+  String get profileEmailUnverifiedSubtitle =>
+      'Tap to verify your email address';
+
+  @override
+  String get profileLinked => 'Linked';
+
+  @override
+  String get profileVerified => 'Verified';
+
+  @override
   String get authShowPassword => 'Show password';
 
   @override

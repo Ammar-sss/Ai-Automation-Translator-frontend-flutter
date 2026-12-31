@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:smart_translator_test/core/config/env.dart';
+import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/network/dio_client.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
 
@@ -58,6 +59,23 @@ class FakeSecureStorage extends Fake implements FlutterSecureStorage {
 
 void main() {
   group('Env Security & Logging Tests', () {
+    test('redacts Google ID tokens and nonces from request-body logs', () {
+      const idToken = 'google-provider-id-token';
+      const nonce = 'server-issued-one-time-nonce';
+      final requestBodyLogs = [
+        '{"provider":"google","idToken":"$idToken","nonce":"$nonce"}',
+        '{provider: google, idToken: $idToken, nonce: $nonce}',
+      ];
+
+      for (final requestBodyLog in requestBodyLogs) {
+        final sanitized = PiiRedactor.sanitizeText(requestBodyLog);
+
+        expect(sanitized, isNot(contains(idToken)));
+        expect(sanitized, isNot(contains(nonce)));
+        expect(sanitized, contains(PiiRedactor.redacted));
+      }
+    });
+
     test('Env defaults correctly based on build mode', () {
       if (kReleaseMode) {
         expect(Env.environment, equals('production'));

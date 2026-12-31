@@ -1508,6 +1508,50 @@ class AppLocalizationsAr extends AppLocalizations {
       'كلمة المرور طويلة جداً (الحد الأقصى 72 بايت)';
 
   @override
+  String get authOr => 'أو';
+
+  @override
+  String get authContinueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get authAccountLinkRequired =>
+      'هذا البريد الإلكتروني مرتبط بحساب بالفعل. سجّل الدخول إلى ذلك الحساب، ثم اربط Google من الملف الشخصي.';
+
+  @override
+  String get authSocialLinked => 'تم ربط الحساب الاجتماعي بنجاح.';
+
+  @override
+  String get profileSocialAccounts => 'الحسابات الاجتماعية';
+
+  @override
+  String get profileLinkGoogle => 'ربط Google';
+
+  @override
+  String get profileLinkGoogleSubtitle =>
+      'استخدم Google لتسجيل الدخول إلى هذا الحساب';
+
+  @override
+  String get profileGoogleLinked => 'Google مرتبط';
+
+  @override
+  String get profileGoogleLinkedSubtitle => 'حساب Google الخاص بك مرتبط';
+
+  @override
+  String get profileEmailLinked => 'البريد الإلكتروني مؤكد';
+
+  @override
+  String get profileEmailLinkedSubtitle => 'عنوان بريدك الإلكتروني مرتبط ومؤكد';
+
+  @override
+  String get profileEmailUnverifiedSubtitle => 'انقر لتأكيد بريدك الإلكتروني';
+
+  @override
+  String get profileLinked => 'مرتبط';
+
+  @override
+  String get profileVerified => 'مؤكد';
+
+  @override
   String get authShowPassword => 'إظهار كلمة المرور';
 
   @override

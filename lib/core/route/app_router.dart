@@ -68,6 +68,9 @@ class AppRouter {
     final isSplash = currentLocation == AppRoutes.splash;
     final isAuthenticated =
         authState is AuthAuthenticated ||
+        authState is AuthSocialLinking ||
+        authState is AuthSocialLinkFailure ||
+        authState is AuthSocialLinkCancelled ||
         authState is AuthAccountDeletionFailure;
 
     if (!isAuthenticated &&

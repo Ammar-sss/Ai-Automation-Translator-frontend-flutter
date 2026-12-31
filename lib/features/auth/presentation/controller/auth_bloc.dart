@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
+import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
@@ -18,6 +19,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     : super(AuthInitial()) {
     on<AuthCheckRequested>(_authCheckRequested);
     on<AuthLoginRequested>(_authLoginRequested);
+    on<AuthSocialLoginRequested>(_authSocialLoginRequested);
+    on<AuthSocialLinkRequested>(_authSocialLinkRequested);
     on<AuthRegisterRequested>(_authRegisterRequested);
     on<AuthVerifyCodeRequested>(_authVerifyCodeRequested);
     on<AuthResendCodeRequested>(_authResendCodeRequested);
@@ -39,7 +42,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     'username': user.username,
     'email': user.email,
     'enabled': user.enabled,
+    'google_linked': user.googleLinked,
+    'email_verified': user.emailVerified,
+    'linked_providers': user.linkedProviders,
   });
+
+  Future<void> _saveSessionProfile(AuthSessionEntity response) async {
+    if (response.user == null) return;
+    final lastUserId = await storageService.getLastUserId();
+    if (lastUserId != null && lastUserId != response.user!.id) {
+      await _clearCachedUserBeforeSwitch();
+    }
+    await storageService.saveLastUserId(response.user!.id);
+    await storageService.saveUserJson(_encodeUserEntity(response.user!));
+  }
 
   Future<void> _clearCachedUserBeforeSwitch() async {
     try {
@@ -93,23 +109,91 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
       );
       await result.match<Future<void>>(
-        (failure) async => emit(AuthFailure(message: failure.message)),
+        (failure) async => emit(
+          AuthFailure(message: failure.message, errorCode: failure.errorCode),
+        ),
         (response) async {
-          if (response.user != null) {
-            final lastUserId = await storageService.getLastUserId();
-            if (lastUserId != null && lastUserId != response.user!.id) {
-              await _clearCachedUserBeforeSwitch();
-            }
-            await storageService.saveLastUserId(response.user!.id);
-            await storageService.saveUserJson(
-              _encodeUserEntity(response.user!),
-            );
-          }
+          await _saveSessionProfile(response);
           emit(AuthAuthenticated(user: response.user));
         },
       );
     } on Object catch (error) {
       emit(AuthFailure(message: AppFailure.fromError(error).message));
+    }
+  }
+
+  Future<void> _authSocialLoginRequested(
+    AuthSocialLoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    try {
+      final result = await authRepository.socialLogin(provider: event.provider);
+      await result.match<Future<void>>(
+        (failure) async {
+          if (failure.errorCode == 'SOCIAL_SIGN_IN_CANCELLED') {
+            emit(AuthUnAuthenticated());
+          } else {
+            emit(
+              AuthFailure(
+                message: failure.message,
+                errorCode: failure.errorCode,
+              ),
+            );
+          }
+        },
+        (response) async {
+          await _saveSessionProfile(response);
+          emit(AuthAuthenticated(user: response.user));
+        },
+      );
+    } on Object catch (error) {
+      emit(AuthFailure(message: AppFailure.fromError(error).message));
+    }
+  }
+
+  Future<void> _authSocialLinkRequested(
+    AuthSocialLinkRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final user = event.user;
+
+    emit(AuthSocialLinking(user: user));
+    try {
+      final result = await authRepository.linkSocialIdentity(
+        provider: event.provider,
+        expectedUserId: user.id,
+      );
+      await result.match<Future<void>>(
+        (failure) async {
+          if (failure.errorCode == 'SOCIAL_SIGN_IN_CANCELLED') {
+            emit(AuthSocialLinkCancelled(user: user));
+          } else {
+            emit(AuthSocialLinkFailure(user: user, message: failure.message));
+          }
+        },
+        (response) async {
+          if (response.user?.id != user.id) {
+            emit(
+              AuthSocialLinkFailure(
+                user: user,
+                message:
+                    'The provider was not linked to the signed-in account.',
+              ),
+            );
+            return;
+          }
+          await _saveSessionProfile(response);
+          emit(AuthAuthenticated(user: response.user));
+        },
+      );
+    } on Object catch (error) {
+      emit(
+        AuthSocialLinkFailure(
+          user: user,
+          message: AppFailure.fromError(error).message,
+        ),
+      );
     }
   }
 

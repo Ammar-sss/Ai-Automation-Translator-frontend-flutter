@@ -7,12 +7,16 @@ import 'package:smart_translator_test/features/auth/data/datasource/auth_local_d
 import 'package:smart_translator_test/features/auth/data/datasource/auth_remote_data_source.dart';
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:smart_translator_test/features/auth/domain/services/social_identity_provider.dart';
 
 class _MockAuthRemoteDataSource extends Mock implements AuthRemoteDataSource;
 
 class _MockAuthLocalDataSource extends Mock implements AuthLocalDataSource;
 
 class _MockSecureStorageService extends Mock implements SecureStorageService;
+
+class _MockSocialIdentityProvider extends Mock
+    implements SocialIdentityProvider;
 
 void main() {
   setUpAll(() {
@@ -33,6 +37,7 @@ void main() {
         authRemoteDataSource: remoteDataSource,
         localDataSource: localDataSource,
         storageService: storageService,
+        socialIdentityProvider: _MockSocialIdentityProvider(),
       );
       final result = await repository.logout(refreshToken: 'refresh-token');
 

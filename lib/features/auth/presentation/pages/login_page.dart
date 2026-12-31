@@ -13,6 +13,7 @@ import 'package:smart_translator_test/features/auth/presentation/controller/auth
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_footer_prompt.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_header.dart';
 import 'package:smart_translator_test/features/auth/presentation/widgets/auth_submit_button.dart';
+import 'package:smart_translator_test/features/auth/presentation/widgets/social_sign_in_buttons.dart';
 
 class LoginPage extends StatefulWidget {
   const new({super.key});
@@ -61,7 +62,13 @@ class _LoginPageState extends State<LoginPage> {
           child: BlocListener<AuthBloc, AuthState>(
             listener: (context, state) {
               if (state is AuthFailure) {
-                showAppSnackBar(context, state.message, isError: true);
+                showAppSnackBar(
+                  context,
+                  state.errorCode == 'ACCOUNT_LINK_REQUIRED'
+                      ? l10n.authAccountLinkRequired
+                      : state.message,
+                  isError: true,
+                );
               }
             },
             child: Center(
@@ -139,6 +146,8 @@ class _LoginPageState extends State<LoginPage> {
                             label: l10n.authLogin,
                             onPressed: _submit,
                           ),
+                          const SizedBox(height: 24),
+                          const SocialSignInButtons(),
                           const SizedBox(height: 16),
                           AuthFooterPrompt(
                             prompt: l10n.authNoAccountPrompt,

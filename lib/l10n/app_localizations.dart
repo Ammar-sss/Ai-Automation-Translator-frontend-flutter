@@ -2604,6 +2604,90 @@ abstract class AppLocalizations {
   /// **'Password is too long (max 72 bytes)'**
   String get authPasswordTooLong;
 
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authAccountLinkRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already belongs to an account. Sign in with that account, then use Profile to link Google.'**
+  String get authAccountLinkRequired;
+
+  /// No description provided for @authSocialLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Social account linked successfully.'**
+  String get authSocialLinked;
+
+  /// No description provided for @profileSocialAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Social accounts'**
+  String get profileSocialAccounts;
+
+  /// No description provided for @profileLinkGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google'**
+  String get profileLinkGoogle;
+
+  /// No description provided for @profileLinkGoogleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Google to sign in to this account'**
+  String get profileLinkGoogleSubtitle;
+
+  /// No description provided for @profileGoogleLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Linked'**
+  String get profileGoogleLinked;
+
+  /// No description provided for @profileGoogleLinkedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google account is linked'**
+  String get profileGoogleLinkedSubtitle;
+
+  /// No description provided for @profileEmailLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Verified'**
+  String get profileEmailLinked;
+
+  /// No description provided for @profileEmailLinkedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address is linked and verified'**
+  String get profileEmailLinkedSubtitle;
+
+  /// No description provided for @profileEmailUnverifiedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to verify your email address'**
+  String get profileEmailUnverifiedSubtitle;
+
+  /// No description provided for @profileLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get profileLinked;
+
+  /// No description provided for @profileVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get profileVerified;
+
   /// No description provided for @authShowPassword.
   ///
   /// In en, this message translates to:

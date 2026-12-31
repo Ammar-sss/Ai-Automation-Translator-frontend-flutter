@@ -147,11 +147,32 @@ The API base URL defaults to the hosted translator backend. Override compile-tim
 
 | Define | Purpose |
 |---|---|
-| `BASE_URL` | Backend base URL; defaults to `https://ai-automation-translater-backend.onrender.com`. |
+| `BASE_URL` | Backend base URL; defaults to `https://just-translator.denmarkeast.cloudapp.azure.com`. |
 | `ENV` | Runtime environment label (`development` or `production`); controls development-only logging. |
 | `SSL_CERT_PEM` | Optional PEM certificate input for native TLS configuration. |
 | `SSL_FINGERPRINT` | Optional comma-separated SHA-256 certificate DER fingerprints (hex, colons optional). |
 | `SENTRY_DSN` | Optional Sentry project DSN for error reporting. |
+| `GOOGLE_OIDC_WEB_CLIENT_ID` | Public Google Web OAuth client ID used as the backend ID-token audience. |
+| `GOOGLE_OIDC_IOS_CLIENT_ID` | Public Google iOS OAuth client ID used by the native iOS sign-in bridge. |
+
+### Google sign-in
+
+This Flutter checkout currently targets **Android and iOS**. The app obtains a Google identity token on-device, then exchanges it with the Spring API for its normal access/refresh-token session; provider tokens are not stored. Flutter Web and Windows are not configured in this checkout, so the social button is hidden on those platforms rather than showing a flow that cannot work.
+
+#### Google setup
+
+1. In Google Cloud, create an OAuth Web client and Android and iOS OAuth clients for the actual app package/bundle ID and signing certificates. Android ID tokens can use the Web client ID as `aud` and Android client ID as `azp`; add both to the backend's `GOOGLE_OIDC_CLIENT_IDS` allowlist. Likewise allowlist any iOS client ID that appears in `aud` or `azp` for your actual token flow.
+2. Set `GOOGLE_OIDC_WEB_CLIENT_ID` and `GOOGLE_OIDC_IOS_CLIENT_ID` as Flutter `--dart-define` values. For iOS, copy `ios/Flutter/GoogleAuth.xcconfig.example` to the ignored `ios/Flutter/GoogleAuth.xcconfig` and replace all three values with the matching IDs from Google Cloud; `Info.plist` reads these Xcode build settings. The iOS client ID and web client ID in this file must match the two Dart defines, and the reversed client ID must match Google's iOS URL scheme. Without these values, iOS Google sign-in is intentionally unconfigured.
+
+#### Run and account linking
+
+The IDs below are public client identifiers, not secrets. Never add an OAuth client secret or service signing secret to Flutter, a `--dart-define`, or source control. Configure the matching Google audience allowlist on the backend and use the exact production API base URL for real provider tests.
+
+```powershell
+flutter run --flavor prod --dart-define=ENV=production --dart-define=GOOGLE_OIDC_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com --dart-define=GOOGLE_OIDC_IOS_CLIENT_ID=your-ios-client-id.apps.googleusercontent.com
+```
+
+Each attempt first requests a fresh one-use nonce from `POST /api/v1/auth/social/nonce`, obtains a Google ID token containing that nonce, then sends `{ "provider": "google", "idToken": "...", "nonce": "..." }` to `POST /api/v1/auth/social`. The API returns its existing session and local profile, including `data.user.username` and `data.user.email`; tokens are stored with the app's encrypted session storage. If the email already belongs to a password account, sign in with that account and choose **Profile → Social accounts → Link Google**. This explicitly links the Google identity to the existing user and keeps their saved vocabulary; the app never merges based on email alone.
 
 ---
 

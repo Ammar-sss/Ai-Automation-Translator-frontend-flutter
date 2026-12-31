@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:smart_translator_test/core/error/app_exception.dart';
 import 'package:smart_translator_test/core/error/app_failure.dart';
 import 'package:smart_translator_test/core/error/app_observability.dart';
 import 'package:smart_translator_test/core/storage/secure_storage_service.dart';
@@ -12,9 +13,11 @@ import 'package:smart_translator_test/features/auth/data/models/password_reset_r
 import 'package:smart_translator_test/features/auth/data/models/refresh_token_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/register_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/resend_code_request.dart';
+import 'package:smart_translator_test/features/auth/data/models/social_login_request.dart';
 import 'package:smart_translator_test/features/auth/data/models/verify_code_request.dart';
 import 'package:smart_translator_test/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:smart_translator_test/features/auth/domain/repositories/auth_repository.dart';
+import 'package:smart_translator_test/features/auth/domain/services/social_identity_provider.dart';
 import 'package:smart_translator_test/features/user/data/models/delete_my_account_request.dart';
 import 'package:smart_translator_test/features/user/domain/entities/user_entity.dart';
 
@@ -24,14 +27,23 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.authRemoteDataSource,
     required this.storageService,
     required this.localDataSource,
+    required this.socialIdentityProvider,
   });
 
   final AuthRemoteDataSource authRemoteDataSource;
   final AuthLocalDataSource localDataSource;
   final SecureStorageService storageService;
+  final SocialIdentityProvider socialIdentityProvider;
 
-  AuthSessionEntity _mapToSession(LoginResponse response) {
+  AuthSessionEntity _mapToSession(
+    LoginResponse response, {
+    String? socialProvider,
+  }) {
     final u = response.user;
+    final isGoogle =
+        socialProvider == 'google' ||
+        u?.googleLinked == true ||
+        u?.linkedProviders.contains('google') == true;
     return AuthSessionEntity(
       token: response.token,
       refreshToken: response.refreshToken,
@@ -44,6 +56,11 @@ class AuthRepositoryImpl implements AuthRepository {
               username: u.username,
               email: u.email,
               enabled: u.enabled,
+              googleLinked: isGoogle || u.googleLinked,
+              emailVerified: u.emailVerified || isGoogle,
+              linkedProviders: isGoogle && !u.linkedProviders.contains('google')
+                  ? [...u.linkedProviders, 'google']
+                  : u.linkedProviders,
             ),
       roles: response.roles,
     );
@@ -60,6 +77,53 @@ class AuthRepositoryImpl implements AuthRepository {
     await storageService.saveToken(response.token, response.refreshToken);
     return _mapToSession(response);
   }, fallback: 'Login failed. Please check your credentials.');
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> socialLogin({
+    required String provider,
+  }) => captureAppResult(() async {
+    final request = await _socialLoginRequest(provider);
+    final response = await authRemoteDataSource.socialLogin(request);
+    await storageService.saveToken(response.token, response.refreshToken);
+    return _mapToSession(response, socialProvider: provider);
+  }, fallback: 'Social sign-in failed. Please try again.');
+
+  @override
+  Future<Either<AppFailure, AuthSessionEntity>> linkSocialIdentity({
+    required String provider,
+    required int expectedUserId,
+  }) => captureAppResult(() async {
+    final request = await _socialLoginRequest(provider);
+    final response = await authRemoteDataSource.linkSocialIdentity(request);
+    final currentUserId = await storageService.getLastUserId();
+    if (response.user?.id != expectedUserId ||
+        (currentUserId != null && response.user?.id != currentUserId)) {
+      throw const AppException(
+        'The provider was not linked to the signed-in account.',
+      );
+    }
+    await storageService.saveToken(response.token, response.refreshToken);
+    return _mapToSession(response, socialProvider: provider);
+  }, fallback: 'Could not link this social account. Please try again.');
+
+  Future<SocialLoginRequest> _socialLoginRequest(String provider) async {
+    final nonceResponse = await authRemoteDataSource.issueSocialNonce(provider);
+    final idToken = await socialIdentityProvider.acquireIdToken(
+      provider: provider,
+      nonce: nonceResponse.nonce,
+    );
+    if (idToken == null || idToken.isEmpty) {
+      throw const AppException(
+        'Social sign-in was cancelled.',
+        errorCode: 'SOCIAL_SIGN_IN_CANCELLED',
+      );
+    }
+    return SocialLoginRequest(
+      provider: provider,
+      idToken: idToken,
+      nonce: nonceResponse.nonce,
+    );
+  }
 
   @override
   Future<Either<AppFailure, Unit>> register({

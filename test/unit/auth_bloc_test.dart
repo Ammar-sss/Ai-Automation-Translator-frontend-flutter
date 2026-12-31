@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -125,6 +127,90 @@ void main() {
           (s) => s.message,
           'message',
           'Invalid credentials',
+        ),
+      ],
+    );
+  });
+
+  group('social authentication', () {
+    const testUser = UserEntity(
+      id: 7,
+      username: 'social-user',
+      email: 'social@example.com',
+      enabled: true,
+      googleLinked: true,
+      emailVerified: true,
+      linkedProviders: ['google'],
+    );
+    const session = AuthSessionEntity(
+      token: 'api_access_token',
+      refreshToken: 'api_refresh_token',
+      expiresIn: 900,
+      refreshExpiresIn: 86400,
+      user: testUser,
+      roles: ['ROLE_USER'],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'persists the returned username and email after social login',
+      build: () {
+        when(() => mockAuthRepository.socialLogin(provider: 'google'))
+            .thenAnswer((_) async => right(session));
+        when(() => mockStorageService.getLastUserId())
+            .thenAnswer((_) async => testUser.id);
+        when(() => mockStorageService.saveLastUserId(any()))
+            .thenAnswer((_) async {});
+        when(() => mockStorageService.saveUserJson(any()))
+            .thenAnswer((_) async {});
+        return authBloc;
+      },
+      act: (bloc) => bloc.add(AuthSocialLoginRequested(provider: 'google')),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthAuthenticated>()
+            .having((state) => state.user?.username, 'username', 'social-user')
+            .having((state) => state.user?.email, 'email', 'social@example.com')
+            .having((state) => state.user?.googleLinked, 'Google linked', true),
+      ],
+      verify: (_) {
+        final savedUser = jsonDecode(
+          verify(() => mockStorageService.saveUserJson(captureAny()))
+                  .captured
+                  .single
+              as String,
+        ) as Map<String, dynamic>;
+        expect(savedUser['google_linked'], isTrue);
+        expect(savedUser['email_verified'], isTrue);
+        expect(savedUser['linked_providers'], ['google']);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'preserves the signed-in user while linking a provider',
+      seed: () => AuthAuthenticated(user: testUser),
+      build: () {
+        when(
+          () => mockAuthRepository.linkSocialIdentity(
+            provider: 'google',
+            expectedUserId: testUser.id,
+          ),
+        ).thenAnswer((_) async => right(session));
+        when(() => mockStorageService.getLastUserId())
+            .thenAnswer((_) async => testUser.id);
+        when(() => mockStorageService.saveLastUserId(any()))
+            .thenAnswer((_) async {});
+        when(() => mockStorageService.saveUserJson(any()))
+            .thenAnswer((_) async {});
+        return authBloc;
+      },
+      act: (bloc) =>
+          bloc.add(AuthSocialLinkRequested(provider: 'google', user: testUser)),
+      expect: () => [
+        isA<AuthSocialLinking>(),
+        isA<AuthAuthenticated>().having(
+          (state) => state.user?.id,
+          'local user id',
+          testUser.id,
         ),
       ],
     );
