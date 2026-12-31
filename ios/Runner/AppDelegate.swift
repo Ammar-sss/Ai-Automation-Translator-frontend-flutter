@@ -1,4 +1,4 @@
-import Flutter
+    import Flutter
 import GoogleSignIn
 import UIKit
 
@@ -24,12 +24,12 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SmartTranslatorSocialAuth")
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SmartTranslatorSocialAuth") else { return }
     let channel = FlutterMethodChannel(
       name: "smart_translator/social_auth",
       binaryMessenger: registrar.messenger()
     )
-    channel.setMethodCallHandler { [weak self] call, result in
+    channel.setMethodCallHandler { [weak self] (call: FlutterMethodCall, result: @escaping FlutterResult) in
       guard call.method == "googleSignIn" else {
         result(FlutterMethodNotImplemented)
         return
